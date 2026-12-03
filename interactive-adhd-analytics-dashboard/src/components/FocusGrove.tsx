@@ -3,10 +3,12 @@ import { motion } from 'framer-motion';
 import { Sprout, TrendingUp } from 'lucide-react';
 import { ActivityEvent } from '../data/adhdData';
 import { TREE_MINUTES, groveTier, nextGroveTier, treeStage, treeStats, type TreeStage } from '../lib/grove';
+
+export type { TreeStage };
 import { AnimatedNumber, SPRING } from './Motion';
 import banner from '../assets/images/grove-banner.webp';
 
-const TreeSvg = ({ stage }: { stage: TreeStage }) => {
+export const TreeSvg = ({ stage }: { stage: TreeStage }) => {
   if (stage === 'mighty') {
     return (
       <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden>
