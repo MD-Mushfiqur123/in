@@ -124,8 +124,8 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
-  button:active, [role="button"]:active { transform: scale(0.985); transition: transform var(--t-press) ease-out; }
-  button, [role="button"] { transition: transform 240ms var(--ease-out), background-color 160ms ease, color 160ms ease, border-color 160ms ease, opacity 160ms ease; }
+  button:active, [role="button"]:active { transform: scale(0.96); transition: transform var(--t-press) ease-out; }
+  button, [role="button"] { transition: transform 200ms var(--ease-out), background-color 160ms ease, color 160ms ease, border-color 160ms ease, opacity 160ms ease, box-shadow 200ms var(--ease-out); }
 
   button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 2px solid var(--accent);
@@ -142,8 +142,16 @@
   border-radius: 20px;
   transition: border-color 200ms ease, background-color 200ms ease;
 }
-.card-interactive { cursor: pointer; }
+.card-interactive { cursor: pointer; transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 160ms ease; }
 .card-interactive:hover { border-color: var(--line-strong); }
+
+/* ---------- Micro-interactions: lift on hover, spring on press ---------- */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card-interactive:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba(15, 36, 64, 0.5); }
+  button[class*="bg-[var(--accent)]"]:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 20px -10px var(--accent); }
+  button[class*="bg-[var(--accent)]"]:not(:disabled):active { transform: scale(0.96) translateY(0); box-shadow: none; }
+  button[class*="bg-[#0F2440]"]:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 20px -10px rgba(15, 36, 64, 0.6); }
+}
 
 .sheet {
   background: var(--surface);
