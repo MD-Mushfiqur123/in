@@ -6,21 +6,24 @@ import {
   DomainSegment, EnergyLevel, EventType, HealthEnergy, HealthLog, ItemStatus, RepeatFreq, SanctuaryItem, Settings, Step, WeeklyReview,
 } from '../data/adhdData';
 
+export interface GameRow { id: string; claimedAt: number }
+
 export interface Snapshot {
   items: SanctuaryItem[];
   events: ActivityEvent[];
   anchors: Anchor[];
   reviews: WeeklyReview[];
   health: HealthLog[];
+  game: GameRow[];
   settings: Settings;
 }
 
-type StoreName = 'items' | 'events' | 'anchors' | 'reviews' | 'health' | 'settings';
+type StoreName = 'items' | 'events' | 'anchors' | 'reviews' | 'health' | 'game' | 'settings';
 interface Row { id: string }
 
-const STORES: StoreName[] = ['items', 'events', 'anchors', 'reviews', 'health', 'settings'];
+const STORES: StoreName[] = ['items', 'events', 'anchors', 'reviews', 'health', 'game', 'settings'];
 const DB_NAME = 'flow-local-db';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 export const MIRROR_KEY = 'flow-local-db-mirror-v1';
 
 export const uid = (): string => {
@@ -100,6 +103,7 @@ export function cleanAnchor(input: unknown): Anchor | null {
   const o = obj(input);
   const title = String(o.title ?? '').trim();
   if (!title) return null;
+  const targetPerWeek = Math.min(7, Math.max(1, Math.round(num(o.targetPerWeek, 7))));
   return {
     id: String(o.id ?? uid()),
     title: title.slice(0, 80),
@@ -107,7 +111,17 @@ export function cleanAnchor(input: unknown): Anchor | null {
     createdAt: num(o.createdAt, Date.now()),
     source: o.source === 'example' ? 'example' : undefined,
     remindAt: typeof o.remindAt === 'string' && /^\d{2}:\d{2}$/.test(o.remindAt) ? o.remindAt : null,
+    targetPerWeek: targetPerWeek === 7 ? undefined : targetPerWeek,
+    archived: o.archived === true ? true : undefined,
   };
+}
+
+export function cleanGameRow(input: unknown): GameRow | null {
+  const o = obj(input);
+  const id = String(o.id ?? '').trim();
+  if (!id) return null;
+  const claimedAt = num(o.claimedAt, NaN);
+  return { id: id.slice(0, 160), claimedAt: Number.isFinite(claimedAt) ? claimedAt : Date.now() };
 }
 
 export function cleanReview(input: unknown): WeeklyReview | null {
@@ -200,7 +214,7 @@ const txDone = (tx: IDBTransaction): Promise<void> => new Promise<void>((resolve
   tx.onabort = () => reject(tx.error ?? new Error('write aborted'));
 });
 
-const emptySnapshot = (): Snapshot => ({ items: [], events: [], anchors: [], reviews: [], health: [], settings: { ...DEFAULT_SETTINGS } });
+const emptySnapshot = (): Snapshot => ({ items: [], events: [], anchors: [], reviews: [], health: [], game: [], settings: { ...DEFAULT_SETTINGS } });
 
 export class FlowDB {
   private db: IDBDatabase | null = null;
@@ -226,7 +240,7 @@ export class FlowDB {
             req.onerror = () => reject(req.error ?? new Error('Could not read saved data'));
           } catch (e) { reject(e); }
         });
-        const [items, events, anchors, reviews, health, settings] = await withTimeout(Promise.all(STORES.map(readAll)), 4000);
+        const [items, events, anchors, reviews, health, game, settings] = await withTimeout(Promise.all(STORES.map(readAll)), 4000);
         const mirror = this.readMirror();
         const isEmpty = !items.length && !events.length && !anchors.length && !reviews.length && !health.length && !settings.length;
         if (isEmpty && mirror) {
@@ -239,6 +253,7 @@ export class FlowDB {
             anchors: anchors as unknown[],
             reviews: reviews as unknown[],
             health: health as unknown[],
+            game: game as unknown[],
             settings: { ...DEFAULT_SETTINGS, ...obj((settings as Row[])[0]) },
           });
         }
@@ -256,13 +271,14 @@ export class FlowDB {
     return this.snap;
   }
 
-  private clean(s: { items: unknown[]; events: unknown[]; anchors: unknown[]; reviews?: unknown[]; health?: unknown[]; settings: unknown }): Snapshot {
+  private clean(s: { items: unknown[]; events: unknown[]; anchors: unknown[]; reviews?: unknown[]; health?: unknown[]; game?: unknown[]; settings: unknown }): Snapshot {
     return {
       items: s.items.map(cleanItem).filter((i): i is SanctuaryItem => i !== null),
       events: s.events.map(cleanEvent).filter((e): e is ActivityEvent => e !== null).sort((a, b) => a.at - b.at),
       anchors: s.anchors.map(cleanAnchor).filter((a): a is Anchor => a !== null),
       reviews: (s.reviews ?? []).map(cleanReview).filter((r): r is WeeklyReview => r !== null).sort((a, b) => b.createdAt - a.createdAt),
       health: (s.health ?? []).map(cleanHealth).filter((h): h is HealthLog => h !== null).sort((a, b) => b.day - a.day),
+      game: (s.game ?? []).map(cleanGameRow).filter((g): g is GameRow => g !== null),
       settings: cleanSettings(s.settings),
     };
   }
@@ -280,6 +296,7 @@ export class FlowDB {
         anchors: Array.isArray(data.anchors) ? data.anchors : [],
         reviews: Array.isArray(data.reviews) ? data.reviews : [],
         health: Array.isArray(data.health) ? data.health : [],
+        game: Array.isArray(data.game) ? data.game : [],
         settings: obj(data.settings),
       });
     } catch { return null; }
@@ -336,8 +353,8 @@ export class FlowDB {
     } catch (e) { this.lastError = e instanceof Error ? e.message : String(e); }
   }
 
-  async replace(next: Omit<Snapshot, 'reviews' | 'health'> & { reviews?: WeeklyReview[]; health?: HealthLog[] }): Promise<void> {
-    this.snap = this.clean({ ...next, reviews: next.reviews ?? [], health: next.health ?? [] });
+  async replace(next: Omit<Snapshot, 'reviews' | 'health' | 'game'> & { reviews?: WeeklyReview[]; health?: HealthLog[]; game?: GameRow[] }): Promise<void> {
+    this.snap = this.clean({ ...next, reviews: next.reviews ?? [], health: next.health ?? [], game: next.game ?? [] });
     await this.syncAll();
   }
 
