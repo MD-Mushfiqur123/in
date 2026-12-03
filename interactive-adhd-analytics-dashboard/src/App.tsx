@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  Award, BarChart3, Calendar, Check, HeartPulse, LayoutGrid, Mic, Music, Play, Repeat,
+  Award, BarChart3, Calendar, Check, HeartPulse, LayoutGrid, Mic, Music, Play, Repeat, Timer as TimerIcon,
   BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, type LucideIcon,
 } from 'lucide-react';
 import heroImg from './assets/images/hero-plane.jpg';
@@ -58,16 +58,18 @@ import { EvolutionCard, PipShopCard, QuestCard, WeeklyChallengeCard, type Evolut
 import { TimeLens } from './components/TimeLens';
 import { FocusGrove } from './components/FocusGrove';
 import { ShareCards } from './components/ShareCards';
+import { treeStats } from './lib/grove';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
 import type { AiContext, PlanEntry } from './lib/ai';
 import { AnimatedNumber, FloatingRewards, SPRING, EXIT, useVoiceCapture, type RewardPop } from './components/Motion';
 
 const RANGES: DateRange[] = ['today', '7d', '30d', '90d'];
-type ViewMode = 'all' | 'today' | 'schedule' | 'calendar' | 'health' | 'analytics' | 'pip' | 'guide';
+type ViewMode = 'all' | 'today' | 'focus' | 'schedule' | 'calendar' | 'health' | 'analytics' | 'pip' | 'guide';
 const VIEWS: Array<{ id: ViewMode; label: string; icon: LucideIcon }> = [
   { id: 'all', label: 'Dashboard', icon: LayoutGrid },
   { id: 'today', label: 'Today', icon: Target },
+  { id: 'focus', label: 'Focus', icon: TimerIcon },
   { id: 'schedule', label: 'Schedule', icon: Calendar },
   { id: 'calendar', label: 'Calendar', icon: Calendar },
   { id: 'health', label: 'Health', icon: HeartPulse },
@@ -347,6 +349,19 @@ export function App() {
   const awayDays = lastActivity ? Math.floor((now - lastActivity) / 86_400_000) : 0;
   const showWelcomeBack = awayDays >= 3 && settings.welcomeBackDay !== todayStart && view === 'all';
   const sessionsToday = useMemo(() => events.filter(e => e.type === 'focus' && e.at >= todayStart).length, [events, todayStart]);
+  const focusByDay = useMemo(() => {
+    const out: Array<{ day: number; mins: number }> = [];
+    for (let i = 6; i >= 0; i--) {
+      const start = startOfDay(now - i * DAY);
+      const mins = events
+        .filter(e => (e.type === 'focus' || e.type === 'bodydouble') && e.at >= start && e.at < start + DAY)
+        .reduce((a, e) => a + (e.value ?? 0), 0);
+      out.push({ day: start, mins });
+    }
+    return out;
+  }, [events, now]);
+  const focusWeekMin = useMemo(() => focusByDay.reduce((a, d) => a + d.mins, 0), [focusByDay]);
+  const groveToday = useMemo(() => treeStats(events, now).todayMinutes, [events, now]);
   const upcoming = useMemo(() => upcomingGoals(items, now).length, [items, now]);
   const introActive = ready && settings.intro && introPlaying;
   const looseEnds = useMemo(() => openTodos.filter(v => v.late || v.stale), [openTodos]);
@@ -1139,6 +1154,7 @@ export function App() {
   const emptyBtn = 'inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer transition-all hover:border-[var(--ink3)]';
 
   const showToday = view === 'all' || view === 'today';
+  const showFocus = view === 'focus';
   const showSchedule = view === 'schedule';
   const showPlanner = view === 'schedule' || view === 'today';
   const showCalendar = view === 'calendar';
@@ -1359,6 +1375,69 @@ export function App() {
             </>
           )}
 
+          {/* Focus studio: start a session, week at a glance, grove */}
+          {showFocus && (
+            <>
+              <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
+                <section className="card p-5 flex flex-col" aria-label="Start focus">
+                  <p className="eyebrow !text-[var(--accent)]">Focus studio</p>
+                  <h3 className="mt-1 text-[17px] font-semibold tracking-tight">One thing, one ring</h3>
+                  {nextUp ? (
+                    <>
+                      <p className="mt-3 text-[15px] font-semibold text-[var(--ink)]">{nextUp.title}</p>
+                      <p className="mono mt-1 text-xs font-bold text-[var(--ink3)]">{nextUp.domain} · {nextUp.energy} · ~{nextUp.timeEstimateMin}m</p>
+                      <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => openFocus(nextUp)}
+                        className="mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3.5 text-sm font-semibold text-white cursor-pointer transition-all hover:opacity-90 self-start">
+                        <Play className="h-4 w-4 fill-current" /> Start focus session
+                      </motion.button>
+                      <p className="mt-2 text-[11px] font-bold text-[var(--ink3)]">Tip: the ⛶ inside focus is zen mode. Every 30 minutes plants a grove tree.</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mt-3 text-[13px] font-medium text-[var(--ink2)]">No goal is waiting right now. Add one and the ring is ready.</p>
+                      <button type="button" onClick={focusCapture} className={`${ghostBtn} mt-4 self-start`}>Add a goal</button>
+                    </>
+                  )}
+                  <div className="mt-auto grid grid-cols-3 gap-3 pt-5">
+                    <div className="rounded-[14px] bg-[var(--surface2)] p-3">
+                      <p className="mono text-[20px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={sessionsToday} /></p>
+                      <p className="mt-1 text-[11px] font-bold text-[var(--ink2)]">session{sessionsToday === 1 ? '' : 's'} today</p>
+                    </div>
+                    <div className="rounded-[14px] bg-[var(--surface2)] p-3">
+                      <p className="mono text-[20px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((groveToday / 60) * 10) / 10} decimals={1} suffix="h" /></p>
+                      <p className="mt-1 text-[11px] font-bold text-[var(--ink2)]">focused today</p>
+                    </div>
+                    <div className="rounded-[14px] bg-[var(--surface2)] p-3">
+                      <p className="mono text-[20px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((focusWeekMin / 60) * 10) / 10} decimals={1} suffix="h" /></p>
+                      <p className="mt-1 text-[11px] font-bold text-[var(--ink2)]">this week</p>
+                    </div>
+                  </div>
+                </section>
+                <section className="card p-5" aria-label="Focus this week">
+                  <p className="eyebrow">Focus this week</p>
+                  <h3 className="mt-1 text-[17px] font-semibold tracking-tight">When you sat down</h3>
+                  <div className="mt-4 flex h-[140px] items-end gap-2">
+                    {focusByDay.map(d => {
+                      const max = Math.max(30, ...focusByDay.map(x => x.mins));
+                      const h = Math.max(4, Math.round((d.mins / max) * 100));
+                      const isToday = d.day === todayStart;
+                      return (
+                        <div key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                          <span className="mono text-[10px] font-bold text-[var(--ink3)]">{d.mins > 0 ? `${d.mins}m` : ''}</span>
+                          <div className={`w-full rounded-t-[6px] transition-[height] duration-500 ${isToday ? 'bg-[var(--accent)]' : 'bg-[var(--green)]/60'}`} style={{ height: `${h}%` }} />
+                          <span className={`text-[10px] font-bold ${isToday ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>
+                            {new Date(d.day).toLocaleDateString([], { weekday: 'narrow' })}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+              <FocusGrove events={events} now={now} />
+            </>
+          )}
+
           {/* Live Date / Area / Energy filters */}
           {showAnalytics && (
             <div className="card pop p-3.5 sm:p-4 flex flex-col gap-2.5">
@@ -1450,9 +1529,6 @@ export function App() {
 
           {/* Pip evolution: propeller → jet → rocket */}
           {showPip && <EvolutionCard tiers={evolutionTiers} level={progress.level} />}
-
-          {/* Focus grove: every 30 focus minutes plants a tree */}
-          {showPip && <FocusGrove events={events} now={now} />}
 
           {/* Share cards: streak + monthly recap PNGs */}
           {showPip && (
