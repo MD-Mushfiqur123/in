@@ -259,7 +259,7 @@ export function winDays(events: ActivityEvent[]): Set<number> {
 
 export function restDays(events: ActivityEvent[]): Set<number> {
   const s = new Set<number>();
-  for (const e of events) if (e.type === 'rest' || e.type === 'freeze') s.add(startOfDay(e.at));
+  for (const e of events) if (e.type === 'rest' || (e.type === 'freeze' && !e.ref)) s.add(startOfDay(e.at));
   return s;
 }
 
@@ -273,6 +273,91 @@ export function freezeTokens(events: ActivityEvent[], now: number): { earned: nu
   const used = events.filter(e => e.type === 'freeze').length;
   void now;
   return { earned, used, available: Math.max(0, earned - used) };
+}
+
+export function startOfWeek(ts: number): number {
+  const d = new Date(startOfDay(ts));
+  const shift = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - shift);
+  return d.getTime();
+}
+
+export interface HabitDay { day: number; done: boolean; frozen: boolean; future: boolean }
+export interface HabitStat {
+  current: number;
+  best: number;
+  weekCount: number;
+  target: number;
+  total: number;
+  last30: HabitDay[];
+  weekDone: boolean[];
+}
+
+export function habitStats(events: ActivityEvent[], anchors: { id: string; targetPerWeek?: number }[], now: number): { weekStart: number; byRef: Record<string, HabitStat> } {
+  const today = startOfDay(now);
+  const weekStart = startOfWeek(now);
+  const daysBy = new Map<string, Set<number>>();
+  const shieldBy = new Map<string, Set<number>>();
+  for (const e of events) {
+    if (!e.ref) continue;
+    if (e.type === 'habit') {
+      const s = daysBy.get(e.ref) ?? new Set<number>();
+      s.add(startOfDay(e.at));
+      daysBy.set(e.ref, s);
+    } else if (e.type === 'freeze') {
+      const s = shieldBy.get(e.ref) ?? new Set<number>();
+      s.add(startOfDay(e.at) - DAY);
+      shieldBy.set(e.ref, s);
+    }
+  }
+  const byRef: Record<string, HabitStat> = {};
+  const refs = new Set<string>([...anchors.map(a => a.id), ...daysBy.keys(), ...shieldBy.keys()]);
+  for (const ref of refs) {
+    const days = daysBy.get(ref) ?? new Set<number>();
+    const shield = shieldBy.get(ref) ?? new Set<number>();
+    const anchor = anchors.find(a => a.id === ref);
+    const target = Math.min(7, Math.max(1, anchor?.targetPerWeek ?? 7));
+
+    let d = today;
+    if (!days.has(d)) d -= DAY;
+    let n = 0;
+    let fr = 0;
+    let steps = 0;
+    while (steps++ < 3660) {
+      if (days.has(d)) { n += 1; fr = 0; }
+      else if (shield.has(d) && fr < 2) { fr += 1; }
+      else break;
+      d -= DAY;
+    }
+
+    let run = 0;
+    let best = 0;
+    fr = 0;
+    const first = Math.min(...days, ...shield, today);
+    for (let x = first; x <= today; x += DAY) {
+      if (days.has(x)) { run += 1; fr = 0; best = Math.max(best, run); }
+      else if (shield.has(x) && fr < 2) { fr += 1; }
+      else { run = 0; fr = 0; }
+    }
+
+    const weekDone: boolean[] = [];
+    let weekCount = 0;
+    for (let i = 0; i < 7; i += 1) {
+      const day = weekStart + i * DAY;
+      const on = days.has(day) && day <= today;
+      weekDone.push(on);
+      if (on) weekCount += 1;
+    }
+
+    const last30: HabitDay[] = [];
+    for (let i = 29; i >= 0; i -= 1) {
+      const day = today - i * DAY;
+      last30.push({ day, done: days.has(day), frozen: shield.has(day) && !days.has(day), future: false });
+    }
+
+    byRef[ref] = { current: n, best, weekCount, target, total: days.size, last30, weekDone };
+  }
+  return { weekStart, byRef };
 }
 
 export function isRestToday(events: ActivityEvent[], now: number): boolean {
@@ -395,6 +480,8 @@ export function buildProgress(events: ActivityEvent[], views: ItemView[], review
     else if (e.type === 'transition') { xp += 6; selfCare += 1; }
     else if (e.type === 'dopamine') { xp += 8; selfCare += 1; }
     else if (e.type === 'shuffle') { xp += 3; }
+    else if (e.type === 'challenge' || e.type === 'quest') { xp += e.value ?? 0; }
+    else if (e.type === 'shop') { xp -= e.value ?? 0; }
     else if (e.type === 'water' || e.type === 'move' || e.type === 'meds' || e.type === 'sleep') { xp += 8; selfCare += 1; }
     else if (e.type === 'created' && e.itemType === 'note') { xp += 5; notesCaptured += 1; }
   }
@@ -409,6 +496,9 @@ export function buildProgress(events: ActivityEvent[], views: ItemView[], review
   const best = bestStreak(wDays, rDays);
   const currentInbox = views.filter(v => v.type === 'note' && v.status === 'Brain Dump').length;
   const inboxZeroAchieved = filedOrConverted > 0 && currentInbox === 0;
+  const anchorStreaks = habitStats(events, [], now).byRef;
+  const maxAnchorStreak = Math.max(0, ...Object.values(anchorStreaks).map(s => s.current));
+  const challengeClaimed = events.some(e => e.type === 'challenge');
 
   const badges: Badge[] = [
     { id: 'first-win', title: 'First Spark', desc: 'Complete your very first goal', current: Math.min(wins, 1), target: 1, unlocked: wins >= 1, color: '#2BB673', icon: 'trophy' },
@@ -419,6 +509,8 @@ export function buildProgress(events: ActivityEvent[], views: ItemView[], review
     { id: 'self-care', title: 'Kind to Yourself', desc: 'Log 5 anchors, mood checks, breaths, or rest days', current: Math.min(selfCare, 5), target: 5, unlocked: selfCare >= 5, color: '#EC4899', icon: 'heart' },
     { id: 'inbox-zero', title: 'Inbox Clear', desc: 'Triage your notes all the way to inbox zero', current: inboxZeroAchieved ? 1 : 0, target: 1, unlocked: inboxZeroAchieved, color: '#2E8FF0', icon: 'inbox' },
     { id: 'weekly-reflector', title: 'Weekly Pilot', desc: 'Save your first Weekly Review reflection', current: Math.min(reviews.length, 1), target: 1, unlocked: reviews.length >= 1, color: '#FF8A4C', icon: 'book' },
+    { id: 'habit-flame', title: 'Habit Flame', desc: 'Keep any daily anchor alive for 7 days straight', current: Math.min(maxAnchorStreak, 7), target: 7, unlocked: maxAnchorStreak >= 7, color: '#8BD17C', icon: 'flame' },
+    { id: 'week-warrior', title: 'Week Warrior', desc: 'Claim your first weekly challenge reward', current: challengeClaimed ? 1 : 0, target: 1, unlocked: challengeClaimed, color: '#FFC531', icon: 'trophy' },
   ];
 
   // Touch `now` lightly so signature stays consistent if future time-window badges are added
