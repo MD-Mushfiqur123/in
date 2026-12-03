@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Briefcase, Check, ChevronDown, Coffee, Command, Heart, Home, Moon, Palette, Plane,
-  Settings, ShieldCheck, Sun, Wind, Zap, type LucideIcon,
+  Settings, ShieldCheck, Sparkles, Sun, Wind, Zap, type LucideIcon,
 } from 'lucide-react';
 import { DOMAIN_META, DomainSegment, EnergyLevel } from '../data/adhdData';
 import { AnimatedNumber, SPRING, SOFT_SPRING, EXIT } from './Motion';
@@ -214,13 +214,13 @@ const CHEERS = [
 */
 export function HeroHeader({
   image, greeting, subtitle, remainingCount, remainingMin, todayDone, todayTotal,
-  level, rank, restToday, isDark, onToggleDark, onCalm, onBreathe, onCommand, onSettings, onBadges,
+  level, rank, restToday, isDark, onToggleDark, onCalm, onBreathe, onCommand, onSettings, onBadges, onAi,
 }: {
   image: string; greeting: string; subtitle: string;
   remainingCount: number; remainingMin: number; todayDone: number; todayTotal: number;
   level: number; rank: string; restToday: boolean;
   isDark: boolean; onToggleDark: () => void; onCalm: () => void;
-  onBreathe: () => void; onCommand: () => void; onSettings: () => void; onBadges: () => void;
+  onBreathe: () => void; onCommand: () => void; onSettings: () => void; onBadges: () => void; onAi: () => void;
 }) {
   const [cheerIdx, setCheerIdx] = useState<number | null>(null);
   const [hearts, setHearts] = useState<number[]>([]);
@@ -279,6 +279,7 @@ export function HeroHeader({
 
       <div className="md:absolute md:right-7 md:top-7 relative z-10 flex items-center justify-end gap-1.5 px-6 pt-5 sm:px-8 md:p-0">
         <button type="button" onClick={onCommand} className={`${iconBtn} w-auto px-3 gap-1.5 text-[12px] font-medium`} title="Quick actions (⌘K)"><Command className="w-3.5 h-3.5" /><span className="hidden sm:inline">K</span></button>
+        <button type="button" onClick={onAi} className={iconBtn} title="Pip AI" aria-label="Open Pip AI"><Sparkles className="w-[17px] h-[17px]" /></button>
         <button type="button" onClick={onBreathe} className={iconBtn} title="Breathe (B)"><Wind className="w-[18px] h-[18px]" /></button>
         <button type="button" onClick={onToggleDark} className={iconBtn} title="Theme (T)">{isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}</button>
         <button type="button" onClick={onSettings} className={iconBtn} title="Settings" aria-label="Header settings"><Settings className="w-[17px] h-[17px]" /></button>

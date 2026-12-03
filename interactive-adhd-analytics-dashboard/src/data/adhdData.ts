@@ -140,11 +140,15 @@ export interface Settings {
   focusBreaks: boolean;
   /** Day (ms at midnight) the welcome-back banner was last dismissed */
   welcomeBackDay: number | null;
+  /** Optional personal Mistral API key for Pip AI (stored only on this device) */
+  mistralApiKey: string;
+  /** Mistral model for Pip AI */
+  mistralModel: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'app', name: '', onboarded: false, dailyGoal: 3, theme: 'light', sound: true, reduceMotion: false,
-  intro: true, focusBreaks: true, welcomeBackDay: null,
+  intro: true, focusBreaks: true, welcomeBackDay: null, mistralApiKey: '', mistralModel: 'mistral-small-latest',
 };
 
 export type HealthEnergy = 1 | 2 | 3 | 4 | 5;
