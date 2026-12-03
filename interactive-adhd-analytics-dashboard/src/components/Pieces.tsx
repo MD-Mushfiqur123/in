@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Briefcase, Check, ChevronDown, Coffee, Command, Heart, Home, Moon, Palette, Plane,
-  Settings, ShieldCheck, Sun, Wind, Zap, type LucideIcon,
+  Settings, ShieldCheck, Sparkles, Sun, Wind, Zap, type LucideIcon,
 } from 'lucide-react';
 import { DOMAIN_META, DomainSegment, EnergyLevel } from '../data/adhdData';
 import { AnimatedNumber, SPRING, SOFT_SPRING, EXIT } from './Motion';
@@ -214,13 +214,13 @@ const CHEERS = [
 */
 export function HeroHeader({
   image, greeting, subtitle, remainingCount, remainingMin, todayDone, todayTotal,
-  level, rank, restToday, isDark, onToggleDark, onCalm, onBreathe, onCommand, onSettings, onBadges,
+  level, rank, restToday, isDark, onToggleDark, onCalm, onBreathe, onCommand, onSettings, onBadges, onAi,
 }: {
   image: string; greeting: string; subtitle: string;
   remainingCount: number; remainingMin: number; todayDone: number; todayTotal: number;
   level: number; rank: string; restToday: boolean;
   isDark: boolean; onToggleDark: () => void; onCalm: () => void;
-  onBreathe: () => void; onCommand: () => void; onSettings: () => void; onBadges: () => void;
+  onBreathe: () => void; onCommand: () => void; onSettings: () => void; onBadges: () => void; onAi: () => void;
 }) {
   const [cheerIdx, setCheerIdx] = useState<number | null>(null);
   const [hearts, setHearts] = useState<number[]>([]);
@@ -279,11 +279,12 @@ export function HeroHeader({
 
       <div className="md:absolute md:right-7 md:top-7 relative z-10 flex items-center justify-end gap-1.5 px-6 pt-5 sm:px-8 md:p-0">
         <button type="button" onClick={onCommand} className={`${iconBtn} w-auto px-3 gap-1.5 text-[12px] font-medium`} title="Quick actions (⌘K)"><Command className="w-3.5 h-3.5" /><span className="hidden sm:inline">K</span></button>
+        <button type="button" onClick={onAi} className={iconBtn} title="Pip AI" aria-label="Open Pip AI"><Sparkles className="w-[17px] h-[17px]" /></button>
         <button type="button" onClick={onBreathe} className={iconBtn} title="Breathe (B)"><Wind className="w-[18px] h-[18px]" /></button>
         <button type="button" onClick={onToggleDark} className={iconBtn} title="Theme (T)">{isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}</button>
         <button type="button" onClick={onSettings} className={iconBtn} title="Settings" aria-label="Header settings"><Settings className="w-[17px] h-[17px]" /></button>
       </div>
-      <div className="relative grid gap-8 p-6 pt-3 sm:p-8 sm:pt-4 md:grid-cols-[1fr_0.8fr] md:p-10">
+      <div className="relative grid gap-6 p-5 pt-3 sm:p-6 sm:pt-4 md:grid-cols-[1fr_0.8fr] md:p-7">
         <div className="min-w-0">
           {/* Top row: identity (utilities live top-right on desktop, in a row above on mobile) */}
           <div className="flex items-center justify-between gap-3">
@@ -294,23 +295,23 @@ export function HeroHeader({
           </div>
 
           {/* Headline: the one big thing on the page */}
-          <h1 className="mt-8 text-[clamp(34px,5.2vw,56px)] leading-[0.98] text-[#0F2440]">
+          <h1 className="mt-5 text-[clamp(27px,3.8vw,40px)] leading-[1.02] text-[#0F2440]">
             {greeting}
           </h1>
-          <p className="mt-3 max-w-[38ch] text-[15px] leading-relaxed text-[#0F2440]/80">{subtitle}</p>
+          <p className="mt-2 max-w-[38ch] text-[14px] leading-relaxed text-[#0F2440]/80">{subtitle}</p>
 
           {/* Pip says */}
           <AnimatePresence mode="wait">
             <motion.button key={pipSays} type="button" onClick={boopPip}
               initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: EXIT }} transition={SPRING}
-              className="mt-6 inline-flex max-w-full items-start gap-2.5 rounded-[14px] bg-[#0F2440]/8 px-3.5 py-2.5 text-left cursor-pointer transition-colors hover:bg-[#0F2440]/12">
+              className="mt-4 inline-flex max-w-full items-start gap-2.5 rounded-[14px] bg-[#0F2440]/8 px-3.5 py-2 text-left cursor-pointer transition-colors hover:bg-[#0F2440]/12">
               <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F2440]" />
               <span className="text-[13px] leading-snug text-[#0F2440]">{pipSays}</span>
             </motion.button>
           </AnimatePresence>
 
           {/* Progress: single bar, plane rides it */}
-          <div className="mt-8">
+          <div className="mt-6">
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-[13px] font-medium text-[#0F2440]/85">
                 <Plane className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />{landingLabel}

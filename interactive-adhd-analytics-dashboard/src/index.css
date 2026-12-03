@@ -258,3 +258,10 @@ select option { color: #221B16; background: #ffffff; }
 @media (hover: none) and (pointer: coarse) { .select-custom { display: none; } .select-native { display: inline-flex; } }
 @media (max-width: 1023px) { .view-tab-icon { display: none; } .view-tab { padding-inline: 12px; } }
 input[type="range"] { accent-color: var(--accent); }
+
+/* Weekly report printing: only the report sheet is visible on paper/PDF. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; max-width: none; box-shadow: none; }
+}

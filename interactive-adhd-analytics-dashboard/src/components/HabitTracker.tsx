@@ -55,14 +55,13 @@ export function HabitTracker({ anchors, events, now, tokens, onToggle, onFreeze,
   const today = startOfDay(now);
   const weekChecks = active.reduce((sum, a) => sum + (byRef[a.id]?.weekCount ?? 0), 0);
   const weekTargets = active.reduce((sum, a) => sum + (byRef[a.id]?.target ?? 7), 0);
-  const living = active.filter(a => (byRef[a.id]?.current ?? 0) > 0).length;
 
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className={kicker}>Habit garden</p>
-          <h3 className="mt-1.5 text-[20px] leading-tight">Anchors with roots</h3>
+          <h3 className="mt-1 text-[17px] leading-tight">Anchors with roots</h3>
           <p className="mt-1 text-[13px] text-[var(--ink3)]">Streaks, weekly goals, and freeze tokens that protect a missed day.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -72,20 +71,6 @@ export function HabitTracker({ anchors, events, now, tokens, onToggle, onFreeze,
           </span>
         </div>
       </div>
-
-      {active.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {[
-            { label: 'habits alive', value: living },
-            { label: 'check-ins this week', value: weekChecks },
-            { label: 'best current streak', value: Math.max(0, ...active.map(a => byRef[a.id]?.current ?? 0)) },
-          ].map(s => (
-            <span key={s.label} className="rounded-full bg-[var(--surface2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink2)]">
-              <b className="text-[var(--ink)]">{s.value}</b> {s.label}
-            </span>
-          ))}
-        </div>
-      )}
 
       <div className="mt-4 space-y-2">
         {active.length === 0 && (
@@ -162,12 +147,6 @@ export function HabitTracker({ anchors, events, now, tokens, onToggle, onFreeze,
           );
         })}
       </div>
-
-      {active.length > 0 && (
-        <div className="mt-4 border-t border-[var(--line)] pt-3 text-[12px] font-bold text-[var(--ink3)]">
-          Weekly rhythm: {weekChecks} of {weekTargets} check-ins · {weekTargets > 0 ? Math.round((weekChecks / weekTargets) * 100) : 0}% · rest days and freezes keep streaks kind.
-        </div>
-      )}
     </motion.section>
   );
 }

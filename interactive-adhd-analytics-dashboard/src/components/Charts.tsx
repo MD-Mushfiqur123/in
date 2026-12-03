@@ -27,7 +27,7 @@ function SectionTitle({ kicker, title, right }: { kicker: string; title: string;
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <p className="eyebrow">{kicker}</p>
-        <h3 className="mt-1.5 text-[20px] leading-tight text-[var(--ink)]">{title}</h3>
+        <h3 className="mt-1 text-[17px] leading-tight text-[var(--ink)]">{title}</h3>
       </div>
       {right}
     </div>
@@ -77,9 +77,9 @@ export function MomentumChart({ data, periodLabel }: { data: TimeSeriesPoint[]; 
   const isEmpty = data.every(d => d.tasksCompleted === 0 && d.notesCaptured === 0 && d.focusHours === 0);
   if (isEmpty) {
     return (
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6 h-full flex flex-col">
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 h-full flex flex-col">
         <div className="flex items-start justify-between gap-3">
-          <div><p className="eyebrow">{periodLabel}</p><h3 className="mt-1.5 text-[20px] leading-tight">Finished and captured</h3></div>
+          <div><p className="eyebrow">{periodLabel}</p><h3 className="mt-1 text-[17px] leading-tight">Finished and captured</h3></div>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
           <svg width="220" height="56" viewBox="0 0 220 56" aria-hidden className="text-[var(--surface3)]"><path d="M4 40 C 40 40, 50 24, 80 26 S 130 44, 160 22 S 200 10, 216 14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 9" /></svg>
@@ -91,7 +91,7 @@ export function MomentumChart({ data, periodLabel }: { data: TimeSeriesPoint[]; 
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6 h-full flex flex-col">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 h-full flex flex-col">
       <SectionTitle kicker={periodLabel} title="Finished and captured"
         right={
           <div className="flex rounded-full bg-[var(--surface2)] p-1 shrink-0">
@@ -122,7 +122,7 @@ export function MomentumChart({ data, periodLabel }: { data: TimeSeriesPoint[]; 
       </div>
 
       <div className="relative mt-3 flex-1">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[230px] sm:h-[250px] overflow-visible" role="img" aria-label="Momentum chart">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[190px] sm:h-[210px] overflow-visible" role="img" aria-label="Momentum chart">
           <defs>
             <linearGradient id="areaBlue" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={P} stopOpacity="0.22" />
@@ -204,9 +204,9 @@ export function DomainDonut({ items, activeDomain, onSelectDomain, activeEnergy,
 
   if (total === 0) {
     return (
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6 h-full flex flex-col">
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 h-full flex flex-col">
         <div className="flex items-start justify-between gap-3">
-          <div><p className="eyebrow">Where it went</p><h3 className="mt-1.5 text-[20px] leading-tight">By area and energy</h3></div>
+          <div><p className="eyebrow">Where it went</p><h3 className="mt-1 text-[17px] leading-tight">By area and energy</h3></div>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
           <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden><circle cx="75" cy="75" r={R} fill="none" stroke="var(--surface3)" strokeWidth="14" /></svg>
@@ -218,9 +218,9 @@ export function DomainDonut({ items, activeDomain, onSelectDomain, activeEnergy,
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6 h-full flex flex-col">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 h-full flex flex-col">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0"><p className="eyebrow">Where it went</p><h3 className="mt-1.5 text-[20px] leading-tight">By area and energy</h3></div>
+        <div className="min-w-0"><p className="eyebrow">Where it went</p><h3 className="mt-1 text-[17px] leading-tight">By area and energy</h3></div>
         <div className="flex rounded-full bg-[var(--surface2)] p-1 shrink-0">
           <Pill id="domain" label="Areas" active={dim === 'domain'} onClick={() => setDim('domain')} />
           <Pill id="energy" label="Energy" active={dim === 'energy'} onClick={() => setDim('energy')} />
@@ -286,9 +286,9 @@ export function HourBars({ slots, selectedHour, onSelectHour }: {
 
   if (!hasData) {
     return (
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6 h-full flex flex-col">
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 h-full flex flex-col">
         <div className="flex items-start justify-between gap-3">
-          <div><p className="eyebrow">Time, made visible</p><h3 className="mt-1.5 text-[20px] leading-tight">Your day, hour by hour</h3></div>
+          <div><p className="eyebrow">Time, made visible</p><h3 className="mt-1 text-[17px] leading-tight">Your day, hour by hour</h3></div>
         </div>
         <div className="flex flex-1 flex-col justify-center py-8">
           <div className="flex items-end gap-2 h-24">
@@ -306,9 +306,9 @@ export function HourBars({ slots, selectedHour, onSelectHour }: {
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6 flex flex-col">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 flex flex-col">
       <div className="flex items-start justify-between gap-3">
-        <div><p className="eyebrow">Time, made visible</p><h3 className="mt-1.5 text-[20px] leading-tight">Your day, hour by hour</h3></div>
+        <div><p className="eyebrow">Time, made visible</p><h3 className="mt-1 text-[17px] leading-tight">Your day, hour by hour</h3></div>
         <span className="mono shrink-0 text-[12px] font-medium text-[var(--ink2)]">Peak <b className="font-semibold text-[var(--ink)]">{peakHour.label}</b></span>
       </div>
 
@@ -368,9 +368,9 @@ export function ActivityHeatmap({ grid }: { grid: HeatmapDay[][] }) {
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <div><p className="eyebrow">Twelve weeks</p><h3 className="mt-1.5 text-[20px] leading-tight">Every day you showed up</h3></div>
+        <div><p className="eyebrow">Twelve weeks</p><h3 className="mt-1 text-[17px] leading-tight">Every day you showed up</h3></div>
         <span className="mono shrink-0 rounded-full bg-[var(--surface2)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink2)]">{activeDays} active {activeDays === 1 ? 'day' : 'days'}</span>
       </div>
 

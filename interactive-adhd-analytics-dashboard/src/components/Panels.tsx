@@ -30,7 +30,7 @@ export function TodayCard({
   const left = Math.max(0, goal - wins);
   const shown = todayOpen.slice(0, 4);
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6 flex flex-col">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 flex flex-col">
       <div className="flex items-baseline justify-between gap-3">
         <p className="eyebrow">{dateLabel}</p>
         <p className="text-[13px] text-[var(--ink3)]">
@@ -55,7 +55,7 @@ export function TodayCard({
           </div>
         </div>
         <div className="min-w-0">
-          <h3 className="text-[20px] leading-tight">
+          <h3 className="text-[17px] leading-tight">
             {restToday ? 'Resting today.' : left === 0 ? 'Goal reached.' : `${left} more win${left === 1 ? '' : 's'} to go.`}
           </h3>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink2)]">
@@ -174,11 +174,11 @@ export function AnchorsCard({ anchors, doneIds, streaks, onToggle, onAdd, onRemo
     setDraft('');
   };
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 }} className="card p-5 sm:p-6 flex flex-col">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 }} className="card p-4 sm:p-5 flex flex-col">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className={kicker}>One-minute routines</p>
-          <h3 className="mt-1.5 text-[20px] leading-tight">Daily anchors</h3>
+          <h3 className="mt-1 text-[17px] leading-tight">Daily anchors</h3>
         </div>
         <span className="mono rounded-full bg-[var(--surface2)] px-3 py-1.5 text-xs font-semibold text-[var(--ink2)]">{done}/{anchors.length}</span>
       </div>
@@ -277,9 +277,9 @@ export function MoodPanel({ mood, week, onMood, onAction }: {
 }) {
   const sel = mood !== null ? MOODS[mood] : null;
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.1 }} className="card p-5 sm:p-6 flex flex-col">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.1 }} className="card p-4 sm:p-5 flex flex-col">
       <p className={kicker}>Check in</p>
-      <h3 className="mt-1.5 text-[20px] leading-tight">How are you feeling?</h3>
+      <h3 className="mt-1 text-[17px] leading-tight">How are you feeling?</h3>
 
       <div className="mt-4 flex items-start justify-between gap-1">
         {MOODS.map((m, i) => (
@@ -333,7 +333,7 @@ export function InsightsCard({ insights, wins, onGo, onReview }: {
   insights: Insight[]; wins: number; onGo: (go: 'late' | 'triage') => void; onReview: () => void;
 }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6 flex flex-col">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 flex flex-col">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="eyebrow">From your own data</p>
@@ -409,7 +409,7 @@ export function BadgesAndLevelCard({ progress, reviews, onReview }: {
 }) {
   const unlocked = progress.badges.filter(b => b.unlocked).length;
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="eyebrow">Flight log</p>
@@ -472,7 +472,7 @@ export function BadgesAndLevelCard({ progress, reviews, onReview }: {
 export function EmptyChart({ kicker: k, title, body, children }: { kicker: string; title: string; body: string; children?: ReactNode }) {
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
-      className="card p-6 sm:p-8 h-full min-h-[260px] flex flex-col justify-center">
+      className="card p-4 sm:p-5 h-full min-h-[190px] flex flex-col justify-center">
       <p className={kicker}>{k}</p>
       <h3 className="mt-1 text-[19px] font-semibold tracking-tight">{title}</h3>
       <p className="mt-2 max-w-md text-sm font-bold leading-relaxed text-[var(--ink2)]">{body}</p>
