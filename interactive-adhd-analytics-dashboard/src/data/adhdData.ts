@@ -32,7 +32,10 @@ export type EventType =
   | 'transition'
   | 'dopamine'
   | 'shuffle'
-  | 'freeze';
+  | 'freeze'
+  | 'challenge'
+  | 'quest'
+  | 'shop';
 
 export const DAY = 86400000;
 export const HOUR = 3600000;
@@ -52,6 +55,7 @@ export const EVENT_TYPES: EventType[] = [
   'habit', 'filed', 'rest', 'shrink', 'review', 'breathe',
   'water', 'sleep', 'move', 'meds', 'nature', 'screens',
   'bodydouble', 'dumpsprint', 'transition', 'dopamine', 'shuffle', 'freeze',
+  'challenge', 'quest', 'shop',
 ];
 export const ANCHOR_COLORS = ['#FF6B6B', '#5BB8FF', '#FF9A4D', '#8BD17C', '#B79CFF', '#FFC531'];
 export const TAG_COLORS = ['#FF6B2C', '#3B82F6', '#2BB673', '#A855F7', '#E9A800', '#EC4899'];
@@ -108,7 +112,7 @@ export interface ActivityEvent {
   source?: 'example';
 }
 
-export interface Anchor { id: string; title: string; color: string; createdAt: number; source?: 'example'; /** Local time "HH:MM" for a daily nudge, or null */ remindAt?: string | null }
+export interface Anchor { id: string; title: string; color: string; createdAt: number; source?: 'example'; /** Local time "HH:MM" for a daily nudge, or null */ remindAt?: string | null; /** Days per week the user aims for (1-7), default 7 */ targetPerWeek?: number; archived?: boolean }
 
 /** Saved weekly reflection from the guided Weekly Review ritual. */
 export interface WeeklyReview {
