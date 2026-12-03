@@ -119,6 +119,7 @@ export function App() {
   const [musicOpen, setMusicOpen] = useState(false);
   const [booster, setBooster] = useState<BoosterId | null>(null);
   const [levelUp, setLevelUp] = useState<number | null>(null);
+  const skipLevelJump = useRef(false);
   const lastLevel = useRef<number | null>(null);
   const [flyby, setFlyby] = useState(0);
   const [transitionFrom, setTransitionFrom] = useState<ItemView | null>(null);
@@ -399,7 +400,8 @@ export function App() {
   useEffect(() => {
     if (!ready) return;
     if (lastLevel.current === null) { lastLevel.current = progress.level; return; }
-    if (progress.level > lastLevel.current) { setLevelUp(progress.level); if (settings.sound) playWin(); }
+    if (progress.level > lastLevel.current && !skipLevelJump.current) { setLevelUp(progress.level); if (settings.sound) playWin(); }
+    skipLevelJump.current = false;
     lastLevel.current = progress.level;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress.level, ready]);
@@ -909,6 +911,7 @@ export function App() {
       const ex = makeExample(ts);
       void db.replace({ items: ex.items, events: ex.events, anchors: ex.anchors, reviews: [], settings: s });
       setRaw(ex.items); setEvents(ex.events); setAnchors(ex.anchors); setReviews([]);
+      skipLevelJump.current = true;
     } else {
       const made = r.firstGoals.map(title => makeItem({ title, type: 'todo', domain: 'Quick Capture', energy: 'Medium Flow', timeEstimateMin: 15, plan: 'today' }));
       const evs: ActivityEvent[] = made.map(m => ({ id: uid(), type: 'created', at: m.createdAt, itemId: m.id, domain: m.domain, energy: m.energy, itemType: m.type }));
@@ -935,6 +938,7 @@ export function App() {
     };
     void db.replace(next);
     setRaw(next.items); setEvents(next.events); setAnchors(next.anchors);
+    skipLevelJump.current = true;
     showToast('Example week loaded. Remove it any time in Settings.');
   };
   const removeExample = () => {
@@ -1028,6 +1032,7 @@ export function App() {
   };
 
   /* ---------- keyboard shortcuts ---------- */
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [view]);
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
     if (!settings.onboarded || tourOpen) return;
@@ -1035,6 +1040,12 @@ export function App() {
       e.preventDefault();
       setCmdOpen(o => !o);
       return;
+    }
+    if (e.key === 'Escape') {
+      if (levelUp !== null) { setLevelUp(null); return; }
+      if (focusOpen) { setFocusOpen(false); return; }
+      if (aiOpen) { setAiOpen(false); return; }
+      if (reportOpen) { setReportOpen(false); return; }
     }
     if (focusOpen || triageOpen || settingsOpen || breatheOpen || reviewOpen || cmdOpen || booster !== null || levelUp !== null || aiOpen || reportOpen) return;
     const t = e.target as HTMLElement | null;
@@ -1176,7 +1187,6 @@ export function App() {
                   onClick={() => {
                     if (view === v.id) return;
                     setView(v.id);
-                    if (v.id === 'guide' || v.id === 'health') window.scrollTo({ top: 0, behavior: 'instant' });
                   }}
                   className={`view-tab relative shrink-0 inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium cursor-pointer transition-colors ${active ? 'text-[var(--bg)]' : 'text-[var(--ink2)] hover:text-[var(--ink)]'}`}
                 >

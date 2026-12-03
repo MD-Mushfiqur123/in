@@ -52,7 +52,7 @@ export function Seg<T extends string>({ options, value, onChange, ariaLabel }: {
         const on = o.value === value;
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)}
-            className={`relative h-8 rounded-full px-3 text-[13px] cursor-pointer transition-colors ${on ? 'text-[var(--ink)]' : 'text-[var(--ink3)] hover:text-[var(--ink2)]'}`}>
+            className={`relative h-9 rounded-full px-3.5 text-[13px] cursor-pointer transition-colors ${on ? 'text-[var(--ink)]' : 'text-[var(--ink3)] hover:text-[var(--ink2)]'}`}>
             {on && <motion.span layoutId={`seg-${ariaLabel}`} transition={{ type: 'spring', duration: 0.28, bounce: 0 }} className="absolute inset-0 rounded-full bg-[var(--surface)] border border-[var(--line-strong)]" />}
             <span className="relative">{o.label}</span>
           </button>
@@ -317,7 +317,7 @@ export function HeroHeader({
                 <Plane className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />{landingLabel}
               </p>
               <p className="mono text-[13px] font-medium text-[#0F2440]/85">
-                <AnimatedNumber value={todayDone} /> / {todayTotal} {remainingCount === 0 ? '' : `· ${remainingCount} left`}
+                <AnimatedNumber value={todayDone} /> / {todayTotal} today{remainingCount === 0 ? '' : ` · ${remainingCount} to go`}
               </p>
             </div>
             <div className="relative mt-2.5 h-2.5 rounded-full bg-white/45">
