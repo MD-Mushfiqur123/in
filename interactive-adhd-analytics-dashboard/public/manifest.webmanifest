@@ -1,0 +1,16 @@
+{
+  "name": "flow. — notes & goals for ADHD brains",
+  "short_name": "flow.",
+  "description": "Notes, goals, habits and calm analytics for brains that hop around. Everything stays on your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FBF7F1",
+  "theme_color": "#FBF7F1",
+  "icons": [
+    { "src": "pip-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "pip-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "pip-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
