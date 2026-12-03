@@ -57,6 +57,7 @@ import { HabitTracker } from './components/HabitTracker';
 import { EvolutionCard, PipShopCard, QuestCard, WeeklyChallengeCard, type EvolutionTier } from './components/Gamification';
 import { TimeLens } from './components/TimeLens';
 import { FocusGrove } from './components/FocusGrove';
+import { QuoteCard } from './components/QuoteCard';
 import { ShareCards } from './components/ShareCards';
 import { treeStats } from './lib/grove';
 import { PipAI } from './components/PipAI';
@@ -1400,16 +1401,16 @@ export function App() {
                   )}
                   <div className="mt-auto grid grid-cols-3 gap-3 pt-5">
                     <div className="rounded-[14px] bg-[var(--surface2)] p-3">
-                      <p className="mono text-[20px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={sessionsToday} /></p>
-                      <p className="mt-1 text-[11px] font-bold text-[var(--ink2)]">session{sessionsToday === 1 ? '' : 's'} today</p>
+                      <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={sessionsToday} /></p>
+                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">session{sessionsToday === 1 ? '' : 's'} today</p>
                     </div>
                     <div className="rounded-[14px] bg-[var(--surface2)] p-3">
-                      <p className="mono text-[20px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((groveToday / 60) * 10) / 10} decimals={1} suffix="h" /></p>
-                      <p className="mt-1 text-[11px] font-bold text-[var(--ink2)]">focused today</p>
+                      <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((groveToday / 60) * 10) / 10} decimals={1} suffix="h" /></p>
+                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">focused today</p>
                     </div>
                     <div className="rounded-[14px] bg-[var(--surface2)] p-3">
-                      <p className="mono text-[20px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((focusWeekMin / 60) * 10) / 10} decimals={1} suffix="h" /></p>
-                      <p className="mt-1 text-[11px] font-bold text-[var(--ink2)]">this week</p>
+                      <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((focusWeekMin / 60) * 10) / 10} decimals={1} suffix="h" /></p>
+                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">this week</p>
                     </div>
                   </div>
                 </section>
@@ -1434,6 +1435,7 @@ export function App() {
                   </div>
                 </section>
               </div>
+              <QuoteCard />
               <FocusGrove events={events} now={now} />
             </>
           )}
