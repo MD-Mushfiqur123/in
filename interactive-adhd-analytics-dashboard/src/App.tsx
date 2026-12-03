@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  Award, BarChart3, Calendar, Check, HeartPulse, LayoutGrid, Mic, MicOff, Music, Play, Repeat,
+  Award, BarChart3, Calendar, Check, HeartPulse, LayoutGrid, Mic, Music, Play, Repeat,
   BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, type LucideIcon,
 } from 'lucide-react';
 import heroImg from './assets/images/hero-plane.jpg';
@@ -172,7 +172,7 @@ export function App() {
   const [capTime, setCapTime] = useState(15);
   const [capRepeat, setCapRepeat] = useState<RepeatFreq>('none');
 
-  const voice = useVoiceCapture(t => setCapTitle(t));
+  const voice = useVoiceCapture(t => setCapTitle(t), msg => showToast(msg));
 
   useLayoutEffect(() => {
     const nav = viewNav.current;
@@ -1271,7 +1271,7 @@ export function App() {
                 {voice.supported && (
                   <button type="button" onClick={voice.toggle} aria-label={voice.listening ? 'Stop listening' : 'Voice capture'} title={voice.listening ? 'Stop' : 'Speak instead of typing'}
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full cursor-pointer transition-colors ${voice.listening ? 'bg-[var(--red)] text-white mic-pulse' : 'bg-[var(--surface2)] text-[var(--ink2)] hover:text-[var(--ink)]'}`}>
-                    {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                    <Mic className="h-4 w-4" />
                   </button>
                 )}
                 <button type="submit" disabled={!capTitle.trim()}
