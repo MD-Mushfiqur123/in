@@ -1,16 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import confetti from 'canvas-confetti';
 import {
-  ArrowRight, Check, Mic, Music, Pause, Play,
+  ArrowRight, Check, Maximize2, Mic, Minimize2, Music, Pause, Play,
   Plus, RotateCcw, Volume2, VolumeX, Wand2, X, Coffee, } from 'lucide-react';
 import { ItemView, suggestMicroStarters } from '../data/adhdData';
 import { playBell, relax, MOOD_LIST, type AmbientMode } from '../lib/sound';
-import { useVoiceCapture } from './Motion';
+import { SPRING, useVoiceCapture } from './Motion';
+import { TreeSvg, type TreeStage } from './FocusGrove';
 import { Sheet } from './Sheet';
 
 const R = 62;
 const C = 2 * Math.PI * R;
 const PRESETS = [5, 15, 25, 45];
+
+const NUDGES = [
+  'One line, one step — that is all right now.',
+  'You can stop the moment the ring closes.',
+  'Boring is the goal. Boring gets it done.',
+  'Slow still counts. Slow is how this gets finished.',
+  'Just keep the ring moving.',
+];
 
 const SOUNDSCAPES: Array<{ id: AmbientMode; label: string; icon: typeof Music }> = [
   { id: 'off', label: 'Quiet', icon: VolumeX },
@@ -39,8 +49,11 @@ export function FocusModal({
   const [vol, setVol] = useState(0.4);
   const [showShrink, setShowShrink] = useState(false);
   const [breakDue, setBreakDue] = useState(false);
+  const [zen, setZen] = useState(false);
+  const [nudgeIdx, setNudgeIdx] = useState(0);
   const logged = useRef(0);
   const endAt = useRef(0);
+  const celebratedRef = useRef(false);
 
   const voice = useVoiceCapture(t => setThought(t));
 
@@ -82,6 +95,23 @@ export function FocusModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left, running, breaks]);
 
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => setNudgeIdx(i => (i + 1) % NUDGES.length), 7000);
+    return () => clearInterval(t);
+  }, [running]);
+
+  useEffect(() => {
+    if (finished && !celebratedRef.current) {
+      celebratedRef.current = true;
+      try {
+        confetti({ particleCount: 110, spread: 78, startVelocity: 38, origin: { y: 0.65 },
+          colors: ['#E8601C', '#2E9D6B', '#2F6FE4', '#EFB73B'], disableForReducedMotion: true });
+      } catch { /* confetti is decoration */ }
+    }
+    if (!finished) celebratedRef.current = false;
+  }, [finished]);
+
   const selectScape = (m: AmbientMode) => {
     setScape(m);
     if (m === 'off') relax.stop(); else relax.play(m, vol);
@@ -94,13 +124,42 @@ export function FocusModal({
   const mm = String(Math.floor(left / 60)).padStart(2, '0');
   const ss = String(left % 60).padStart(2, '0');
   const progress = 1 - left / Math.max(1, total);
+  const stage: TreeStage = finished || progress >= 0.67 ? 'mighty' : progress >= 0.34 ? 'young' : 'sprout';
+
+  const TimerRing = ({ big = false }: { big?: boolean }) => (
+    <div className={`relative ${big ? 'h-[260px] w-[260px]' : 'h-[150px] w-[150px]'} ${running ? 'breathing' : ''}`}>
+      <svg viewBox="0 0 150 150" className="h-full w-full -rotate-90">
+        <circle cx="75" cy="75" r={R} fill="none" stroke="var(--surface3)" strokeWidth="9" />
+        <circle cx="75" cy="75" r={R} fill="none" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round"
+          strokeDasharray={C} strokeDashoffset={C * (1 - progress)} style={{ transition: 'stroke-dashoffset .4s linear' }} />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <motion.span key={stage} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={SPRING}
+          className={big ? 'h-14 w-14' : 'h-9 w-9'}>
+          <TreeSvg stage={stage} />
+        </motion.span>
+        <span className={`mono font-semibold leading-none text-[var(--ink)] ${big ? 'text-[44px]' : 'text-[32px]'}`}>{mm}:{ss}</span>
+        <span className="mt-1 eyebrow">{running ? 'focusing' : finished ? 'time' : 'ready'}</span>
+      </div>
+      {running && (
+        <span className="focus-sparks" aria-hidden>
+          {Array.from({ length: 6 }, (_, i) => <span key={i} />)}
+        </span>
+      )}
+    </div>
+  );
 
   return (
+    <>
     <Sheet open onClose={close} label="Focus mode" maxWidth="max-w-3xl">
-        <div className="p-6 sm:p-9">
+        <div className="focus-scene p-6 sm:p-9">
           <div className="flex items-center justify-between gap-2">
             <p className="eyebrow !text-[var(--accent)]">One thing at a time</p>
             <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setZen(true)} aria-label="Zen mode" title="Zen mode — hide everything else"
+                className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--accent)] cursor-pointer">
+                <Maximize2 className="w-4 h-4" />
+              </button>
               <button type="button" onClick={() => setShowShrink(s => !s)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${showShrink ? 'bg-[#A855F7] text-white' : 'bg-[#A855F7]/15 text-[#A855F7] hover:bg-[#A855F7] hover:text-white'}`}>
                 <Wand2 className="w-3.5 h-3.5" /> Too big? Shrink it
@@ -154,6 +213,15 @@ export function FocusModal({
               </div>
             )}
           </div>
+
+          <AnimatePresence mode="wait">
+            {running && (
+              <motion.p key={nudgeIdx} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.45 }}
+                className="mt-4 text-center text-[13px] font-semibold text-[var(--ink2)]" aria-live="polite">
+                {NUDGES[nudgeIdx]}
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           <div className="mt-6 grid gap-8 md:grid-cols-[1fr_230px] items-start">
             <div>
@@ -212,22 +280,14 @@ export function FocusModal({
                 ))}
               </div>
 
-              <div className="relative mt-5 w-[150px] h-[150px]">
-                <svg viewBox="0 0 150 150" className="w-full h-full -rotate-90">
-                  <circle cx="75" cy="75" r={R} fill="none" stroke="var(--surface3)" strokeWidth="9" />
-                  <circle cx="75" cy="75" r={R} fill="none" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round"
-                    strokeDasharray={C} strokeDashoffset={C * (1 - progress)} style={{ transition: 'stroke-dashoffset .4s linear' }} />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="mono text-[32px] font-semibold leading-none text-[var(--ink)]">{mm}:{ss}</span>
-                  <span className="mt-1 eyebrow">{running ? 'focusing' : finished ? 'time' : 'ready'}</span>
-                </div>
-              </div>
+              <div className="mt-5 flex justify-center"><TimerRing /></div>
 
               {finished && (
                 <div className="fade mt-3 rounded-[14px] bg-[var(--accent-soft)] px-3 py-2.5 text-center">
                   <p className="text-xs font-medium text-[var(--accent)]">Time is up. Did you get it done?</p>
-                  <p className="mt-1 text-[11px] font-bold text-[var(--ink3)]">🌱 Every 30 focused minutes plants a tree in your grove.</p>
+                  <p className="mt-1 text-[11px] font-bold text-[var(--ink3)]">
+                    {mins >= 30 ? '🌱 That was a whole tree for your grove. Check Pip & Badges.' : `🌱 ${30 - (mins % 30)} more focused minutes and a tree joins your grove.`}
+                  </p>
                   {breakDue && breaks && (
                     <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
                       <button type="button" onClick={() => { relax.stop(); flush(); onBreak(); onClose(); }} className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--accent)] px-3 text-[12px] font-semibold text-white cursor-pointer hover:opacity-90">
@@ -272,5 +332,39 @@ export function FocusModal({
           </div>
         </div>
     </Sheet>
+    <AnimatePresence>
+      {zen && (
+        <motion.div key="zen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 bg-[var(--bg)] px-6 text-center">
+          <button type="button" onClick={() => setZen(false)} aria-label="Exit zen" title="Exit zen"
+            className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface2)] text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
+            <Minimize2 className="h-4 w-4" />
+          </button>
+          <p className="eyebrow !text-[var(--accent)]">{item.domain} · zen focus</p>
+          <h2 className="max-w-xl text-[22px] font-semibold leading-snug tracking-tight text-[var(--ink)] sm:text-[28px]">{item.title}</h2>
+          <TimerRing big />
+          <div className="flex items-center gap-3">
+            <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={() => setRunning(r => !r)} disabled={finished}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3.5 text-[15px] font-semibold text-white cursor-pointer transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
+              {running ? <><Pause className="h-5 w-5" /> Pause</> : <><Play className="h-5 w-5 fill-current" /> {finished ? 'Done' : 'Start'}</>}
+            </motion.button>
+            <button type="button" onClick={reset} aria-label="Reset timer"
+              className="h-12 w-12 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
+              <RotateCcw className="h-4 w-4" />
+            </button>
+          </div>
+          <AnimatePresence mode="wait">
+            {running && (
+              <motion.p key={nudgeIdx} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.45 }}
+                className="text-[14px] font-semibold text-[var(--ink2)]" aria-live="polite">
+                {NUDGES[nudgeIdx]}
+              </motion.p>
+            )}
+          </AnimatePresence>
+          <p className="text-[11px] font-bold text-[var(--ink3)]">Nothing else here. Your minutes are saved to the goal.</p>
+        </motion.div>
+      )}
+    </AnimatePresence>
+    </>
   );
 }
