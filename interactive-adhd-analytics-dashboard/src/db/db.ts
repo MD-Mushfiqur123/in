@@ -178,6 +178,8 @@ export function cleanSettings(input: unknown): Settings {
     intro: o.intro !== false,
     focusBreaks: o.focusBreaks !== false,
     welcomeBackDay: typeof o.welcomeBackDay === 'number' && Number.isFinite(o.welcomeBackDay) ? o.welcomeBackDay : null,
+    mistralApiKey: String(o.mistralApiKey ?? '').slice(0, 120),
+    mistralModel: typeof o.mistralModel === 'string' && o.mistralModel.length > 1 ? o.mistralModel.slice(0, 60) : 'mistral-small-latest',
   };
 }
 
