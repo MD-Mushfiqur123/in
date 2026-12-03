@@ -224,6 +224,7 @@ export function FocusModal({
               {finished && (
                 <div className="fade mt-3 rounded-[14px] bg-[var(--accent-soft)] px-3 py-2.5 text-center">
                   <p className="text-xs font-medium text-[var(--accent)]">Time is up. Did you get it done?</p>
+                  <p className="mt-1 text-[11px] font-bold text-[var(--ink3)]">🌱 Every 30 focused minutes plants a tree in your grove.</p>
                   {breakDue && breaks && (
                     <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
                       <button type="button" onClick={() => { relax.stop(); flush(); onBreak(); onClose(); }} className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--accent)] px-3 text-[12px] font-semibold text-white cursor-pointer hover:opacity-90">

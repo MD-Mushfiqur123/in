@@ -56,6 +56,8 @@ import { BreatheModal, CommandPalette, WeeklyReviewModal } from './components/Mo
 import { HabitTracker } from './components/HabitTracker';
 import { EvolutionCard, PipShopCard, QuestCard, WeeklyChallengeCard, type EvolutionTier } from './components/Gamification';
 import { TimeLens } from './components/TimeLens';
+import { FocusGrove } from './components/FocusGrove';
+import { ShareCards } from './components/ShareCards';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
 import type { AiContext, PlanEntry } from './lib/ai';
@@ -651,7 +653,7 @@ export function App() {
   /* ---------- gamification: challenges, quests, shop ---------- */
   const claimRow = (id: string) => {
     const row: GameRow = { id, claimedAt: Date.now() };
-    setGame(p => [...p, row]);
+    setGame(p => (p.some(g => g.id === id) ? p : [...p, row]));
     void db.put('game', row);
   };
   const claimChallenge = (c: ChallengeDef) => {
@@ -689,6 +691,26 @@ export function App() {
     if (settings.sound) playPop();
     showToast(`${item.name} equipped. Looking sharp, Pip!`);
   };
+  const STREAK_MILESTONES = [7, 14, 30, 50, 100];
+  const prevStreakRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const prev = prevStreakRef.current;
+    prevStreakRef.current = streak;
+    if (streak <= 0) return;
+    const fresh = STREAK_MILESTONES.filter(x => streak >= x && !game.some(g => g.id === `milestone:streak:${x}`));
+    if (fresh.length === 0) return;
+    for (const x of fresh) claimRow(`milestone:streak:${x}`);
+    const hits = prev === null ? [] : fresh.filter(x => x > prev);
+    if (hits.length === 0) return;
+    const m = Math.max(...hits);
+    log({ type: 'challenge', ref: `streak-${m}`, value: m * 5 });
+    popReward(`🔥 ${m}-day streak!`, '#E8601C');
+    celebrate();
+    if (settings.sound) playWin();
+    showToast(`${m} days in a row — unreal. Your streak card is ready to download in Pip & Badges.`);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, streak, game]);
   const toggleRestDay = () => {
     if (restToday) {
       const ev = events.find(e => e.type === 'rest' && e.at >= todayStart);
@@ -1428,6 +1450,16 @@ export function App() {
 
           {/* Pip evolution: propeller → jet → rocket */}
           {showPip && <EvolutionCard tiers={evolutionTiers} level={progress.level} />}
+
+          {/* Focus grove: every 30 focus minutes plants a tree */}
+          {showPip && <FocusGrove events={events} now={now} />}
+
+          {/* Share cards: streak + monthly recap PNGs */}
+          {showPip && (
+            <ShareCards events={events} now={now} streak={streak} best={best} level={progress.level}
+              rank={progress.rank} name={settings.name}
+              onDownload={what => showToast(what === 'streak' ? 'Streak card saved — go show it off!' : 'Recap card saved — go show it off!')} />
+          )}
 
           {/* Gamification 2.0: weekly challenges, quest chains, Pip shop */}
           {showPip && (
