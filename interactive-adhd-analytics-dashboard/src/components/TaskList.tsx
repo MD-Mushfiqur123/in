@@ -132,11 +132,11 @@ export function TaskList({
   };
 
   return (
-    <div id="list" className="card pop scroll-mt-6 p-5 sm:p-6">
+    <div id="list" className="card pop scroll-mt-6 p-4 sm:p-5">
       <div data-tour="list" className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className={label}>Your goals and notes</p>
-          <h3 className="mt-1.5 text-[20px] leading-tight">
+          <h3 className="mt-1 text-[17px] leading-tight">
             Everything in one place <span className="mono text-sm font-bold text-[var(--ink3)]">{rows.length}</span>
           </h3>
         </div>
