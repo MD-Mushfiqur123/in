@@ -22,13 +22,14 @@ import {
   HEALTH_DEFAULTS, HEALTH_LIMITS, SanctuaryItem, Settings as AppSettings, WeeklyReview, deriveItem, endOfDay, extractTags,
   healthValues, nextRepeatDue, planToDue, sameHealthValues, startOfDay, suggestMicroStarters,
 } from './data/adhdData';
-import { FlowDB, uid, type Snapshot } from './db/db';
+import { FlowDB, uid, type GameRow, type Snapshot } from './db/db';
 import {
   anchorStats, bestStreak, buildHeatmap, buildHourly, buildInsights, buildKpis, buildProgress,
-  buildSeries, doneByDay, fmtHour, isRestToday, makeBuckets, moodToday, moodWeek, resolveRange,
-  restByDay, restDays, streakFromDays, winDays, freezeTokens,
+  buildSeries, doneByDay, fmtHour, habitStats, isRestToday, makeBuckets, moodToday, moodWeek, resolveRange,
+  restByDay, restDays, startOfWeek, streakFromDays, winDays, freezeTokens,
   buildCalendar, healthSeries, sleepFinding, waterFinding,
 } from './lib/analytics';
+import { CHALLENGES, QUEST_CHAINS, SHOP_ITEMS, weekEventsOf, weekKey, type ChallengeDef, type QuestChain, type ShopItem } from './lib/game';
 import { paddingFactor, planDay } from './lib/planner';
 import { relax, MOOD_LIST, MOOD_CATEGORIES, type MoodId, type MoodCategory } from './lib/music';
 import { makeExample } from './lib/example';
@@ -50,6 +51,8 @@ import { Chip, EnergyDots, HeroHeader, WeekStrip, Seg, Select, domainColor, type
 import { AnchorsCard, BadgesAndLevelCard, EmptyChart, InsightsCard, MeTimeBreatheCard, MoodPanel, TodayCard } from './components/Panels';
 import { Onboarding, SettingsDrawer, TriageModal, type DataStats, type OnboardResult } from './components/Overlays';
 import { BreatheModal, CommandPalette, WeeklyReviewModal } from './components/ModalsExtra';
+import { HabitTracker } from './components/HabitTracker';
+import { PipShopCard, QuestCard, WeeklyChallengeCard } from './components/Gamification';
 import { AnimatedNumber, FloatingRewards, SPRING, EXIT, useVoiceCapture, type RewardPop } from './components/Motion';
 
 const RANGES: DateRange[] = ['today', '7d', '30d', '90d'];
@@ -101,6 +104,7 @@ export function App() {
   const [anchors, setAnchors] = useState<Anchor[]>([]);
   const [reviews, setReviews] = useState<WeeklyReview[]>([]);
   const [health, setHealth] = useState<HealthLog[]>([]);
+  const [game, setGame] = useState<GameRow[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [calMonth, setCalMonth] = useState(() => { const d = new Date(); return { year: d.getFullYear(), month: d.getMonth() }; });
   const [calSelected, setCalSelected] = useState<number | null>(() => startOfDay(Date.now()));
@@ -189,7 +193,7 @@ export function App() {
     let alive = true;
     const apply = (s: Snapshot) => {
       if (!alive) return;
-      setRaw(s.items); setEvents(s.events); setAnchors(s.anchors); setReviews(s.reviews); setHealth(s.health); setSettings(s.settings);
+      setRaw(s.items); setEvents(s.events); setAnchors(s.anchors); setReviews(s.reviews); setHealth(s.health); setGame(s.game); setSettings(s.settings);
       setBackend(db.backend); setDbError(db.lastError); setNow(Date.now()); setReady(true);
     };
     db.load().then(apply).catch(() => apply(db.snapshot));
@@ -347,7 +351,20 @@ export function App() {
   const waterNote = useMemo(() => waterFinding(hSeries, HEALTH_DEFAULTS.waterGoal), [hSeries]);
 
   const tokens = useMemo(() => freezeTokens(events, now), [events, now]);
-  const frozenToday = useMemo(() => events.some(e => e.type === 'freeze' && e.at >= todayStart), [events, todayStart]);
+  const frozenToday = useMemo(() => events.some(e => e.type === 'freeze' && !e.ref && e.at >= todayStart), [events, todayStart]);
+  const habitData = useMemo(() => habitStats(events, anchors.filter(a => !a.archived), now), [events, anchors, now]);
+  const claimedGame = useMemo(() => new Set(game.map(g => g.id)), [game]);
+  const ownedItems = useMemo(() => new Set(game.filter(g => g.id.startsWith('item:')).map(g => g.id.slice(5))), [game]);
+  const equippedItem = useMemo(() => {
+    const rows = game.filter(g => g.id.startsWith('equipped:')).sort((a, b) => b.claimedAt - a.claimedAt);
+    return rows[0]?.id.slice(9) ?? null;
+  }, [game]);
+  const weekEvents = useMemo(() => weekEventsOf(events, now), [events, now]);
+  const activeWeekLabel = useMemo(() => {
+    const s = startOfWeek(now);
+    const fmt = (ts: number) => new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    return `${fmt(s)} – ${fmt(s + 6 * DAY)}`;
+  }, [now]);
   // Hyperfocus guard: focus/body-double minutes logged in the last 2 hours without a breathe/rest/move event in between.
   const hyperfocusMin = useMemo(() => {
     const twoH = now - 2 * 60 * 60 * 1000;
@@ -560,6 +577,66 @@ export function App() {
     log({ type: 'habit', ref: id });
     if (settings.sound) playPop();
     popReward('+10 XP · Anchor ✓', '#2BB673');
+  };
+  const setAnchorTarget = (id: string, targetPerWeek: number) => {
+    const a = anchors.find(x => x.id === id);
+    if (!a) return;
+    const next: Anchor = { ...a, targetPerWeek };
+    setAnchors(p => p.map(x => (x.id === id ? next : x)));
+    void db.put('anchors', next);
+  };
+  const freezeAnchor = (id: string) => {
+    if (tokens.available < 1) { showToast('No freeze tokens yet. They are earned with 7-day win streaks.'); return; }
+    const stat = habitData.byRef[id];
+    if (!stat || stat.last30[28]?.frozen) { showToast('Yesterday is already protected by a freeze.'); return; }
+    const yesterday = todayStart - DAY;
+    if (events.some(e => e.type === 'habit' && e.ref === id && e.at >= yesterday)) { showToast('You checked in yesterday — nothing to freeze.'); return; }
+    log({ type: 'freeze', ref: id });
+    if (settings.sound) playPop();
+    popReward('Yesterday protected', '#5BB8FF');
+    showToast('Freeze spent. Your streak survives the missed day.');
+  };
+
+  /* ---------- gamification: challenges, quests, shop ---------- */
+  const claimRow = (id: string) => {
+    const row: GameRow = { id, claimedAt: Date.now() };
+    setGame(p => [...p, row]);
+    void db.put('game', row);
+  };
+  const claimChallenge = (c: ChallengeDef) => {
+    const id = `challenge:${weekKey(now)}:${c.id}`;
+    if (claimedGame.has(id)) return;
+    const current = Math.min(c.target, c.metric(weekEvents, settings.dailyGoal));
+    if (current < c.target) return;
+    claimRow(id);
+    log({ type: 'challenge', ref: c.id, value: c.reward });
+    popReward(`+${c.reward} XP · ${c.title}!`, '#FFC531');
+    celebrate();
+    if (settings.sound) playWin();
+  };
+  const claimQuest = (q: QuestChain) => {
+    const id = `quest:${q.id}`;
+    if (claimedGame.has(id)) return;
+    if (!q.steps.every(s => s.metric(events) >= s.target)) return;
+    claimRow(id);
+    log({ type: 'quest', ref: q.id, value: q.reward });
+    popReward(`+${q.reward} XP · ${q.title} complete!`, '#B79CFF');
+    celebrate();
+    if (settings.sound) playWin();
+  };
+  const buyItem = (item: ShopItem) => {
+    if (ownedItems.has(item.id) || progress.xp < item.price) return;
+    claimRow(`item:${item.id}`);
+    claimRow(`equipped:${item.id}`);
+    log({ type: 'shop', ref: item.id, value: item.price });
+    popReward(`${item.name} unlocked!`, '#B79CFF');
+    if (settings.sound) playWin();
+  };
+  const equipItem = (item: ShopItem) => {
+    if (!ownedItems.has(item.id) || equippedItem === item.id) return;
+    claimRow(`equipped:${item.id}`);
+    if (settings.sound) playPop();
+    showToast(`${item.name} equipped. Looking sharp, Pip!`);
   };
   const toggleRestDay = () => {
     if (restToday) {
@@ -804,6 +881,7 @@ export function App() {
       anchors: [...anchors, ...ex.anchors.filter(a => !have.has(a.title))],
       reviews,
       health,
+      game,
       settings,
     };
     void db.replace(next);
@@ -819,6 +897,7 @@ export function App() {
       anchors: anchors.filter(a => a.source !== 'example'),
       reviews,
       health,
+      game,
       settings,
     };
     void db.replace(next);
@@ -827,7 +906,7 @@ export function App() {
   };
   const exportBackup = () => {
     try {
-      const blob = new Blob([JSON.stringify({ app: 'flow', version: 2, exportedAt: new Date().toISOString(), items: raw, events, anchors, reviews, health, settings }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ app: 'flow', version: 3, exportedAt: new Date().toISOString(), items: raw, events, anchors, reviews, health, game, settings }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -839,7 +918,7 @@ export function App() {
   };
   const importBackup = async (file: File) => {
     try {
-      const data = JSON.parse(await file.text()) as { items?: unknown[]; events?: unknown[]; anchors?: unknown[]; reviews?: unknown[]; health?: unknown[]; settings?: Partial<AppSettings> };
+      const data = JSON.parse(await file.text()) as { items?: unknown[]; events?: unknown[]; anchors?: unknown[]; reviews?: unknown[]; health?: unknown[]; game?: unknown[]; settings?: Partial<AppSettings> };
       if (!data || !Array.isArray(data.items)) throw new Error('not a flow backup');
       await db.replace({
         items: data.items as SanctuaryItem[],
@@ -847,17 +926,18 @@ export function App() {
         anchors: (data.anchors ?? []) as Anchor[],
         reviews: (data.reviews ?? []) as WeeklyReview[],
         health: (data.health ?? []) as HealthLog[],
+        game: (data.game ?? []) as GameRow[],
         settings: { ...settings, onboarded: true, ...(data.settings ?? {}) },
       });
       const s = db.snapshot;
-      setRaw(s.items); setEvents(s.events); setAnchors(s.anchors); setReviews(s.reviews); setHealth(s.health); setSettings(s.settings);
+      setRaw(s.items); setEvents(s.events); setAnchors(s.anchors); setReviews(s.reviews); setHealth(s.health); setGame(s.game); setSettings(s.settings);
       setHealthEdit(null);
       showToast(`Imported ${s.items.length} goals and notes.`);
     } catch { showToast('That file is not a flow backup.'); }
   };
   const wipe = async () => {
     await db.wipe();
-    setRaw([]); setEvents([]); setAnchors([]); setReviews([]); setHealth([]);
+    setRaw([]); setEvents([]); setAnchors([]); setReviews([]); setHealth([]); setGame([]);
     setHealthEdit(null);
     setSettings({ ...DEFAULT_SETTINGS, theme: settings.theme, sound: settings.sound, reduceMotion: settings.reduceMotion });
     setSettingsOpen(false); setSelectedDay(null); setHourFilter(null); setDomainFilter('All'); setEnergyFilter('All'); setActiveTag(null); setTab('all'); setQuery('');
@@ -1086,6 +1166,11 @@ export function App() {
           )}
 
           {showToday && (
+            <HabitTracker anchors={anchors} events={events} now={now} tokens={tokens.available}
+              onToggle={toggleAnchor} onFreeze={freezeAnchor} onTarget={setAnchorTarget} />
+          )}
+
+          {showToday && (
             <div data-tour="boosters"><BoosterBar onOpen={openBooster} freezeAvailable={tokens.available} hyperfocusMin={hyperfocusMin} /></div>
           )}
 
@@ -1271,6 +1356,19 @@ export function App() {
               <MeTimeBreatheCard image={metimeImg} onBreathe={() => setBreatheOpen(true)} onReview={() => setReviewOpen(true)} />
               <BadgesAndLevelCard progress={progress} reviews={reviews} onReview={() => setReviewOpen(true)} />
             </div>
+          )}
+
+          {/* Gamification 2.0: weekly challenges, quest chains, Pip shop */}
+          {showPip && (
+            <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
+              <WeeklyChallengeCard challenges={CHALLENGES} weekEvents={weekEvents} dailyGoal={settings.dailyGoal}
+                claimedIds={claimedGame} onClaim={claimChallenge} weekLabel={activeWeekLabel} />
+              <QuestCard chains={QUEST_CHAINS} allEvents={events} claimedIds={claimedGame} onClaim={claimQuest} />
+            </div>
+          )}
+          {showPip && (
+            <PipShopCard items={SHOP_ITEMS} xp={progress.xp} ownedIds={ownedItems} equippedId={equippedItem}
+              onBuy={buyItem} onEquip={equipItem} />
           )}
 
           {/* Repeating goals callout on Schedule view */}
