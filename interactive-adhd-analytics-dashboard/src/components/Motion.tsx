@@ -68,12 +68,14 @@ export function FloatingRewards({ rewards }: { rewards: RewardPop[] }) {
 interface SpeechRecEvent {
   results: ArrayLike<{ 0: { transcript: string }; isFinal?: boolean }>;
 }
+interface SpeechRecErrorEvent { error: string }
 interface SpeechRec {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  maxAlternatives: number;
   onresult: ((e: SpeechRecEvent) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e: SpeechRecErrorEvent) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -86,42 +88,76 @@ function getSpeechCtor(): SpeechRecCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export function useVoiceCapture(onTranscript: (text: string) => void) {
+export function useVoiceCapture(onTranscript: (text: string) => void, onError?: (msg: string) => void) {
   const [listening, setListening] = useState(false);
-  const supported = getSpeechCtor() !== null;
+  const [error, setError] = useState<string | null>(null);
+  const supported = typeof window !== 'undefined' && window.isSecureContext && getSpeechCtor() !== null;
   const recRef = useRef<SpeechRec | null>(null);
+  const wantRef = useRef(false);
+  const retryRef = useRef<number | null>(null);
   const cbRef = useRef(onTranscript);
   cbRef.current = onTranscript;
+  const errRef = useRef(onError);
+  errRef.current = onError;
 
-  useEffect(() => () => { try { recRef.current?.stop(); } catch { /* ignore */ } }, []);
+  const fail = (msg: string) => { setError(msg); errRef.current?.(msg); };
+
+  const stopAll = () => {
+    wantRef.current = false;
+    if (retryRef.current !== null) { clearTimeout(retryRef.current); retryRef.current = null; }
+    try { recRef.current?.stop(); } catch { /* ignore */ }
+    recRef.current = null;
+    setListening(false);
+  };
+
+  useEffect(() => stopAll, []);
 
   const toggle = () => {
-    if (listening) {
-      try { recRef.current?.stop(); } catch { /* ignore */ }
-      setListening(false);
-      return;
-    }
+    setError(null);
+    if (listening) { stopAll(); return; }
     const Ctor = getSpeechCtor();
-    if (!Ctor) return;
-    try {
+    if (!Ctor) { fail('Voice input needs Chrome, Edge or Samsung Internet.'); return; }
+    if (!window.isSecureContext) { fail('Microphone needs a secure (https) connection.'); return; }
+    wantRef.current = true;
+    const spinUp = (lang: string) => {
       const rec = new Ctor();
-      rec.lang = navigator.language || 'en-US';
-      rec.continuous = false;
+      rec.lang = lang;
+      rec.continuous = true;
       rec.interimResults = true;
+      rec.maxAlternatives = 1;
       rec.onresult = (ev) => {
         let joined = '';
         for (let i = 0; i < ev.results.length; i++) joined += ev.results[i][0]?.transcript ?? '';
         if (joined.trim()) cbRef.current(joined.trim());
       };
-      rec.onerror = () => setListening(false);
-      rec.onend = () => setListening(false);
+      rec.onerror = (ev) => {
+        const code = ev.error;
+        if (code === 'no-speech' || code === 'aborted') return;
+        if (code === 'language-not-supported') {
+          try { rec.lang = 'en-US'; rec.start(); return; } catch { /* fall through */ }
+        }
+        wantRef.current = false;
+        setListening(false);
+        if (code === 'not-allowed' || code === 'service-not-allowed') fail('Mic permission blocked — allow microphone for this site, then tap again.');
+        else if (code === 'network') fail('Speech-to-text needs a network connection.');
+        else if (code !== 'language-not-supported') fail('Could not start speech recognition. Try again.');
+      };
+      rec.onend = () => {
+        if (!wantRef.current) { setListening(false); return; }
+        if (retryRef.current !== null) clearTimeout(retryRef.current);
+        retryRef.current = window.setTimeout(() => {
+          retryRef.current = null;
+          if (!wantRef.current) return;
+          try { rec.start(); } catch { setListening(false); }
+        }, 250);
+      };
       recRef.current = rec;
       rec.start();
       setListening(true);
-    } catch {
-      setListening(false);
-    }
+    };
+    const nav = typeof navigator !== 'undefined' ? navigator.language : '';
+    spinUp(nav && !nav.startsWith('en') ? nav : 'en-US');
   };
 
-  return { listening, supported, toggle };
+  return { listening, supported, error, toggle };
 }
