@@ -46,10 +46,11 @@ const chip = (ctx: CanvasRenderingContext2D, x: number, y: number, text: string,
 };
 
 const footer = (ctx: CanvasRenderingContext2D, name: string, dateLabel: string) => {
+  const who = name.trim() ? `${name.trim()} · ` : '';
   ctx.fillStyle = INK2;
   ctx.font = "500 30px 'DM Sans', system-ui, sans-serif";
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`${name || 'friend'} · ${dateLabel}`, 70, 1190);
+  ctx.fillText(`${who}${dateLabel}`, 70, 1190);
   ctx.font = "700 30px 'DM Sans', system-ui, sans-serif";
   ctx.fillStyle = 'rgba(34, 27, 22, 0.4)';
   ctx.fillText('flow. — local-first, made for ADHD brains', 70, 1246);
@@ -101,20 +102,31 @@ export async function renderStreakCard(d: StreakCardData): Promise<Blob> {
   const ctx = await baseCard('streak celebration', d.name, d.dateLabel);
   ctx.fillStyle = INK2;
   ctx.font = "700 36px 'DM Sans', system-ui, sans-serif";
-  ctx.fillText('CURRENT STREAK', 70, 560);
+  ctx.fillText(d.streak > 0 ? 'CURRENT STREAK' : 'STREAK STARTS HERE', 70, 560);
   ctx.fillStyle = ACCENT;
   ctx.font = "700 300px 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif";
   ctx.fillText(String(d.streak), 66, 830);
   ctx.fillStyle = INK;
   ctx.font = "700 54px 'DM Sans', system-ui, sans-serif";
-  ctx.fillText(`DAY${d.streak === 1 ? '' : 'S'} IN A ROW`, 70, 920);
+  ctx.fillText(d.streak > 0 ? `DAY${d.streak === 1 ? '' : 'S'} IN A ROW` : 'ONE WIN AWAY', 70, 920);
   ctx.fillStyle = INK2;
   ctx.font = "500 32px 'DM Sans', system-ui, sans-serif";
-  ctx.fillText(d.streak >= 30 ? 'A whole month of showing up. Legendary.' : `Best so far: ${d.best} day${d.best === 1 ? '' : 's'}`, 70, 984);
+  ctx.fillText(
+    d.streak >= 30 ? 'A whole month of showing up. Legendary.'
+    : d.streak > 0 ? `Best so far: ${d.best} day${d.best === 1 ? '' : 's'}. Finish a goal tomorrow to grow it.`
+    : 'Finish one goal today and this becomes a 1.',
+    70, 984,
+  );
+  const chips: Array<[string, string]> = [[`Lv ${d.level} · ${d.rank}`, ACCENT]];
+  if (d.focusHours > 0) chips.push([`${d.focusHours}h focused`, BLUE]);
+  if (d.trees > 0) chips.push([`${d.trees} tree${d.trees === 1 ? '' : 's'} planted`, GREEN]);
+  if (chips.length === 1) chips.push(['just getting started', GREEN]);
   let x = 70;
-  x += chip(ctx, x, 1030, `Lv ${d.level} · ${d.rank}`, ACCENT) + 16;
-  x += chip(ctx, x, 1030, `${d.focusHours}h focused`, BLUE) + 16;
-  chip(ctx, x, 1030, `${d.trees} trees planted`, GREEN);
+  for (const [text, dot] of chips) {
+    const w = chip(ctx, x, 1030, text, dot);
+    if (x + w > W - 70) break;
+    x += w + 16;
+  }
   return await toBlob(ctx.canvas);
 }
 
@@ -143,9 +155,10 @@ export async function renderMonthCard(d: MonthCardData): Promise<Blob> {
   stat(560, 870, `${d.focusHours}h`, 'focused', BLUE);
   stat(70, 1040, String(d.best), 'best streak (days)', GREEN);
   stat(560, 1040, String(d.trees), 'trees planted', GREEN);
+  const quiet = d.wins === 0 && d.focusHours === 0 && d.trees === 0;
   let x = 70;
   x += chip(ctx, x, 1090, `Lv ${d.level} · ${d.rank}`, ACCENT) + 16;
-  chip(ctx, x, 1090, 'keep growing', GREEN);
+  chip(ctx, x, 1090, quiet ? 'the story starts here' : 'keep growing', GREEN);
   return await toBlob(ctx.canvas);
 }
 
