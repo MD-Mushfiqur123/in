@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  ArrowRight, Check, Mic, MicOff, Music, Pause, Play,
+  ArrowRight, Check, Mic, Music, Pause, Play,
   Plus, RotateCcw, Volume2, VolumeX, Wand2, X, Coffee, } from 'lucide-react';
 import { ItemView, suggestMicroStarters } from '../data/adhdData';
 import { playBell, relax, MOOD_LIST, type AmbientMode } from '../lib/sound';
@@ -184,13 +184,16 @@ export function FocusModal({
                   {voice.supported && (
                     <button type="button" onClick={voice.toggle} aria-label={voice.listening ? 'Stop voice' : 'Speak thought'}
                       className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center cursor-pointer transition-all ${voice.listening ? 'bg-[var(--red)] text-white mic-pulse' : 'bg-[var(--surface)] text-[var(--ink2)] hover:text-[var(--accent)]'}`}>
-                      {voice.listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                      <Mic className="w-3.5 h-3.5" />
                     </button>
                   )}
                   <button type="submit" disabled={!thought.trim()} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[var(--ink)] text-[var(--bg)] px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
                     <Plus className="w-3.5 h-3.5" /> Park
                   </button>
                 </div>
+                {voice.error && !voice.listening && (
+                  <p className="fade mt-2 rounded-full bg-[var(--red-soft)] px-3 py-1.5 text-[11px] font-semibold text-[var(--red)]">{voice.error}</p>
+                )}
                 {parked.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {parked.map((p, i) => (
