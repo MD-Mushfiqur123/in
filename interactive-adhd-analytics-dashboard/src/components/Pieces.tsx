@@ -214,11 +214,11 @@ const CHEERS = [
 */
 export function HeroHeader({
   image, greeting, subtitle, remainingCount, remainingMin, todayDone, todayTotal,
-  level, rank, restToday, isDark, onToggleDark, onCalm, onBreathe, onCommand, onSettings, onBadges, onAi,
+  level, rank, craft, restToday, isDark, onToggleDark, onCalm, onBreathe, onCommand, onSettings, onBadges, onAi,
 }: {
   image: string; greeting: string; subtitle: string;
   remainingCount: number; remainingMin: number; todayDone: number; todayTotal: number;
-  level: number; rank: string; restToday: boolean;
+  level: number; rank: string; craft: string; restToday: boolean;
   isDark: boolean; onToggleDark: () => void; onCalm: () => void;
   onBreathe: () => void; onCommand: () => void; onSettings: () => void; onBadges: () => void; onAi: () => void;
 }) {
@@ -290,7 +290,7 @@ export function HeroHeader({
           <div className="flex items-center justify-between gap-3">
             <button type="button" onClick={onBadges} className="inline-flex items-center gap-2 rounded-full bg-white/85 pl-1.5 pr-3.5 py-1.5 text-left cursor-pointer transition-colors hover:bg-white">
               <span className="w-8 h-8 rounded-full overflow-hidden" style={{ backgroundImage: `url(${image})`, backgroundSize: '700%', backgroundPosition: '78.5% 33%' }} />
-              <span className="text-[13px] font-medium text-[#221B16]">Lv. {level} · {rank}</span>
+              <span className="text-[13px] font-medium text-[#221B16]">Lv. {level} · {rank} · {craft}</span>
             </button>
           </div>
 

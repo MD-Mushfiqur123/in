@@ -193,3 +193,56 @@ export function PipShopCard({ items, xp, ownedIds, equippedId, onBuy, onEquip }:
     </motion.section>
   );
 }
+
+/* ---------------- Pip evolution: propeller → jet → rocket ---------------- */
+export interface EvolutionTier {
+  level: number;
+  name: string;
+  desc: string;
+  image: string;
+}
+
+export function EvolutionCard({ tiers, level }: { tiers: EvolutionTier[]; level: number }) {
+  const current = [...tiers].reverse().find(t => level >= t.level) ?? tiers[0];
+  return (
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className={kicker}>Every 5 levels, a new craft</p>
+          <h3 className="mt-1.5 text-[20px] leading-tight">Pip's hangar</h3>
+        </div>
+        <span className="mono flex items-center gap-1.5 rounded-full bg-[var(--accent)]/10 px-3 py-1.5 text-xs font-semibold text-[var(--accent)]">
+          <Sparkles className="h-3.5 w-3.5" /> Now flying: {current.name}
+        </span>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        {tiers.map(t => {
+          const unlocked = level >= t.level;
+          const active = current.level === t.level;
+          return (
+            <div key={t.level}
+              className={`overflow-hidden rounded-[16px] border ${active ? 'border-[var(--accent)]' : 'border-[var(--line)]'} ${unlocked ? 'bg-[var(--surface2)]' : 'bg-[var(--surface2)] opacity-70'}`}>
+              <div className="relative">
+                <img src={t.image} alt={t.name} className={`h-28 w-full object-cover ${unlocked ? '' : 'grayscale'}`} loading="lazy" />
+                {!unlocked && (
+                  <span className="absolute inset-0 grid place-items-center bg-[var(--bg)]/40">
+                    <span className="mono inline-flex items-center gap-1 rounded-full bg-[var(--ink)] px-3 py-1.5 text-[11px] font-semibold text-[var(--bg)]">
+                      <Lock className="h-3 w-3" /> Level {t.level}
+                    </span>
+                  </span>
+                )}
+                {active && (
+                  <span className="absolute left-2 top-2 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Flying</span>
+                )}
+              </div>
+              <div className="p-3">
+                <p className="text-[13px] font-semibold text-[var(--ink)]">{t.name}</p>
+                <p className="mt-0.5 text-[11px] font-bold leading-snug text-[var(--ink3)]">{t.desc}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </motion.section>
+  );
+}
