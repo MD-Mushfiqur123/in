@@ -83,13 +83,13 @@ function KpiCard({ label, hint, value, decimals = 0, suffix = '', trend, onClick
 }) {
   const empty = value === 0;
   return (
-    <button type="button" onClick={onClick} className="card card-interactive p-5 text-left cursor-pointer">
+    <button type="button" onClick={onClick} className="card card-interactive p-4 text-left cursor-pointer">
       <p className="text-[13px] font-medium text-[var(--ink2)]">{label}</p>
-      <p className={`display mono mt-2 text-[36px] leading-none ${empty ? 'text-[var(--ink3)]' : 'text-[var(--ink)]'}`}>
+      <p className={`display mono mt-1.5 text-[28px] leading-none ${empty ? 'text-[var(--ink3)]' : 'text-[var(--ink)]'}`}>
         <AnimatedNumber value={value} decimals={decimals} suffix={suffix} />
       </p>
-      <p className="mt-2 text-[13px] leading-snug text-[var(--ink2)]">{hint}</p>
-      {trend.has && <p className={`mt-3 border-t border-[var(--line)] pt-3 text-[12px] font-medium ${trend.up ? 'text-[var(--green)]' : 'text-[var(--ink2)]'}`}>{trend.label}</p>}
+      <p className="mt-1.5 text-[12px] leading-snug text-[var(--ink2)]">{hint}</p>
+      {trend.has && <p className={`mt-2.5 border-t border-[var(--line)] pt-2.5 text-[12px] font-medium ${trend.up ? 'text-[var(--green)]' : 'text-[var(--ink2)]'}`}>{trend.label}</p>}
     </button>
   );
 }
@@ -1209,22 +1209,23 @@ export function App() {
           )}
 
           {showToday && (
-            <HabitTracker anchors={anchors} events={events} now={now} tokens={tokens.available}
-              onToggle={toggleAnchor} onFreeze={freezeAnchor} onTarget={setAnchorTarget} />
-          )}
-
-          {showToday && (
-            <div data-tour="boosters"><BoosterBar onOpen={openBooster} freezeAvailable={tokens.available} hyperfocusMin={hyperfocusMin} /></div>
+            <div className="grid gap-4 sm:gap-5 lg:grid-cols-3 items-start">
+              <div className="lg:col-span-2">
+                <HabitTracker anchors={anchors} events={events} now={now} tokens={tokens.available}
+                  onToggle={toggleAnchor} onFreeze={freezeAnchor} onTarget={setAnchorTarget} />
+              </div>
+              <div data-tour="boosters" className="lg:pt-1"><BoosterBar onOpen={openBooster} freezeAvailable={tokens.available} hyperfocusMin={hyperfocusMin} /></div>
+            </div>
           )}
 
           {/* Quick capture: one line for the thought, a quiet line beneath for the options */}
           {(view === 'all' || view === 'today' || view === 'schedule') && (
-            <form onSubmit={submitCapture} data-tour="capture" className="card pop p-5 sm:p-6">
+            <form onSubmit={submitCapture} data-tour="capture" className="card pop p-4 sm:p-5">
               <label htmlFor="capture-input" className="eyebrow">Add something</label>
               <div className="mt-2 flex items-center gap-3">
                 <input id="capture-input" value={capTitle} onChange={e => setCapTitle(e.target.value)}
                   placeholder={capType === 'todo' ? 'Try “Email Sam tomorrow 10m !high #work”' : 'Park a thought. Sort it later.'}
-                  className="display min-w-0 flex-1 bg-transparent text-[22px] leading-tight text-[var(--ink)] outline-none placeholder:text-[var(--ink3)]" />
+                  className="display min-w-0 flex-1 bg-transparent text-[17px] leading-tight text-[var(--ink)] outline-none placeholder:text-[var(--ink3)]" />
                 {voice.supported && (
                   <button type="button" onClick={voice.toggle} aria-label={voice.listening ? 'Stop listening' : 'Voice capture'} title={voice.listening ? 'Stop' : 'Speak instead of typing'}
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full cursor-pointer transition-colors ${voice.listening ? 'bg-[var(--red)] text-white mic-pulse' : 'bg-[var(--surface2)] text-[var(--ink2)] hover:text-[var(--ink)]'}`}>

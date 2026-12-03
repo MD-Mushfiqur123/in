@@ -34,14 +34,14 @@ export function BoosterBar({ onOpen, freezeAvailable, hyperfocusMin }: {
   return (
     <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} aria-label="ADHD boosters">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="text-[22px] leading-tight">When a list is not enough</h2>
+        <h2 className="text-[18px] leading-tight">When a list is not enough</h2>
         {hyperfocusMin >= 90 && (
           <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent)]">
             <Shield className="h-4 w-4" /> {Math.round(hyperfocusMin)} minutes deep. Water, stretch?
           </span>
         )}
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="mt-3 grid grid-cols-2 gap-x-5 sm:grid-cols-3">
         {items.map((b, i) => (
           <motion.button key={b.id} type="button" whileTap={{ scale: 0.98 }}
             initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: i * 0.03 }}
