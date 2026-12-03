@@ -6,6 +6,8 @@ import {
   BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, type LucideIcon,
 } from 'lucide-react';
 import heroImg from './assets/images/hero-plane.jpg';
+import jetImg from './assets/images/pip-jet.webp';
+import rocketImg from './assets/images/pip-rocket.webp';
 import metimeImg from './assets/images/metime.jpg';
 import wavingImg from './assets/images/pip-waving.webp';
 import focusImg from './assets/images/pip-focus.webp';
@@ -52,7 +54,8 @@ import { AnchorsCard, BadgesAndLevelCard, EmptyChart, InsightsCard, MeTimeBreath
 import { Onboarding, SettingsDrawer, TriageModal, type DataStats, type OnboardResult } from './components/Overlays';
 import { BreatheModal, CommandPalette, WeeklyReviewModal } from './components/ModalsExtra';
 import { HabitTracker } from './components/HabitTracker';
-import { PipShopCard, QuestCard, WeeklyChallengeCard } from './components/Gamification';
+import { EvolutionCard, PipShopCard, QuestCard, WeeklyChallengeCard, type EvolutionTier } from './components/Gamification';
+import { TimeLens } from './components/TimeLens';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
 import type { AiContext, PlanEntry } from './lib/ai';
@@ -307,6 +310,12 @@ export function App() {
   const kpis = useMemo(() => buildKpis(hourEvents, range, listItems), [hourEvents, range, listItems]);
   const insights = useMemo(() => buildInsights(events, items, range), [events, items, range]);
   const progress = useMemo(() => buildProgress(events, items, reviews, now), [events, items, reviews, now]);
+  const evolutionTiers: EvolutionTier[] = useMemo(() => [
+    { level: 1, name: 'Propeller Mk.I', desc: 'The little red plane that started it all.', image: heroImg },
+    { level: 5, name: 'Cloud Jet', desc: 'Faster wings for bigger days.', image: jetImg },
+    { level: 10, name: 'Stellar Rocket', desc: 'For when the sky runs out.', image: rocketImg },
+  ], []);
+  const craft = useMemo(() => [...evolutionTiers].reverse().find(t => progress.level >= t.level) ?? evolutionTiers[0], [evolutionTiers, progress.level]);
 
   const winDaySet = useMemo(() => winDays(events), [events]);
   const restDaySet = useMemo(() => restDays(events), [events]);
@@ -1131,7 +1140,8 @@ export function App() {
           ) : (
           <div>
           <HeroHeader
-            image={heroImg}
+            image={craft.image}
+            craft={craft.name}
             greeting={`${greeting()}${settings.name ? `, ${settings.name}` : ''}!`}
             subtitle={`${todayOpen.length} goal${todayOpen.length === 1 ? '' : 's'} left today${streak > 0 ? ` · ${streak}-day streak` : ''}`}
             remainingCount={todayOpen.length}
@@ -1394,6 +1404,7 @@ export function App() {
               </div>
 
               <ActivityHeatmap grid={heatmapGrid} />
+              <TimeLens items={raw} />
             </>
           )}
 
@@ -1404,6 +1415,9 @@ export function App() {
               <BadgesAndLevelCard progress={progress} reviews={reviews} onReview={() => setReviewOpen(true)} />
             </div>
           )}
+
+          {/* Pip evolution: propeller → jet → rocket */}
+          {showPip && <EvolutionCard tiers={evolutionTiers} level={progress.level} />}
 
           {/* Gamification 2.0: weekly challenges, quest chains, Pip shop */}
           {showPip && (
@@ -1452,6 +1466,10 @@ export function App() {
             <span><b className="text-[var(--ink2)]">flow.</b> — built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range</span>
             <div className="flex flex-wrap items-center gap-2">
               <span className="mono">Saved on this device · {raw.length} items · {events.length} events · {health.length} health days</span>
+              <label className={`${ghostBtn} cursor-pointer`}>Import backup
+                <input type="file" accept="application/json,.json" className="hidden"
+                  onChange={e => { const f = e.target.files?.[0]; if (f) void importBackup(f); e.currentTarget.value = ''; }} />
+              </label>
               <button type="button" onClick={exportBackup} className={ghostBtn}>Export backup</button>
               <button type="button" onClick={() => startTour()} className={ghostBtn}><BookOpen className="w-4 h-4" /> Take the tour</button>
               <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Open settings" className={ghostBtn}><Settings className="w-4 h-4" /> Settings</button>

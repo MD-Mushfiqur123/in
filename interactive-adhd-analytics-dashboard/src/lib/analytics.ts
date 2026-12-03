@@ -2,7 +2,7 @@
 // (created, completed, focus sessions, mood check-ins, anchors, rest days, reviews).
 import {
   ActivityEvent, CalendarCell, DATE_RANGE_LABELS, DATE_RANGE_MAX_DAYS, DateRange, DAY, DomainSegment, EnergyLevel, HOUR,
-  HealthLog, HourlySlotMetric, ItemType, ItemView, TimeSeriesPoint, WeeklyReview, endOfDay, startOfDay,
+  HealthLog, HourlySlotMetric, ItemType, ItemView, SanctuaryItem, TimeSeriesPoint, WeeklyReview, endOfDay, startOfDay,
 } from '../data/adhdData';
 
 export interface Range { from: number; to: number; days: number; key: DateRange | 'day'; label: string }
@@ -732,4 +732,63 @@ export function waterFinding(series: HealthDay[], waterGoal: number): { title: s
   if (logged.length < 4) return null;
   const count = logged.filter(d => (d.water ?? 0) >= waterGoal).length;
   return { title: 'Water in the last 30 days', body: `You logged ${waterGoal} glasses or more on ${count} of ${logged.length} days with a water entry.` };
+}
+
+/* ---------- Time blindness, made kind: estimate vs actual ---------- */
+export interface TimeTruthRow {
+  title: string;
+  estimate: number;
+  actual: number;
+  ratio: number;
+  energy: EnergyLevel;
+}
+
+export interface TimeTruthSummary {
+  rows: TimeTruthRow[];
+  unknownCount: number;
+  medianRatio: number | null;
+  message: string;
+  suggestion: string | null;
+}
+
+export function timeTruth(items: SanctuaryItem[]): TimeTruthSummary {
+  const rows: TimeTruthRow[] = [];
+  let unknownCount = 0;
+  for (const it of items) {
+    if (it.status !== 'Completed' || it.type !== 'todo') continue;
+    if (!it.timeEstimateMin || it.timeEstimateMin < 1) continue;
+    if (!it.focusMinutesLogged || it.focusMinutesLogged < 1) { unknownCount += 1; continue; }
+    rows.push({
+      title: it.title,
+      estimate: it.timeEstimateMin,
+      actual: it.focusMinutesLogged,
+      ratio: it.focusMinutesLogged / it.timeEstimateMin,
+      energy: it.energy,
+    });
+  }
+  rows.sort((a, b) => b.ratio - a.ratio);
+  const ratios = rows.map(r => r.ratio).sort((a, b) => a - b);
+  const medianRatio = ratios.length ? ratios[Math.floor(ratios.length / 2)] : null;
+
+  let message: string;
+  if (medianRatio === null) {
+    message = 'Finish a few goals with the focus timer running, and this will show how your time estimates compare with reality.';
+  } else if (medianRatio >= 2.5) {
+    message = `Your goals usually take about ${Math.round(medianRatio)}× longer than the guess. That is an ADHD classic, not a flaw.`;
+  } else if (medianRatio >= 1.5) {
+    message = `Goals take around ${Math.round(medianRatio * 10) / 10}× your estimate on average. Knowing this is already an edge.`;
+  } else if (medianRatio >= 0.8) {
+    message = 'Your estimates are close to reality. Your inner clock is well calibrated.';
+  } else {
+    message = 'You finish faster than you estimate. You can trust your speed a little more.';
+  }
+
+  let suggestion: string | null = null;
+  if (medianRatio !== null && rows.length >= 3) {
+    const avgEstimate = Math.round(rows.reduce((s, r) => s + r.estimate, 0) / rows.length);
+    suggestion = medianRatio > 1.2
+      ? `Next time a goal feels like a ${avgEstimate} min job, book ${Math.round(avgEstimate * medianRatio)} min instead.`
+      : 'Keep booking tasks the same way. Your estimates are working.';
+  }
+  return { rows: rows.slice(0, 6), unknownCount, medianRatio: medianRatio === null ? null : Math.round(medianRatio * 10) / 10, message, suggestion };
 }
