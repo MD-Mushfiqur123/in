@@ -190,6 +190,44 @@
 @keyframes micPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,73,79,.45) } 70% { box-shadow: 0 0 0 9px rgba(217,73,79,0) } }
 .mic-pulse { animation: micPulse 1.4s ease-out infinite; }
 
+/* Focus mode scene: drifting aurora blobs behind the sheet content */
+.focus-scene { position: relative; overflow: hidden; }
+.focus-scene > * { position: relative; z-index: 1; }
+.focus-scene::before, .focus-scene::after {
+  content: '';
+  position: absolute;
+  width: 430px;
+  height: 430px;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: .2;
+  pointer-events: none;
+  z-index: 0;
+}
+.focus-scene::before { background: var(--accent); top: -170px; right: -130px; animation: driftA 14s ease-in-out infinite alternate; }
+.focus-scene::after { background: var(--green); bottom: -190px; left: -150px; animation: driftB 19s ease-in-out infinite alternate; }
+@keyframes driftA { from { transform: translate(0, 0) scale(1); } to { transform: translate(-64px, 44px) scale(1.18); } }
+@keyframes driftB { from { transform: translate(0, 0) scale(1.12); } to { transform: translate(54px, -34px) scale(1); } }
+
+/* Floating sparks around the focus ring while the timer runs */
+.focus-sparks { position: absolute; inset: -12%; pointer-events: none; }
+.focus-sparks span { position: absolute; width: 7px; height: 7px; border-radius: 9999px; background: var(--accent); opacity: 0; animation: floatUp 5.2s ease-in infinite; }
+.focus-sparks span:nth-child(1) { left: 6%; top: 62%; }
+.focus-sparks span:nth-child(2) { left: 18%; top: 88%; background: var(--green); animation-delay: 1.2s; animation-duration: 6.1s; }
+.focus-sparks span:nth-child(3) { left: 44%; top: 96%; background: var(--yellow); animation-delay: 2.3s; animation-duration: 4.6s; }
+.focus-sparks span:nth-child(4) { left: 72%; top: 90%; background: var(--blue); animation-delay: .6s; animation-duration: 6.8s; }
+.focus-sparks span:nth-child(5) { left: 90%; top: 66%; background: var(--green); animation-delay: 3.1s; }
+.focus-sparks span:nth-child(6) { left: 96%; top: 34%; background: var(--yellow); animation-delay: 4s; animation-duration: 5.8s; }
+@keyframes floatUp { 0% { transform: translateY(8px); opacity: 0; } 18% { opacity: .75; } 100% { transform: translateY(-58px); opacity: 0; } }
+
+.breathing { animation: breathe 4.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-scene::before, .focus-scene::after,
+  .focus-sparks span, .breathing { animation: none !important; }
+}
+
 /* The hero mascot: a slow, barely-there float. Nothing else loops. */
 @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
 .bob { animation: bob 5s ease-in-out infinite; }
