@@ -336,6 +336,21 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
               </div>
             </Section>
 
+            <Section title="Pip AI (optional)">
+              <p className="text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
+                Add your own Mistral API key to unlock Pip AI — day planning, task breakdowns, and a coach that knows your week. The key is stored only on this device.
+              </p>
+              <input id="set-ai-key" type="password" value={settings.mistralApiKey} onChange={e => onUpdate({ mistralApiKey: e.target.value.trim() })}
+                placeholder="Paste a Mistral API key (console.mistral.ai)" autoComplete="off" className={`${field} mt-3 py-2.5 text-sm`} />
+              <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">Model</label>
+              <select id="set-ai-model" value={settings.mistralModel} onChange={e => onUpdate({ mistralModel: e.target.value })}
+                className="mt-1.5 w-full rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2.5 text-sm font-medium text-[var(--ink)] outline-none cursor-pointer">
+                <option value="mistral-small-latest">Mistral Small — fast & cheap</option>
+                <option value="mistral-medium-latest">Mistral Medium — balanced</option>
+                <option value="mistral-large-latest">Mistral Large — sharpest</option>
+              </select>
+            </Section>
+
             <Section title="Your data">
               <p className="text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
                 Saved on this device ({BACKEND_LABEL[stats.backend]}). Nothing is sent anywhere.

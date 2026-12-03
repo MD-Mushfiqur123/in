@@ -3,7 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   Award, BarChart3, Calendar, Check, HeartPulse, LayoutGrid, Mic, MicOff, Music, Play, Repeat,
-  BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sun, Target, X, type LucideIcon,
+  BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, type LucideIcon,
 } from 'lucide-react';
 import heroImg from './assets/images/hero-plane.jpg';
 import metimeImg from './assets/images/metime.jpg';
@@ -53,6 +53,9 @@ import { Onboarding, SettingsDrawer, TriageModal, type DataStats, type OnboardRe
 import { BreatheModal, CommandPalette, WeeklyReviewModal } from './components/ModalsExtra';
 import { HabitTracker } from './components/HabitTracker';
 import { PipShopCard, QuestCard, WeeklyChallengeCard } from './components/Gamification';
+import { PipAI } from './components/PipAI';
+import { WeeklyReport, buildReportData } from './components/WeeklyReport';
+import type { AiContext, PlanEntry } from './lib/ai';
 import { AnimatedNumber, FloatingRewards, SPRING, EXIT, useVoiceCapture, type RewardPop } from './components/Motion';
 
 const RANGES: DateRange[] = ['today', '7d', '30d', '90d'];
@@ -147,6 +150,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [breatheOpen, setBreatheOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [rewards, setRewards] = useState<RewardPop[]>([]);
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
@@ -597,6 +602,41 @@ export function App() {
     showToast('Freeze spent. Your streak survives the missed day.');
   };
 
+  /* ---------- Pip AI & weekly report ---------- */
+  const aiContext: AiContext = useMemo(() => ({
+    name: settings.name,
+    dailyGoal: settings.dailyGoal,
+    winsToday,
+    streak,
+    mood: mood == null ? 'not checked in' : ['', 'Rough', 'Meh', 'Okay', 'Good', 'Great'][mood] ?? 'not checked in',
+    energy: todayLog?.energy != null ? `${todayLog.energy}/5` : null,
+    openToday: todayOpen.slice(0, 8).map(t => `${t.title} (${t.timeEstimateMin}min)`),
+    backlog: openTodos.filter(v => !todayOpen.some(t => t.id === v.id)).slice(0, 5).map(t => t.title),
+    anchorsDue: anchors.filter(a => !a.archived && !anchorData.doneToday.has(a.id)).map(a => a.title),
+  }), [settings.name, settings.dailyGoal, winsToday, streak, mood, todayLog, todayOpen, openTodos, anchors, anchorData]);
+  const applyAiPlan = (entries: PlanEntry[]) => {
+    let applied = 0;
+    for (const entry of entries) {
+      const item = raw.find(i => i.title === entry.title);
+      if (!item) continue;
+      saveItem({ ...item, scheduledHour: entry.hour, dueAt: endOfDay(now), updatedAt: Date.now() });
+      applied += 1;
+    }
+    setAiOpen(false);
+    showToast(applied ? `Plan applied — ${applied} goal${applied === 1 ? '' : 's'} placed on your schedule.` : 'Plan could not be matched to your goals.');
+  };
+  const addAiSteps = (itemId: string, steps: string[]) => {
+    const item = raw.find(i => i.id === itemId);
+    if (!item) return;
+    const existing = new Set(item.steps.map(s => s.text.toLowerCase()));
+    const fresh = steps.filter(s => !existing.has(s.toLowerCase())).map(text => ({ id: uid(), text, done: false }));
+    if (!fresh.length) { showToast('Those steps are already on the task.'); return; }
+    saveItem({ ...item, steps: [...item.steps, ...fresh], updatedAt: Date.now() });
+    setAiOpen(false);
+    showToast(`${fresh.length} tiny step${fresh.length === 1 ? '' : 's'} added to the task.`);
+  };
+  const reportData = useMemo(() => (reportOpen ? buildReportData(events, items, anchors, health, now, progress.badges, streak, best, settings.name) : null), [reportOpen, events, items, anchors, health, now, progress.badges, streak, best, settings.name]);
+
   /* ---------- gamification: challenges, quests, shop ---------- */
   const claimRow = (id: string) => {
     const row: GameRow = { id, claimedAt: Date.now() };
@@ -987,7 +1027,7 @@ export function App() {
       setCmdOpen(o => !o);
       return;
     }
-    if (focusOpen || triageOpen || settingsOpen || breatheOpen || reviewOpen || cmdOpen || booster !== null || levelUp !== null) return;
+    if (focusOpen || triageOpen || settingsOpen || breatheOpen || reviewOpen || cmdOpen || booster !== null || levelUp !== null || aiOpen || reportOpen) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1078,6 +1118,8 @@ export function App() {
                 flow<span className="text-[var(--accent)]">.</span>
               </button>
               <div className="flex items-center gap-1">
+                <button type="button" aria-label="Open Pip AI" onClick={() => setAiOpen(true)}
+                  className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--ink2)] hover:bg-[var(--surface2)]"><Sparkles size={17} /></button>
                 <button type="button" aria-label={musicOpen ? 'Close music' : 'Play relaxing music'} aria-expanded={musicOpen} onClick={() => setMusicOpen(open => !open)}
                   className={`grid h-10 w-10 cursor-pointer place-items-center rounded-lg hover:bg-[var(--surface2)] ${moodMusic === 'off' ? 'text-[var(--ink2)]' : 'text-[var(--accent-deep)]'}`}><Music size={17} /></button>
                 <button type="button" aria-label="Quick actions" onClick={() => setCmdOpen(true)} className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--ink2)] hover:bg-[var(--surface2)]"><Command size={17} /></button>
@@ -1106,6 +1148,7 @@ export function App() {
             onCommand={() => setCmdOpen(true)}
             onSettings={() => setSettingsOpen(true)}
             onBadges={() => setView('pip')}
+            onAi={() => setAiOpen(true)}
           />
           </div>
           )}
@@ -1312,6 +1355,9 @@ export function App() {
           {/* KPIs + Charts + Heatmap + Insights */}
           {showAnalytics && (
             <>
+              <div className="flex justify-end -mb-2">
+                <button type="button" onClick={() => setReportOpen(true)} className={ghostBtn}><BarChart3 className="w-4 h-4" /> Weekly report (PDF)</button>
+              </div>
               <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-start" aria-label="Summary">
                 <KpiCard label="Goals finished" hint={kpis.done ? 'in this range' : 'Your first finished goal shows up here.'} value={kpis.done} trend={kpis.doneT} onClick={() => goList('todo')} />
                 <KpiCard label="Notes captured" hint={kpis.notes ? `${kpis.inbox} still waiting to be sorted` : 'Park a thought and it will be counted here.'} value={kpis.notes} trend={kpis.notesT} onClick={() => goList('inbox')} />
@@ -1494,6 +1540,8 @@ export function App() {
             { id: 'tour', label: 'Take the guided tour', hint: 'Guide', run: () => startTour() },
             { id: 'wind', label: 'Plan tomorrow’s three (wind down)', hint: 'Evening', run: openWindDown },
             { id: 'ics', label: `Export ${upcoming} upcoming goal${upcoming === 1 ? '' : 's'} to calendar (.ics)`, hint: 'Calendar', run: exportIcs },
+            { id: 'ai', label: 'Open Pip AI (plan my day, break down a task)', hint: 'Pip AI', run: () => setAiOpen(true) },
+            { id: 'rp', label: 'Weekly report (save as PDF)', hint: 'Report', run: () => setReportOpen(true) },
             { id: 'budget', label: 'Show goals that fit in 15 minutes', hint: 'Now', run: () => { setTimeBudget(15); goList('todo'); } },
           ]}
         />
@@ -1507,6 +1555,16 @@ export function App() {
         <TransitionModal open={booster === 'transition'} from={transitionFrom} to={nextUp} onClose={() => setBooster(null)} onDone={finishTransition} />
         <FreezeModal open={booster === 'freeze'} tokens={tokens} streak={streak} usedToday={frozenToday} onClose={() => setBooster(null)} onUse={useFreeze} />
         <LevelUpOverlay level={levelUp} rank={progress.rank} onClose={() => setLevelUp(null)} />
+        <PipAI open={aiOpen} onClose={() => setAiOpen(false)}
+          apiKey={settings.mistralApiKey} model={settings.mistralModel}
+          onSaveKey={k => updateSettings({ mistralApiKey: k })} onSaveModel={m => updateSettings({ mistralModel: m })}
+          ctx={aiContext} todos={[...todayOpen, ...openTodos.filter(t => !todayOpen.some(x => x.id === t.id))].slice(0, 10)}
+          stuckItem={nextUp ? { id: nextUp.id, title: nextUp.title, timeEstimateMin: nextUp.timeEstimateMin, energy: nextUp.energy } : null}
+          wakingHour={new Date().getHours() >= 8 && new Date().getHours() < 22 ? new Date().getHours() : 9}
+          onApplyPlan={applyAiPlan} onAddSteps={addAiSteps} />
+        <AnimatePresence>
+          {reportOpen && reportData && <WeeklyReport key="report" data={reportData} onClose={() => setReportOpen(false)} />}
+        </AnimatePresence>
         {coachFor && (
           <CoachModal key={coachFor.id} item={coachFor} onClose={() => setCoachFor(null)}
             onShrink={shrinkItem} onAddStep={addFirstStep} onPairSound={pairSound} onFocus={item => openFocus(item)}
