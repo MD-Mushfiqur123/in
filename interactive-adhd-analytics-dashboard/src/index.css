@@ -151,6 +151,34 @@
   button[class*="bg-[var(--accent)]"]:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 20px -10px var(--accent); }
   button[class*="bg-[var(--accent)]"]:not(:disabled):active { transform: scale(0.96) translateY(0); box-shadow: none; }
   button[class*="bg-[#0F2440]"]:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 20px -10px rgba(15, 36, 64, 0.6); }
+  .view-tab:hover { background: var(--surface2); }
+  .heatmap-cell:hover { transform: scale(1.4); }
+}
+
+/* Primary CTA: a slow heartbeat glow, felt more than seen */
+@keyframes ctaGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 96, 28, 0); }
+  50% { box-shadow: 0 10px 26px -8px var(--accent); }
+}
+.cta-glow { animation: ctaGlow 2.8s ease-in-out infinite; }
+
+/* Accent buttons catch a brief light sweep as the cursor crosses them */
+button[class*="bg-[var(--accent)]"]:not(:disabled) { position: relative; overflow: hidden; }
+button[class*="bg-[var(--accent)]"]:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.32) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 650ms var(--ease-out);
+}
+button[class*="bg-[var(--accent)]"]:not(:disabled):hover::after { transform: translateX(130%); }
+
+/* Focus-scene aurora leans toward the cursor (translate composes with the drift keyframes) */
+.focus-scene::before, .focus-scene::after {
+  translate: calc(var(--px, 0) * 16px) calc(var(--py, 0) * 11px);
+  transition: translate 900ms var(--ease-out);
 }
 
 .sheet {
@@ -249,11 +277,18 @@
 @media (prefers-reduced-motion: reduce) {
   .focus-scene::before, .focus-scene::after,
   .focus-sparks span, .breathing { animation: none !important; }
+  .cta-glow, button[class*="bg-[var(--accent)]"]:not(:disabled)::after { animation: none !important; }
+  .cta-glow { box-shadow: none !important; }
+  .focus-scene::before, .focus-scene::after { translate: 0 0 !important; }
 }
 
 /* The hero mascot: a slow, barely-there float. Nothing else loops. */
 @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
 .bob { animation: bob 5s ease-in-out infinite; }
+
+/* Grove trees lean in a slow, wind-caught sway, staggered per tree */
+@keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+.tree-sway { display: block; transform-origin: 50% 92%; animation: sway 4.8s ease-in-out infinite; }
 
 /* Progress-bar sheen on goal reached only */
 @keyframes sheen { from { background-position: -200% 0 } to { background-position: 200% 0 } }
@@ -302,6 +337,9 @@
 }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 .reduce-motion .reveal { opacity: 1; transform: none; }
+.reduce-motion .cta-glow { animation: none !important; box-shadow: none !important; }
+.reduce-motion button[class*="bg-[var(--accent)]"]:not(:disabled)::after { display: none; }
+.reduce-motion .focus-scene::before, .reduce-motion .focus-scene::after { translate: 0 0 !important; }
 
 select option { color: #221B16; background: #ffffff; }
 .dark select option { color: #F4EDE4; background: #1F1915; }
@@ -318,7 +356,7 @@ select option { color: #221B16; background: #ffffff; }
 .heatmap { display: grid; grid-template-columns: 18px repeat(12, minmax(0, 30px)); justify-content: start; gap: 3px; min-width: min(520px, 100%); }
 .heatmap-month { font-size: 9.5px; line-height: 12px; color: var(--ink3); white-space: nowrap; }
 .heatmap-dow { display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; font-size: 9.5px; line-height: 1; color: var(--ink3); }
-.heatmap-cell { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 3px; transition: background-color 160ms ease; }
+.heatmap-cell { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 3px; transition: background-color 160ms ease, transform 180ms var(--ease-out); }
 .heatmap-cell:disabled { pointer-events: none; }
 
 /* Select: the custom menu on pointer devices, the (better) native picker on touch. */
