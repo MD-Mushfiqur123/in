@@ -23,6 +23,21 @@ export const groveTier = (trees: number): GroveTier => {
 export const nextGroveTier = (trees: number): GroveTier | null =>
   GROVE_TIERS.find(tier => tier.min > trees) ?? null;
 
+export const SPECIES_MILESTONES = [
+  { need: 1, name: 'Sprout', emoji: '🌱' },
+  { need: 5, name: 'Young Oak', emoji: '🌳' },
+  { need: 10, name: 'Mighty Cedar', emoji: '🌲' },
+  { need: 25, name: 'Cherry Bloom', emoji: '🌸' },
+  { need: 50, name: 'Celestial Willow', emoji: '✨' },
+  { need: 100, name: 'Amber Maple', emoji: '🍁' },
+] as const;
+
+export const crossedMilestones = (before: number, after: number): Array<{ need: number; name: string; emoji: string }> =>
+  SPECIES_MILESTONES.filter(m => m.need > before && m.need <= after);
+
+export const crossedGroveTiers = (before: number, after: number): GroveTier[] =>
+  GROVE_TIERS.filter(t => t.min > before && t.min <= after && t.min > 0);
+
 export function treeStats(events: ActivityEvent[], now: number): {
   minutes: number; trees: number; intoTree: number; todayMinutes: number;
 } {

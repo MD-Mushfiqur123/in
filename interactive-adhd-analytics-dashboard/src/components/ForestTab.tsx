@@ -114,7 +114,8 @@ function useSlots(trees: number) {
     const plantedSet = new Set(planted);
     const painted = [...planted].sort((a, b) => a.depth - b.depth || a.col - b.col);
     const tufts = all.filter(s => !plantedSet.has(s) && s.order % 3 === 0 && s.depth >= 2);
-    return { painted, tufts };
+    const next = trees < GRID * GRID ? all.find(s => !plantedSet.has(s) && s.depth >= 4) ?? all.find(s => !plantedSet.has(s)) ?? null : null;
+    return { painted, tufts, nextSlot: next };
   }, [trees]);
 }
 
@@ -132,7 +133,7 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
   const next = nextGroveTier(stats.trees);
   const week = useMemo(() => focusRange(events, now, 'week'), [events, now]);
   const pct = Math.round((stats.intoTree / TREE_MINUTES) * 100);
-  const { painted, tufts } = useSlots(stats.trees);
+  const { painted, tufts, nextSlot } = useSlots(stats.trees);
   const empty = stats.trees === 0;
   const sceneRef = useRef<HTMLElement>(null);
   const night = useMemo(() => { const h = new Date(now).getHours(); return h >= 19 || h < 6; }, [now]);
@@ -268,6 +269,15 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
                     <line x1={s.gx + 4} y1={s.gy} x2={s.gx + 5} y2={s.gy - 6} />
                   </g>
                 ))}
+
+                {nextSlot && (
+                  <g opacity="0.7">
+                    <title>{`Next tree in ${Math.max(1, TREE_MINUTES - stats.intoTree)} focus minutes`}</title>
+                    <circle cx={nextSlot.gx} cy={nextSlot.gy - 9} r={11} fill="none" stroke="#2C6E4C" strokeDasharray="3 4" strokeWidth="1.6" />
+                    <path d={`M ${nextSlot.gx} ${nextSlot.gy} L ${nextSlot.gx} ${nextSlot.gy - 5}`} stroke="#2C6E4C" strokeWidth="1.6" strokeLinecap="round" />
+                    <circle cx={nextSlot.gx} cy={nextSlot.gy - 8} r={3.4} fill="none" stroke="#2C6E4C" strokeWidth="1.4" />
+                  </g>
+                )}
 
                 {painted.map((s, i) => {
                   const sp = speciesAt(i, stats.trees);
