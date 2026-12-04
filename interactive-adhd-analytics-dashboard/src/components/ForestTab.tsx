@@ -135,6 +135,7 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
   const { painted, tufts } = useSlots(stats.trees);
   const empty = stats.trees === 0;
   const sceneRef = useRef<HTMLElement>(null);
+  const night = useMemo(() => { const h = new Date(now).getHours(); return h >= 19 || h < 6; }, [now]);
 
   const tilt = (e: React.PointerEvent) => {
     const el = sceneRef.current;
@@ -158,27 +159,67 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
         className="card overflow-hidden" aria-label="Your forest"
         onPointerMove={tilt} onPointerLeave={tiltReset}
       >
-        <div className="relative h-[300px] sm:h-[380px] overflow-hidden bg-gradient-to-b from-[var(--sky-soft)] via-[var(--surface)] to-[var(--green-soft)]">
+        <div className={`relative h-[300px] sm:h-[380px] overflow-hidden ${night ? 'bg-gradient-to-b from-[#16233F] via-[#1D2E52] to-[#123527]' : 'bg-gradient-to-b from-[var(--sky-soft)] via-[var(--surface)] to-[var(--green-soft)]'}`}>
+          {night && (
+            <div className="absolute inset-0" aria-hidden>
+              {Array.from({ length: 16 }, (_, i) => (
+                <span
+                  key={i}
+                  className="star-twinkle absolute rounded-full bg-white"
+                  style={{
+                    left: `${(i * 37 + 13) % 96 + 2}%`,
+                    top: `${(i * 23 + 7) % 55 + 3}%`,
+                    width: i % 4 === 0 ? 3 : 2,
+                    height: i % 4 === 0 ? 3 : 2,
+                    animationDelay: `${(i % 7) * 0.6}s`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {night ? (
+            <div
+              className="absolute right-[12%] top-7"
+              style={{ transform: 'translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 6px))' }}
+            >
+              <div className="h-12 w-12 rounded-full bg-[#E8ECF4] shadow-[0_0_24px_6px_rgba(232,236,244,0.25)]">
+                <div className="ml-2 mt-2 h-2.5 w-2.5 rounded-full bg-[#C9D2E4]" />
+                <div className="ml-5 mt-1 h-2 w-2 rounded-full bg-[#C9D2E4]" />
+              </div>
+            </div>
+          ) : (
+            <div
+              className="absolute right-[12%] top-7 h-14 w-14 rounded-full bg-[var(--yellow-soft)] ring-8 ring-[var(--yellow-soft)]/40"
+              style={{ transform: 'translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 6px))' }}
+            />
+          )}
           <div
-            className="absolute right-[12%] top-7 h-14 w-14 rounded-full bg-[var(--yellow-soft)] ring-8 ring-[var(--yellow-soft)]/40"
-            style={{ transform: 'translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 6px))' }}
-          />
-          <div
-            className="cloud-a absolute left-[10%] top-10"
+            className={`cloud-a absolute left-[10%] top-10 ${night ? 'opacity-40' : ''}`}
             style={{ transform: 'translate(calc(var(--mx, 0) * -18px), calc(var(--my, 0) * -8px))' }}
           >
             <div className="h-4 w-16 rounded-full bg-white/70" />
             <div className="-mt-2 ml-6 h-3 w-10 rounded-full bg-white/60" />
           </div>
           <div
-            className="cloud-b absolute right-[22%] top-16"
+            className={`cloud-b absolute right-[22%] top-16 ${night ? 'opacity-40' : ''}`}
             style={{ transform: 'translate(calc(var(--mx, 0) * -12px), calc(var(--my, 0) * -5px))' }}
           >
             <div className="h-3 w-12 rounded-full bg-white/55" />
           </div>
+          {night && (
+            <div className="absolute inset-x-0 bottom-10" aria-hidden>
+              {[18, 42, 63, 82].map((left, i) => (
+                <span
+                  key={i}
+                  className="firefly absolute h-1.5 w-1.5 rounded-full bg-[#FFE38A] shadow-[0_0_8px_3px_rgba(255,227,138,0.45)]"
+                  style={{ left: `${left}%`, animationDelay: `${i * 1.3}s` }}
+                />
+              ))}
+            </div>
+          )}
 
           <div className="absolute inset-0 flex items-center justify-center" style={{ perspective: '900px' }}>
-            <div className="island-tilt w-full max-w-[560px] px-4">
+            <div className="island-tilt w-full max-w-[560px] px-4" style={{ filter: night ? 'brightness(0.68) saturate(0.92)' : 'none', transition: 'filter 900ms ease' }}>
               <svg viewBox="0 0 500 330" className="h-auto w-full" role="img" aria-label="Isometric grove island">
                 <defs>
                   <linearGradient id="groveGrass" x1="0" y1="0" x2="0.35" y2="1">
@@ -236,6 +277,7 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
                   return (
                     <g key={`p${s.col}-${s.row}`}>
                       <ellipse cx={s.gx} cy={s.gy} rx={w * 0.34} ry={w * 0.15} fill="#1E4D38" opacity="0.16" />
+                      {night && sp.glow && <circle cx={s.gx} cy={s.gy - h * 0.55} r={w * 0.7} fill="#BFE0FF" opacity="0.2" />}
                       <motion.svg
                         x={s.gx - w / 2} y={s.gy - h} width={w} height={h}
                         viewBox="0 0 64 64" preserveAspectRatio="xMidYMax meet"
