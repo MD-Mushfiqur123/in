@@ -272,6 +272,19 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
 }) {
   const [name, setName] = useState(settings.name);
   const [confirm, setConfirm] = useState(false);
+  const [backupNudge, setBackupNudge] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    try {
+      const last = Number(localStorage.getItem('flow-last-backup') ?? 0);
+      if (!last) setBackupNudge(stats.events > 20 ? 'You have never made a backup yet. One click, ten seconds \u2014 and your progress is safe forever.' : null);
+      else {
+        const days = Math.floor((Date.now() - last) / 86400000);
+        setBackupNudge(days >= 14 ? `Last backup was ${days} days ago. A fresh encrypted one takes ten seconds.` : null);
+      }
+    } catch { setBackupNudge(null); }
+  }, [open, stats.events]);
 
   useEffect(() => { if (open) { setName(settings.name); setConfirm(false); } }, [open, settings.name]);
   useEffect(() => {
@@ -398,6 +411,7 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                 {stats.items} goals &amp; notes · {stats.events} events · {stats.anchors} anchors · {stats.reviews} reviews
               </p>
               {stats.error && <p className="mt-2 rounded-[10px] bg-[var(--red-soft)] px-3 py-2 text-xs font-bold text-[var(--red)]">Last save had a problem: {stats.error}</p>}
+              {backupNudge && <p className="mt-2 rounded-[10px] bg-[var(--yellow-soft)] px-3 py-2 text-xs font-bold leading-relaxed text-[var(--ink2)]">{backupNudge}</p>}
               {stats.example && <p className="mt-2 rounded-[10px] bg-[var(--yellow-soft)] px-3 py-2 text-xs font-bold text-[var(--ink2)]">Example data is loaded. It is mixed with anything you added since.</p>}
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={onExport} className={ghost}><Download className="w-4 h-4" /> Export backup</button>

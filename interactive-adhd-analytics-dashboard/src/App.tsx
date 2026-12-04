@@ -60,8 +60,9 @@ import { TimeLens } from './components/TimeLens';
 import { ForestTab } from './components/ForestTab';
 import { Sheet } from './components/Sheet';
 import { QuoteCard } from './components/QuoteCard';
+import { RecentSessions } from './components/RecentSessions';
 import { ShareCards } from './components/ShareCards';
-import { treeStats } from './lib/grove';
+import { treeStats, TREE_MINUTES, crossedMilestones, crossedGroveTiers } from './lib/grove';
 import { energyCurve, peakWindow, weekdayWins, habitCorrelations, focusStreak, switchCount, bodyDoubleEffect } from './lib/insights';
 import { ROUTINES, type Routine } from './lib/routines';
 import { strings } from './lib/i18n';
@@ -659,10 +660,23 @@ export function App() {
   const logSession = (id: string, minutes: number) => {
     const cur = raw.find(i => i.id === id);
     if (!cur || minutes < 1) return;
+    const beforeTrees = Math.floor(treeStats(events, Date.now()).minutes / TREE_MINUTES);
+    const afterTrees = Math.floor((treeStats(events, Date.now()).minutes + minutes) / TREE_MINUTES);
     patchItem(id, { focusMinutesLogged: cur.focusMinutesLogged + minutes });
     log({ type: 'focus', itemId: id, value: minutes, domain: cur.domain, energy: cur.energy });
     popReward(`+${minutes * 2} XP · ${minutes}m focus`, '#3B82F6');
     showToast(`${minutes} minute${minutes === 1 ? '' : 's'} of focus saved.`);
+    if (afterTrees > beforeTrees) {
+      const species = crossedMilestones(beforeTrees, afterTrees);
+      const tiers = crossedGroveTiers(beforeTrees, afterTrees);
+      if (species.length) {
+        try {
+          confetti({ particleCount: 130, spread: 85, startVelocity: 42, origin: { y: 0.62 }, colors: ['#2E9D6B', '#E8601C', '#EFB73B', '#E58BB4'], disableForReducedMotion: true });
+        } catch { /* confetti is decoration */ }
+        showToast(`🌱 New species unlocked: ${species[species.length - 1].name}! It will appear in your next trees.`);
+      }
+      if (tiers.length) showToast(`🏞️ Your grove grew into a ${tiers[tiers.length - 1].name}.`);
+    }
   };
 
   /* ---------- anchors, rest day, review, mood, settings ---------- */
@@ -1080,6 +1094,7 @@ export function App() {
       a.download = `flow-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
+      try { localStorage.setItem('flow-last-backup', String(Date.now())); } catch { /* storage may be unavailable */ }
       showToast('Encrypted backup downloaded. The password cannot be recovered \u2014 keep it safe.');
     } catch { showToast('Could not create the backup in this browser.'); }
   };
@@ -1658,6 +1673,7 @@ export function App() {
                 </section>
               </div>
               <QuoteCard vibe={settings.quoteVibe} />
+              <RecentSessions events={events} now={now} isDark={isDark} />
             </>
           )}
 
