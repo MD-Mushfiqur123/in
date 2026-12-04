@@ -66,7 +66,7 @@ import { strings } from './lib/i18n';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
 import type { AiContext, PlanEntry } from './lib/ai';
-import { AnimatedNumber, FloatingRewards, SPRING, EXIT, useVoiceCapture, type RewardPop } from './components/Motion';
+import { AnimatedNumber, FloatingRewards, MOMENTUM, SPRING, EXIT, useVoiceCapture, type RewardPop } from './components/Motion';
 
 const RANGES: DateRange[] = ['today', '7d', '30d', '90d'];
 type ViewMode = 'all' | 'today' | 'focus' | 'schedule' | 'calendar' | 'health' | 'analytics' | 'pip' | 'guide';
@@ -1234,6 +1234,16 @@ export function App() {
   const showList = view === 'all' || view === 'today' || view === 'analytics' || view === 'schedule' || view === 'calendar';
   const showGuide = view === 'guide';
 
+  const focusParallax = (e: React.PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--px', (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(3));
+    e.currentTarget.style.setProperty('--py', (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(3));
+  };
+  const focusParallaxReset = (e: React.PointerEvent<HTMLElement>) => {
+    e.currentTarget.style.setProperty('--px', '0');
+    e.currentTarget.style.setProperty('--py', '0');
+  };
+
   return (
     <MotionConfig reducedMotion={settings.reduceMotion ? 'always' : 'user'}>
       <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
@@ -1293,10 +1303,11 @@ export function App() {
               const Icon = v.icon;
               const active = view === v.id;
               return (
-                <button
+                <motion.button
                   key={v.id}
                   type="button"
                   aria-current={active ? 'page' : undefined}
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => {
                     if (view === v.id) return;
                     setView(v.id);
@@ -1306,13 +1317,15 @@ export function App() {
                   {active && (
                     <motion.span
                       layoutId="view-pill"
-                      transition={{ type: 'spring', duration: 0.28, bounce: 0 }}
+                      transition={{ type: 'spring', duration: 0.34, bounce: 0.14 }}
                       className="absolute inset-0 rounded-full bg-[var(--ink)]"
                     />
                   )}
-                  <Icon className="view-tab-icon relative z-10 w-4 h-4" />
+                  <motion.span key={active ? 'on' : 'off'} initial={{ scale: active ? 0.6 : 1 }} animate={{ scale: 1 }} transition={MOMENTUM} className="relative z-10 flex">
+                    <Icon className="view-tab-icon w-4 h-4" />
+                  </motion.span>
                   <span className="relative z-10">{v.id === 'all' ? t.dashboard : t[v.id]}</span>
-                </button>
+                </motion.button>
               );
             })}
           </nav>
@@ -1325,6 +1338,8 @@ export function App() {
                 onDismiss={() => updateSettings({ welcomeBackDay: todayStart })} />
             )}
           </AnimatePresence>
+
+          <motion.div key={view} initial={{ opacity: 0, y: 18, scale: 0.996 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING} className="space-y-4 sm:space-y-5">
 
           {/* Today + Anchors + Mood */}
           {showToday && (
@@ -1536,7 +1551,12 @@ export function App() {
           {showFocus && (
             <>
               <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
-                <section className={`card focus-scene ${season.cls} p-5 flex flex-col`} aria-label="Start focus">
+                <section
+                  className={`card focus-scene ${season.cls} p-5 flex flex-col`}
+                  aria-label="Start focus"
+                  onPointerMove={settings.reduceMotion ? undefined : focusParallax}
+                  onPointerLeave={focusParallaxReset}
+                >
                   <p className="eyebrow !text-[var(--accent)]">{t.focusStudio}</p>
                   <h3 className="mt-1 text-[17px] font-semibold tracking-tight">{t.oneThingOneRing}</h3>
                   {nextUp ? (
@@ -1873,6 +1893,7 @@ export function App() {
           {showGuide && (
             <GuidePage onStart={startTour} />
           )}
+          </motion.div>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-4 text-xs font-bold text-[var(--ink3)]">
             <span><b className="text-[var(--ink2)]">flow.</b> — built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range · press <b>?</b> for all</span>
