@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Download, Inbox, Monitor, Moon, Sun, Trash2, Upload, X, Calendar, } from 'lucide-react';
+import { Check, Clock, Download, Inbox, Monitor, Moon, Sun, Trash2, Upload, X, Calendar, } from 'lucide-react';
 import { ANCHOR_COLORS, DOMAINS, ENERGIES, type DomainSegment, type EnergyLevel, type ItemView, type Plan, type Settings } from '../data/adhdData';
 import { EnergyDots, IconCircle } from './Pieces';
+import { VIBE_LABELS } from '../lib/quotes';
 import { SPRING, EXIT } from './Motion';
 import { Sheet } from './Sheet';
 
@@ -192,6 +193,11 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
                   onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                   className="w-full rounded-[10px] border-2 border-transparent bg-[var(--surface)] px-3 py-2 text-[15px] font-medium outline-none transition-all focus:border-[var(--accent)]/50" />
                 <p className="mono mt-2 text-xs font-bold text-[var(--ink3)]">Captured {cur.createdAtLabel}</p>
+                {Date.now() - cur.createdAt > 86_400_000 && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#E9A800]/15 px-2.5 py-1 text-[11px] font-semibold text-[#B98A00]">
+                    <Clock className="h-3 w-3" /> Sitting here over a day — keep it or let it go?
+                  </p>
+                )}
               </div>
             </div>
 
@@ -333,6 +339,27 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                   <div><p className="text-sm font-medium">Break reminders</p><p className="text-xs font-bold text-[var(--ink2)]">After each focus session, offer a three-minute breather.</p></div>
                   <Switch on={settings.focusBreaks} onChange={v => onUpdate({ focusBreaks: v })} label="Break reminders" />
                 </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div><p className="text-sm font-medium">Time blindness bells</p><p className="text-xs font-bold text-[var(--ink2)]">A soft chime every 25 focused minutes, so hours do not vanish.</p></div>
+                  <Switch on={settings.focusBells} onChange={v => onUpdate({ focusBells: v })} label="Time blindness bells" />
+                </div>
+              </div>
+            </Section>
+
+            <Section title="Language">
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => onUpdate({ lang: 'en' })} className={chip(settings.lang === 'en')}>English</button>
+                <button type="button" onClick={() => onUpdate({ lang: 'bn' })} className={chip(settings.lang === 'bn')}>বাংলা</button>
+              </div>
+            </Section>
+
+            <Section title="Daily fuel flavour">
+              <div className="flex flex-wrap gap-2">
+                {(['all', 'grit', 'calm', 'spark', 'truth'] as const).map(v => (
+                  <button key={v} type="button" onClick={() => onUpdate({ quoteVibe: v })} className={chip(settings.quoteVibe === v)}>
+                    {v === 'all' ? 'Mix them all' : VIBE_LABELS[v]}
+                  </button>
+                ))}
               </div>
             </Section>
 
