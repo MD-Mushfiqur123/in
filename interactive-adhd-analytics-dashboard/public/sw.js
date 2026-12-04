@@ -1,4 +1,4 @@
-const CACHE = 'flow-cache-v2';
+const CACHE = 'flow-cache-v1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './pip-192.png', './pip-512.png'];
 
 self.addEventListener('install', event => {
