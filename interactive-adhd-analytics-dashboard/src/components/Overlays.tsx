@@ -299,6 +299,18 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
               </button>
             </div>
 
+            <Section title="Why flow is free">
+              <div className="rounded-[16px] bg-[var(--green-soft)] p-4 ring-1 ring-[var(--green)]/25">
+                <p className="display text-[15px] font-semibold tracking-tight text-[var(--ink)]">100% free, forever. Private by design.</p>
+                <ul className="mt-2.5 space-y-2 text-[12.5px] font-semibold leading-snug text-[var(--ink2)]">
+                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> No account, no signup, no paywall — every feature belongs to everyone.</li>
+                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> Your data lives on this device only. Nothing is ever sent to a server.</li>
+                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> Works offline — once loaded, flow runs without internet.</li>
+                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> Backups are encrypted with your own password, so your progress cannot be faked or leaked.</li>
+                </ul>
+              </div>
+            </Section>
+
             <Section title="You">
               <label className="block text-[13px] font-medium" htmlFor="set-name">Your name</label>
               <input id="set-name" value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() !== settings.name && onUpdate({ name: name.trim() })}
