@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Lock, Play } from 'lucide-react';
 import { ActivityEvent } from '../data/adhdData';
@@ -33,30 +33,30 @@ const speciesAt = (idx: number, trees: number): Species => {
   return unlocked[pick] ?? SPECIES[0];
 };
 
-function SpeciesSvg({ sp }: { sp: Species }) {
+function SpeciesShape({ sp }: { sp: Species }) {
   const trunk = sp.trunk ?? '#8A6248';
   if (sp.id === 'sprout') {
     return (
-      <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden>
+      <>
         <rect x="30.5" y="42" width="3.5" height="10" rx="1.75" fill={trunk} />
         <circle cx="32" cy="34" r="7.5" fill={sp.foliage} />
         <circle cx="26.5" cy="38" r="4.5" fill={sp.foliage} opacity="0.8" />
         <circle cx="37.5" cy="38" r="4.5" fill={sp.foliage} opacity="0.8" />
-      </svg>
+      </>
     );
   }
   if (sp.id === 'oak') {
     return (
-      <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden>
+      <>
         <rect x="30" y="40" width="4.5" height="13" rx="2" fill={trunk} />
         <circle cx="32" cy="30" r="11" fill={sp.foliage} />
         <circle cx="24.5" cy="35" r="7" fill={sp.foliage} opacity="0.8" />
         <circle cx="39.5" cy="35" r="7" fill={sp.foliage} opacity="0.8" />
-      </svg>
+      </>
     );
   }
   return (
-    <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden>
+    <>
       <rect x="29" y="38" width="6" height="16" rx="2.5" fill={trunk} />
       <circle cx="32" cy="26" r="15" fill={sp.foliage} />
       <circle cx="22" cy="32" r="10" fill={sp.foliage} opacity="0.82" />
@@ -75,12 +75,50 @@ function SpeciesSvg({ sp }: { sp: Species }) {
           <circle cx="33" cy="30" r="1.4" fill="#BFE0FF" />
         </>
       )}
+    </>
+  );
+}
+
+function SpeciesSvg({ sp }: { sp: Species }) {
+  return (
+    <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden>
+      <SpeciesShape sp={sp} />
     </svg>
   );
 }
 
-const SCENE_ROWS = 5;
-const SCENE_PER_ROW = 9;
+const GRID = 7;
+const TW = 60;
+const TH = 30;
+const CX = 250;
+const TOP_Y = 34;
+const MAX_DEPTH = (GRID - 1) * 2;
+
+type Slot = { col: number; row: number; order: number; depth: number; gx: number; gy: number };
+
+function useSlots(trees: number) {
+  return useMemo(() => {
+    const all: Slot[] = [];
+    for (let col = 0; col < GRID; col++) {
+      for (let row = 0; row < GRID; row++) {
+        all.push({
+          col, row,
+          order: (col * 13 + row * 29) % 97,
+          depth: col + row,
+          gx: CX + (col - row) * (TW / 2),
+          gy: TOP_Y + (col + row) * (TH / 2),
+        });
+      }
+    }
+    const planted = [...all].sort((a, b) => a.order - b.order).slice(0, Math.min(trees, GRID * GRID));
+    const plantedSet = new Set(planted);
+    const painted = [...planted].sort((a, b) => a.depth - b.depth || a.col - b.col);
+    const tufts = all.filter(s => !plantedSet.has(s) && s.order % 3 === 0 && s.depth >= 2);
+    return { painted, tufts };
+  }, [trees]);
+}
+
+const BASE_W: Record<string, number> = { sprout: 30, oak: 36 };
 
 export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
   events: ActivityEvent[];
@@ -94,53 +132,172 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
   const next = nextGroveTier(stats.trees);
   const week = useMemo(() => focusRange(events, now, 'week'), [events, now]);
   const pct = Math.round((stats.intoTree / TREE_MINUTES) * 100);
-
-  const shown = Math.min(stats.trees, SCENE_ROWS * SCENE_PER_ROW);
+  const { painted, tufts } = useSlots(stats.trees);
   const empty = stats.trees === 0;
+  const sceneRef = useRef<HTMLElement>(null);
+  const night = useMemo(() => { const h = new Date(now).getHours(); return h >= 19 || h < 6; }, [now]);
+
+  const tilt = (e: React.PointerEvent) => {
+    const el = sceneRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', String(Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1))));
+    el.style.setProperty('--my', String(Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1))));
+  };
+  const tiltReset = () => {
+    const el = sceneRef.current;
+    if (!el) return;
+    el.style.setProperty('--mx', '0');
+    el.style.setProperty('--my', '0');
+  };
 
   return (
     <div className="space-y-4 sm:space-y-5">
       <motion.section
+        ref={sceneRef}
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
         className="card overflow-hidden" aria-label="Your forest"
+        onPointerMove={tilt} onPointerLeave={tiltReset}
       >
-        <div className="relative h-[280px] sm:h-[340px] overflow-hidden bg-gradient-to-b from-[var(--sky-soft)] via-[var(--surface)] to-[var(--green-soft)]">
-          <div className="absolute right-[10%] top-7 h-14 w-14 rounded-full bg-[var(--yellow-soft)] ring-8 ring-[var(--yellow-soft)]/40" />
-          <div className="absolute left-[12%] top-9 h-4 w-16 rounded-full bg-white/70" />
-          <div className="absolute left-[26%] top-14 h-3 w-10 rounded-full bg-white/60" />
-          <div className="absolute inset-x-0 bottom-0">
-            <div className="mx-auto h-24 w-[130%] -translate-x-[11%] rounded-[50%] bg-[var(--green)]/25" />
-            <div className="absolute inset-x-[6%] bottom-2 mx-auto h-20 w-[120%] rounded-[50%] bg-[var(--green)]/45" />
+        <div className={`relative h-[300px] sm:h-[380px] overflow-hidden ${night ? 'bg-gradient-to-b from-[#16233F] via-[#1D2E52] to-[#123527]' : 'bg-gradient-to-b from-[var(--sky-soft)] via-[var(--surface)] to-[var(--green-soft)]'}`}>
+          {night && (
+            <div className="absolute inset-0" aria-hidden>
+              {Array.from({ length: 16 }, (_, i) => (
+                <span
+                  key={i}
+                  className="star-twinkle absolute rounded-full bg-white"
+                  style={{
+                    left: `${(i * 37 + 13) % 96 + 2}%`,
+                    top: `${(i * 23 + 7) % 55 + 3}%`,
+                    width: i % 4 === 0 ? 3 : 2,
+                    height: i % 4 === 0 ? 3 : 2,
+                    animationDelay: `${(i % 7) * 0.6}s`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {night ? (
+            <div
+              className="absolute right-[12%] top-7"
+              style={{ transform: 'translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 6px))' }}
+            >
+              <div className="h-12 w-12 rounded-full bg-[#E8ECF4] shadow-[0_0_24px_6px_rgba(232,236,244,0.25)]">
+                <div className="ml-2 mt-2 h-2.5 w-2.5 rounded-full bg-[#C9D2E4]" />
+                <div className="ml-5 mt-1 h-2 w-2 rounded-full bg-[#C9D2E4]" />
+              </div>
+            </div>
+          ) : (
+            <div
+              className="absolute right-[12%] top-7 h-14 w-14 rounded-full bg-[var(--yellow-soft)] ring-8 ring-[var(--yellow-soft)]/40"
+              style={{ transform: 'translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 6px))' }}
+            />
+          )}
+          <div
+            className={`cloud-a absolute left-[10%] top-10 ${night ? 'opacity-40' : ''}`}
+            style={{ transform: 'translate(calc(var(--mx, 0) * -18px), calc(var(--my, 0) * -8px))' }}
+          >
+            <div className="h-4 w-16 rounded-full bg-white/70" />
+            <div className="-mt-2 ml-6 h-3 w-10 rounded-full bg-white/60" />
           </div>
-          <div className="absolute inset-0 flex items-end justify-center pb-6">
-            <div className="relative h-[75%] w-full max-w-[860px]">
-              {Array.from({ length: shown }, (_, i) => {
-                const row = Math.floor(i / SCENE_PER_ROW);
-                const col = i % SCENE_PER_ROW;
-                const size = 30 + row * 9;
-                const jitter = ((i * 13) % 7) - 3;
-                const left = 5 + col * (90 / SCENE_PER_ROW) + row * 1.6 + jitter * 0.4;
-                const bottom = 4 + row * 17;
-                const sp = speciesAt(i, stats.trees);
-                return (
-                  <motion.span
-                    key={i}
-                    initial={{ opacity: 0, y: 14, scale: 0.7 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ ...SPRING, delay: Math.min(i * 0.025, 0.7) }}
-                    className="absolute"
-                    style={{ left: `${left}%`, bottom: `${bottom}%`, width: size, height: size * 1.15 }}
-                  >
-                    <span className="tree-sway h-full w-full" style={{ animationDelay: `${(i % 6) * 0.4}s`, animationDuration: `${4.4 + (i % 3) * 0.7}s` }}>
-                      <SpeciesSvg sp={sp} />
-                    </span>
-                  </motion.span>
-                );
-              })}
+          <div
+            className={`cloud-b absolute right-[22%] top-16 ${night ? 'opacity-40' : ''}`}
+            style={{ transform: 'translate(calc(var(--mx, 0) * -12px), calc(var(--my, 0) * -5px))' }}
+          >
+            <div className="h-3 w-12 rounded-full bg-white/55" />
+          </div>
+          {night && (
+            <div className="absolute inset-x-0 bottom-10" aria-hidden>
+              {[18, 42, 63, 82].map((left, i) => (
+                <span
+                  key={i}
+                  className="firefly absolute h-1.5 w-1.5 rounded-full bg-[#FFE38A] shadow-[0_0_8px_3px_rgba(255,227,138,0.45)]"
+                  style={{ left: `${left}%`, animationDelay: `${i * 1.3}s` }}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="absolute inset-0 flex items-center justify-center" style={{ perspective: '900px' }}>
+            <div className="island-tilt w-full max-w-[560px] px-4" style={{ filter: night ? 'brightness(0.68) saturate(0.92)' : 'none', transition: 'filter 900ms ease' }}>
+              <svg viewBox="0 0 500 330" className="h-auto w-full" role="img" aria-label="Isometric grove island">
+                <defs>
+                  <linearGradient id="groveGrass" x1="0" y1="0" x2="0.35" y2="1">
+                    <stop offset="0" stopColor="#8ED3A0" />
+                    <stop offset="0.55" stopColor="#5FBE84" />
+                    <stop offset="1" stopColor="#3E9463" />
+                  </linearGradient>
+                  <linearGradient id="groveSoil" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#9A6A4A" />
+                    <stop offset="1" stopColor="#6E4630" />
+                  </linearGradient>
+                  <radialGradient id="groveWater" cx="0.5" cy="0.5" r="0.5">
+                    <stop offset="0" stopColor="#7FC4E8" stopOpacity="0.75" />
+                    <stop offset="1" stopColor="#7FC4E8" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+
+                <ellipse className="water-shimmer" cx={CX} cy={TOP_Y + GRID * TH + 4} rx={222} ry={40} fill="url(#groveWater)" />
+                <ellipse cx={CX} cy={TOP_Y + GRID * TH + 2} rx={150} ry={26} fill="#8FCDEA" opacity="0.35" />
+
+                <path
+                  d={`M ${CX - GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX} ${TOP_Y + GRID * TH} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2 + 34} L ${CX} ${TOP_Y + GRID * TH + 36} L ${CX - GRID * TW / 2} ${TOP_Y + GRID * TH / 2 + 34} Z`}
+                  fill="url(#groveSoil)"
+                />
+                <path
+                  d={`M ${CX} ${TOP_Y + GRID * TH} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2 + 30} L ${CX} ${TOP_Y + GRID * TH + 32} Z`}
+                  fill="#5A3826" opacity="0.55"
+                />
+                <path
+                  d={`M ${CX} ${TOP_Y} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX} ${TOP_Y + GRID * TH} L ${CX - GRID * TW / 2} ${TOP_Y + GRID * TH / 2} Z`}
+                  fill="url(#groveGrass)"
+                />
+                <path
+                  d={`M ${CX} ${TOP_Y} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX} ${TOP_Y + GRID * TH}`}
+                  fill="none" stroke="#DFF5E4" strokeOpacity="0.5" strokeWidth="2"
+                />
+                <path
+                  d={`M ${CX} ${TOP_Y} L ${CX - GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX} ${TOP_Y + GRID * TH}`}
+                  fill="none" stroke="#2C6E4C" strokeOpacity="0.35" strokeWidth="2"
+                />
+
+                {tufts.map(s => (
+                  <g key={`t${s.col}-${s.row}`} stroke="#2C6E4C" strokeWidth="2" strokeLinecap="round" opacity="0.5">
+                    <line x1={s.gx - 4} y1={s.gy} x2={s.gx - 5} y2={s.gy - 6} />
+                    <line x1={s.gx} y1={s.gy} x2={s.gx} y2={s.gy - 8} />
+                    <line x1={s.gx + 4} y1={s.gy} x2={s.gx + 5} y2={s.gy - 6} />
+                  </g>
+                ))}
+
+                {painted.map((s, i) => {
+                  const sp = speciesAt(i, stats.trees);
+                  const scale = 0.62 + (s.depth / MAX_DEPTH) * 0.55;
+                  const w = (BASE_W[sp.id] ?? 44) * scale;
+                  const h = w * 1.05;
+                  return (
+                    <g key={`p${s.col}-${s.row}`}>
+                      <ellipse cx={s.gx} cy={s.gy} rx={w * 0.34} ry={w * 0.15} fill="#1E4D38" opacity="0.16" />
+                      {night && sp.glow && <circle cx={s.gx} cy={s.gy - h * 0.55} r={w * 0.7} fill="#BFE0FF" opacity="0.2" />}
+                      <motion.svg
+                        x={s.gx - w / 2} y={s.gy - h} width={w} height={h}
+                        viewBox="0 0 64 64" preserveAspectRatio="xMidYMax meet"
+                        initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+                        transition={{ ...SPRING, delay: Math.min(i * 0.03, 0.8) }}
+                        style={{ transformBox: 'fill-box', overflow: 'visible' }}
+                      >
+                        <g className="tree-sway" style={{ animationDelay: `${(i % 6) * 0.4}s`, animationDuration: `${4.4 + (i % 3) * 0.7}s` }}>
+                          <SpeciesShape sp={sp} />
+                        </g>
+                      </motion.svg>
+                    </g>
+                  );
+                })}
+              </svg>
             </div>
           </div>
+
           {empty && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
               <p className="display text-[20px] font-semibold text-[var(--ink)]">Your forest is waiting for its first tree.</p>
               <p className="max-w-[42ch] text-[13px] font-medium text-[var(--ink2)]">Every {TREE_MINUTES} minutes of focus plants one. It never dies — even on rest days.</p>
             </div>
