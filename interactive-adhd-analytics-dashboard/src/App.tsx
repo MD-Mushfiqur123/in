@@ -1111,6 +1111,13 @@ export function App() {
     setFocusPreset(preset ?? null);
     setFocusOpen(true);
   };
+  const plantTree = () => {
+    if (nextUp) { openFocus(); return; }
+    const it = addItem({ title: 'Free focus session', type: 'todo', domain: 'Quick Capture', energy: 'Medium Flow', timeEstimateMin: 30, plan: 'today' });
+    setSpotlightId(it.id);
+    setFocusPreset(30);
+    setFocusOpen(true);
+  };
   const cycleNext = () => {
     if (!nextUp) return;
     const pool = [...todayOpen, ...openTodos.filter(v => !todayOpen.some(t => t.id === v.id))].filter(v => v.id !== nextUp.id);
@@ -1632,7 +1639,7 @@ export function App() {
           )}
 
           {showForest && (
-            <ForestTab events={events} now={now} seasonEmoji={season.emoji} onPlant={() => openFocus()} onShop={() => setView('pip')} />
+            <ForestTab events={events} now={now} seasonEmoji={season.emoji} onPlant={plantTree} onShop={() => setView('pip')} />
           )}
 
           {/* Live Date / Area / Energy filters */}
