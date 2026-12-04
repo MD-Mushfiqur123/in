@@ -278,6 +278,7 @@ button[class*="bg-[var(--accent)]"]:not(:disabled):hover::after { transform: tra
   .focus-scene::before, .focus-scene::after,
   .focus-sparks span, .breathing { animation: none !important; }
   .cta-glow, button[class*="bg-[var(--accent)]"]:not(:disabled)::after { animation: none !important; }
+  .island-tilt { transform: none !important; }
   .cta-glow { box-shadow: none !important; }
   .focus-scene::before, .focus-scene::after { translate: 0 0 !important; }
 }
@@ -289,6 +290,19 @@ button[class*="bg-[var(--accent)]"]:not(:disabled):hover::after { transform: tra
 /* Grove trees lean in a slow, wind-caught sway, staggered per tree */
 @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
 .tree-sway { display: block; transform-origin: 50% 92%; animation: sway 4.8s ease-in-out infinite; }
+
+/* Forest tab: drifting clouds and a quietly shimmering water ring around the island */
+@keyframes cloudDrift { from { translate: -12px 0; } to { translate: 16px 0; } }
+.cloud-a { animation: cloudDrift 26s ease-in-out infinite alternate; }
+.cloud-b { animation: cloudDrift 34s ease-in-out infinite alternate-reverse; }
+@keyframes waterShimmer { from { opacity: .5; } to { opacity: .85; } }
+.water-shimmer { animation: waterShimmer 7s ease-in-out infinite alternate; }
+.island-tilt { transition: transform 500ms var(--ease-out, ease); transform: rotateX(calc(var(--my, 0) * -3deg)) rotateY(calc(var(--mx, 0) * 5deg)); }
+@media (prefers-reduced-motion: reduce) {
+  .cloud-a, .cloud-b { animation: none !important; translate: 0 0 !important; }
+  .water-shimmer { animation: none !important; opacity: .6 !important; }
+  .island-tilt { transform: none !important; }
+}
 
 /* Progress-bar sheen on goal reached only */
 @keyframes sheen { from { background-position: -200% 0 } to { background-position: 200% 0 } }
