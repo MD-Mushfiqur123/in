@@ -87,7 +87,9 @@ export function FocusGrove({ events, now }: { events: ActivityEvent[]; now: numb
               return (
                 <motion.span key={idx} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...SPRING, delay: i * 0.03 }}
                   className={`${size} ${i === 0 ? 'drop-shadow-[0_0_6px_rgba(46,157,107,0.45)]' : ''}`}>
-                  <TreeSvg stage={stage} />
+                  <span className="tree-sway h-full w-full" style={{ animationDelay: `${(i % 6) * 0.4}s`, animationDuration: `${4.4 + (i % 3) * 0.7}s` }}>
+                    <TreeSvg stage={stage} />
+                  </span>
                 </motion.span>
               );
             })}
