@@ -144,3 +144,45 @@ export function bodyDoubleEffect(events: ActivityEvent[], now: number): { onAvg:
   const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : 0);
   return { onAvg: avg(on), offAvg: avg(off), days: on.length };
 }
+
+export type FocusRangeMode = 'day' | 'week' | 'month';
+
+export interface FocusRangeBar { key: string; label: string; min: number }
+
+export function focusRange(events: ActivityEvent[], now: number, mode: FocusRangeMode): {
+  totalMin: number; bars: FocusRangeBar[]; best: string | null;
+} {
+  const focus = events.filter(e => e.type === 'focus' || e.type === 'bodydouble');
+  const today = startOfDay(now);
+  if (mode === 'day') {
+    const mins = new Array<number>(24).fill(0);
+    for (const e of focus) if (e.at >= today) mins[new Date(e.at).getHours()] += e.value ?? 0;
+    const bars: FocusRangeBar[] = [];
+    for (let h = 5; h <= 23; h++) bars.push({ key: `h${h}`, label: fmtHour12(h), min: mins[h] });
+    const top = bars.reduce((a, b) => (b.min > a.min ? b : a), bars[0]);
+    return { totalMin: mins.reduce((a, b) => a + b, 0), bars, best: top && top.min > 0 ? `${top.label} hour` : null };
+  }
+  const days = mode === 'week' ? 7 : 30;
+  const since = startOfDay(now) - (days - 1) * DAY;
+  const totals = new Map<number, number>();
+  for (const e of focus) {
+    const d = startOfDay(e.at);
+    if (d >= since && d <= today) totals.set(d, (totals.get(d) ?? 0) + (e.value ?? 0));
+  }
+  const bars: FocusRangeBar[] = [];
+  let top: { label: string; min: number } | null = null;
+  for (let i = 0; i < days; i++) {
+    const d = since + i * DAY;
+    const dt = new Date(d);
+    const label = mode === 'week' ? dt.toLocaleDateString([], { weekday: 'short' }) : String(dt.getDate());
+    const min = totals.get(d) ?? 0;
+    bars.push({ key: `d${d}`, label, min });
+    const full = mode === 'week' ? label : `${dt.toLocaleDateString([], { month: 'short' })} ${label}`;
+    if (!top || min > top.min) top = { label: full, min };
+  }
+  return {
+    totalMin: [...totals.values()].reduce((a, b) => a + b, 0),
+    bars,
+    best: top && top.min > 0 ? top.label : null,
+  };
+}
