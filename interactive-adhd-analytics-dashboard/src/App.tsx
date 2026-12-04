@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  Award, BarChart3, Calendar, Check, Gift, HeartPulse, LayoutGrid, Mic, Music, Play, Plus, Printer, Repeat, Sunrise, Timer as TimerIcon, TreePine,
+  Award, BarChart3, Calendar, Check, Gift, HeartPulse, LayoutGrid, Lock, Mic, Music, Play, Plus, Printer, Repeat, Sunrise, Timer as TimerIcon, TreePine,
   BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, Zap, type LucideIcon,
 } from 'lucide-react';
 import heroImg from './assets/images/hero-plane.jpg';
@@ -15,6 +15,7 @@ import calmImg from './assets/images/pip-wellbeing.webp';
 import sleepImg from './assets/images/pip-quiet.webp';
 import captureImg from './assets/images/pip-capture.webp';
 import { parseCapture } from './lib/parseCapture';
+import { encryptBackupText, decryptBackupText, isEncryptedBackup } from './lib/cryptobackup';
 import { downloadIcs, upcomingGoals } from './lib/ics';
 import { Intro } from './components/Intro';
 import { CoachModal, WelcomeBack, WindDownModal } from './components/Features';
@@ -57,6 +58,7 @@ import { HabitTracker } from './components/HabitTracker';
 import { EvolutionCard, PipShopCard, QuestCard, WeeklyChallengeCard, type EvolutionTier } from './components/Gamification';
 import { TimeLens } from './components/TimeLens';
 import { ForestTab } from './components/ForestTab';
+import { Sheet } from './components/Sheet';
 import { QuoteCard } from './components/QuoteCard';
 import { ShareCards } from './components/ShareCards';
 import { treeStats } from './lib/grove';
@@ -161,6 +163,9 @@ export function App() {
   const [spotlightId, setSpotlightId] = useState<string | null>(null);
   const [triageOpen, setTriageOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pwSheet, setPwSheet] = useState<null | 'export' | 'import'>(null);
+  const [pwValue, setPwValue] = useState('');
+  const [pendingEnc, setPendingEnc] = useState<string | null>(null);
   const [breatheOpen, setBreatheOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -1063,36 +1068,54 @@ export function App() {
     setRaw(next.items); setEvents(next.events); setAnchors(next.anchors);
     showToast('Example data removed. Your own entries are untouched.');
   };
-  const exportBackup = () => {
+  const buildBackupText = () => JSON.stringify({ app: 'flow', version: 3, exportedAt: new Date().toISOString(), items: raw, events, anchors, reviews, health, game, settings }, null, 2);
+  const exportBackup = () => { setPwValue(''); setPwSheet('export'); };
+  const downloadEncrypted = async (password: string) => {
     try {
-      const blob = new Blob([JSON.stringify({ app: 'flow', version: 3, exportedAt: new Date().toISOString(), items: raw, events, anchors, reviews, health, game, settings }, null, 2)], { type: 'application/json' });
+      const cipher = await encryptBackupText(buildBackupText(), password);
+      const blob = new Blob([cipher], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `flow-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('Backup downloaded.');
+      showToast('Encrypted backup downloaded. The password cannot be recovered \u2014 keep it safe.');
     } catch { showToast('Could not create the backup in this browser.'); }
+  };
+  const applyImportData = async (data: { items?: unknown[]; events?: unknown[]; anchors?: unknown[]; reviews?: unknown[]; health?: unknown[]; game?: unknown[]; settings?: Partial<AppSettings> }) => {
+    if (!data || !Array.isArray(data.items)) throw new Error('not a flow backup');
+    await db.replace({
+      items: data.items as SanctuaryItem[],
+      events: (data.events ?? []) as ActivityEvent[],
+      anchors: (data.anchors ?? []) as Anchor[],
+      reviews: (data.reviews ?? []) as WeeklyReview[],
+      health: (data.health ?? []) as HealthLog[],
+      game: (data.game ?? []) as GameRow[],
+      settings: cleanSettings({ ...settings, onboarded: true, ...(data.settings ?? {}) }),
+    });
+    const s = db.snapshot;
+    setRaw(s.items); setEvents(s.events); setAnchors(s.anchors); setReviews(s.reviews); setHealth(s.health); setGame(s.game); setSettings(s.settings);
+    setHealthEdit(null);
+    showToast(`Imported ${s.items.length} goals and notes.`);
   };
   const importBackup = async (file: File) => {
     try {
-      const data = JSON.parse(await file.text()) as { items?: unknown[]; events?: unknown[]; anchors?: unknown[]; reviews?: unknown[]; health?: unknown[]; game?: unknown[]; settings?: Partial<AppSettings> };
-      if (!data || !Array.isArray(data.items)) throw new Error('not a flow backup');
-      await db.replace({
-        items: data.items as SanctuaryItem[],
-        events: (data.events ?? []) as ActivityEvent[],
-        anchors: (data.anchors ?? []) as Anchor[],
-        reviews: (data.reviews ?? []) as WeeklyReview[],
-        health: (data.health ?? []) as HealthLog[],
-        game: (data.game ?? []) as GameRow[],
-        settings: cleanSettings({ ...settings, onboarded: true, ...(data.settings ?? {}) }),
-      });
-      const s = db.snapshot;
-      setRaw(s.items); setEvents(s.events); setAnchors(s.anchors); setReviews(s.reviews); setHealth(s.health); setGame(s.game); setSettings(s.settings);
-      setHealthEdit(null);
-      showToast(`Imported ${s.items.length} goals and notes.`);
+      const text = await file.text();
+      if (isEncryptedBackup(text)) { setPendingEnc(text); setPwValue(''); setPwSheet('import'); return; }
+      await applyImportData(JSON.parse(text));
     } catch { showToast('That file is not a flow backup.'); }
+  };
+  const confirmPw = async () => {
+    if (pwValue.length < 4) { showToast('Use at least 4 characters.'); return; }
+    if (pwSheet === 'export') { setPwSheet(null); await downloadEncrypted(pwValue); return; }
+    if (pwSheet === 'import' && pendingEnc) {
+      try {
+        const plain = await decryptBackupText(pendingEnc, pwValue);
+        setPwSheet(null); setPendingEnc(null);
+        await applyImportData(JSON.parse(plain));
+      } catch { showToast('Wrong password \u2014 the backup stays locked.'); }
+    }
   };
   const wipe = async () => {
     await db.wipe();
@@ -1161,7 +1184,7 @@ export function App() {
       if (aiOpen) { setAiOpen(false); return; }
       if (reportOpen) { setReportOpen(false); return; }
     }
-    if (focusOpen || triageOpen || settingsOpen || breatheOpen || reviewOpen || cmdOpen || booster !== null || levelUp !== null || aiOpen || reportOpen || shortcutsOpen || journalAsk !== null) return;
+    if (focusOpen || triageOpen || settingsOpen || breatheOpen || reviewOpen || cmdOpen || booster !== null || levelUp !== null || aiOpen || reportOpen || shortcutsOpen || journalAsk !== null || pwSheet !== null) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -2064,6 +2087,38 @@ export function App() {
           onExport={exportBackup} onImport={importBackup} onRemoveExample={removeExample} onWipe={wipe}
           onExportIcs={exportIcs} upcomingCount={upcoming}
         />
+
+        <Sheet open={pwSheet !== null} onClose={() => { setPwSheet(null); setPendingEnc(null); }} label="Backup password">
+          <div className="p-6">
+            <p className="eyebrow !text-[var(--accent)]">Encrypted backup</p>
+            <h3 className="display mt-1 text-[19px] font-semibold tracking-tight">
+              {pwSheet === 'export' ? 'Lock your backup with a password' : 'This backup is password-locked'}
+            </h3>
+            <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-[var(--ink2)]">
+              {pwSheet === 'export'
+                ? 'Everything is encrypted with AES-256 before it leaves this device. Without the password the file cannot be read or edited — so progress in it cannot be faked. There is no password recovery.'
+                : 'Enter the password this backup was exported with. A wrong password keeps it locked.'}
+            </p>
+            <form onSubmit={e => { e.preventDefault(); void confirmPw(); }} className="mt-4">
+              <div className="flex items-center gap-2 rounded-[14px] bg-[var(--surface2)] px-3.5 ring-1 ring-[var(--line)] focus-within:ring-[var(--accent)]">
+                <Lock className="h-4 w-4 shrink-0 text-[var(--ink3)]" />
+                <input
+                  type="password" value={pwValue} onChange={e => setPwValue(e.target.value)}
+                  placeholder={pwSheet === 'export' ? 'Choose a password (min 4 characters)' : 'Backup password'}
+                  autoFocus className="w-full bg-transparent py-3 text-[14px] font-semibold text-[var(--ink)] outline-none placeholder:font-medium placeholder:text-[var(--ink3)]"
+                />
+              </div>
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <button type="button" onClick={() => { setPwSheet(null); setPendingEnc(null); }}
+                  className="rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--ink2)] cursor-pointer transition-colors hover:text-[var(--ink)]">Cancel</button>
+                <button type="submit" disabled={pwValue.length < 4}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                  <Lock className="h-3.5 w-3.5" /> {pwSheet === 'export' ? 'Download encrypted backup' : 'Unlock & import'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </Sheet>
       </div>
     </MotionConfig>
   );
