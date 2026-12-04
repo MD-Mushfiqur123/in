@@ -1931,7 +1931,7 @@ export function App() {
           </motion.div>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-4 text-xs font-bold text-[var(--ink3)]">
-            <span><b className="text-[var(--ink2)]">flow.</b> — built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range · press <b>?</b> for all</span>
+            <span><b className="text-[var(--ink2)]">flow.</b> — free forever, built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range · press <b>?</b> for all</span>
             <div className="flex flex-wrap items-center gap-2">
               <span className="mono">Saved on this device · {raw.length} items · {events.length} events · {health.length} health days</span>
               <label className={`${ghostBtn} cursor-pointer`}>Import backup
