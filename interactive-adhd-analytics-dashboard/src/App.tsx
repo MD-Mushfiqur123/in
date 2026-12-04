@@ -2018,8 +2018,12 @@ export function App() {
             }} />
         )}
         <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-        <MilestoneJournalModal days={journalAsk ?? 0} onClose={() => setJournalAsk(null)}
-          onSave={text => addItem({ title: text, type: 'note', domain: 'Quick Capture', energy: 'Low Spoon', timeEstimateMin: 2, plan: 'someday', tags: ['milestone'] })} />
+        <AnimatePresence>
+          {journalAsk !== null && (
+            <MilestoneJournalModal days={journalAsk} onClose={() => setJournalAsk(null)}
+              onSave={text => addItem({ title: text, type: 'note', domain: 'Quick Capture', energy: 'Low Spoon', timeEstimateMin: 2, plan: 'someday', tags: ['milestone'] })} />
+          )}
+        </AnimatePresence>
         <PipFlyby trigger={flyby} />
 
         <SettingsDrawer
