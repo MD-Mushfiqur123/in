@@ -223,6 +223,29 @@
 .breathing { animation: breathe 4.6s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
 
+/* Seasons tint the aurora: winter blues, spring greens, summer gold, autumn amber. */
+.focus-scene.season-winter::before { filter: blur(72px) hue-rotate(155deg); }
+.focus-scene.season-winter::after { filter: blur(72px) hue-rotate(120deg); }
+.focus-scene.season-spring::after { filter: blur(72px) hue-rotate(-12deg); }
+.focus-scene.season-summer::before { filter: blur(72px) hue-rotate(-18deg); }
+.focus-scene.season-autumn::before { filter: blur(72px) hue-rotate(-10deg); }
+.focus-scene.season-autumn::after { filter: blur(72px) hue-rotate(-30deg); }
+
+/* Dark mode lets the aurora glow a touch stronger. */
+.dark .focus-scene::before, .dark .focus-scene::after { opacity: .46; }
+
+/* Month calendar on paper: a clean printable grid, nothing else. */
+#print-area { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  #print-area { display: block; visibility: visible; position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; font-family: Georgia, serif; padding: 24px; }
+  #print-area * { visibility: visible; }
+  #print-area h1 { font-size: 20px; margin-bottom: 14px; }
+  #print-area table { width: 100%; border-collapse: collapse; }
+  #print-area th, #print-area td { border: 1px solid #bbb; padding: 10px 8px; text-align: left; font-size: 12px; }
+  #print-area td.out { color: #aaa; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .focus-scene::before, .focus-scene::after,
   .focus-sparks span, .breathing { animation: none !important; }
