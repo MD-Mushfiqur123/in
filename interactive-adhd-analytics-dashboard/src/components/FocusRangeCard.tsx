@@ -8,12 +8,14 @@ const MODES: Array<{ id: FocusRangeMode; label: string }> = [
   { id: 'day', label: 'Day' },
   { id: 'week', label: 'Week' },
   { id: 'month', label: 'Month' },
+  { id: 'year', label: 'Year' },
 ];
 
 const TITLES: Record<FocusRangeMode, string> = {
   day: 'Today, hour by hour',
   week: 'Your last 7 days',
   month: 'Your last 30 days',
+  year: 'Your last 12 months',
 };
 
 const slimHour = (label: string) => label.replace(' AM', 'a').replace(' PM', 'p');
@@ -67,7 +69,7 @@ export function FocusRangeCard({ events, now }: { events: ActivityEvent[]; now: 
                 className={`w-full rounded-t-[4px] transition-[height] duration-500 ${isTop ? 'bg-[var(--accent)]' : 'bg-[var(--green)]/60'}`}
                 style={{ height: `${Math.max(3, Math.round((b.min / max) * 100))}%` }}
               />
-              <span className={`truncate text-[8.5px] font-bold text-[var(--ink3)] ${showLabel ? '' : 'opacity-0'}`}>
+              <span className={`truncate text-[8.5px] font-bold text-[var(--ink3)] ${showLabel ? '' : 'opacity-0'} ${mode === 'year' ? 'text-[7.5px]' : ''}`}>
                 {mode === 'day' ? slimHour(b.label) : b.label}
               </span>
             </div>

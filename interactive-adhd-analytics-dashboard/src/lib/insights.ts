@@ -145,7 +145,7 @@ export function bodyDoubleEffect(events: ActivityEvent[], now: number): { onAvg:
   return { onAvg: avg(on), offAvg: avg(off), days: on.length };
 }
 
-export type FocusRangeMode = 'day' | 'week' | 'month';
+export type FocusRangeMode = 'day' | 'week' | 'month' | 'year';
 
 export interface FocusRangeBar { key: string; label: string; min: number }
 
@@ -161,6 +161,25 @@ export function focusRange(events: ActivityEvent[], now: number, mode: FocusRang
     for (let h = 5; h <= 23; h++) bars.push({ key: `h${h}`, label: fmtHour12(h), min: mins[h] });
     const top = bars.reduce((a, b) => (b.min > a.min ? b : a), bars[0]);
     return { totalMin: mins.reduce((a, b) => a + b, 0), bars, best: top && top.min > 0 ? `${top.label} hour` : null };
+  }
+  if (mode === 'year') {
+    const buckets = new Map<number, number>();
+    for (const e of focus) {
+      const dt = new Date(e.at);
+      buckets.set(dt.getFullYear() * 12 + dt.getMonth(), (buckets.get(dt.getFullYear() * 12 + dt.getMonth()) ?? 0) + (e.value ?? 0));
+    }
+    const nd = new Date(now);
+    const bars: FocusRangeBar[] = [];
+    let top: { label: string; min: number } | null = null;
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(nd.getFullYear(), nd.getMonth() - i, 1);
+      const key = d.getFullYear() * 12 + d.getMonth();
+      const min = buckets.get(key) ?? 0;
+      bars.push({ key: `m${key}`, label: d.toLocaleDateString([], { month: 'short' }), min });
+      const full = d.toLocaleDateString([], { month: 'long', year: 'numeric' });
+      if (!top || min > top.min) top = { label: full, min };
+    }
+    return { totalMin: bars.reduce((a, b) => a + b.min, 0), bars, best: top && top.min > 0 ? top.label : null };
   }
   const days = mode === 'week' ? 7 : 30;
   const since = startOfDay(now) - (days - 1) * DAY;
