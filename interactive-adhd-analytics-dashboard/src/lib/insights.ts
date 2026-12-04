@@ -205,3 +205,85 @@ export function focusRange(events: ActivityEvent[], now: number, mode: FocusRang
     best: top && top.min > 0 ? top.label : null,
   };
 }
+
+/* ---------- energy × domain matrix ---------- */
+
+export interface MatrixCell { domain: string; energy: string; mins: number }
+
+export function energyDomainMatrix(events: ActivityEvent[], domains: string[], energies: string[]): MatrixCell[] {
+  const cells: MatrixCell[] = [];
+  const mins = new Map<string, number>();
+  for (const e of events) {
+    if (e.type !== 'focus' && e.type !== 'bodydouble') continue;
+    if (!e.domain || !e.energy) continue;
+    const k = `${e.domain}|${e.energy}`;
+    mins.set(k, (mins.get(k) ?? 0) + (e.value ?? 0));
+  }
+  for (const d of domains) for (const en of energies) {
+    cells.push({ domain: d, energy: en, mins: mins.get(`${d}|${en}`) ?? 0 });
+  }
+  return cells;
+}
+
+/* ---------- distraction radar ---------- */
+
+export interface DistractionRadar {
+  total: number;
+  week: number;
+  topHour: string | null;
+  perDay: number;
+}
+
+export function distractionRadar(events: ActivityEvent[], now: number): DistractionRadar {
+  const all = events.filter(e => e.type === 'distraction');
+  const weekStart = startOfDay(now) - 6 * DAY;
+  const week = all.filter(e => e.at >= weekStart).length;
+  const hours = new Map<number, number>();
+  for (const e of all) {
+    const h = new Date(e.at).getHours();
+    hours.set(h, (hours.get(h) ?? 0) + 1);
+  }
+  let top: number | null = null;
+  let topN = 0;
+  for (const [h, n] of hours) if (n > topN) { topN = n; top = h; }
+  const days = new Set(all.map(e => startOfDay(e.at))).size;
+  return {
+    total: all.length,
+    week,
+    topHour: top !== null ? fmtHour12(top) : null,
+    perDay: days ? Math.round((all.length / days) * 10) / 10 : 0,
+  };
+}
+
+/* ---------- year wrapped ---------- */
+
+export interface YearWrappedData {
+  totalMin: number;
+  sessions: number;
+  bestMonth: string | null;
+  bestMonthMin: number;
+  wins: number;
+  longestSession: number;
+  months: Array<{ label: string; min: number }>;
+}
+
+export function yearWrapped(events: ActivityEvent[], now: number): YearWrappedData {
+  const focus = events.filter(e => e.type === 'focus' || e.type === 'bodydouble');
+  const year = new Date(now).getFullYear();
+  const yearStart = new Date(year, 0, 1).getTime();
+  const inYear = focus.filter(e => e.at >= yearStart);
+  const months = Array.from({ length: 12 }, () => 0);
+  for (const e of inYear) months[new Date(e.at).getMonth()] += e.value ?? 0;
+  let bestI = 0;
+  for (let i = 1; i < 12; i++) if (months[i] > months[bestI]) bestI = i;
+  const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'long' });
+  return {
+    totalMin: inYear.reduce((s, e) => s + (e.value ?? 0), 0),
+    sessions: inYear.length,
+    bestMonth: months[bestI] > 0 ? monthFmt.format(new Date(year, bestI, 1)) : null,
+    bestMonthMin: months[bestI],
+    wins: events.filter(e => e.type === 'completed' && e.at >= yearStart).length,
+    longestSession: inYear.reduce((m, e) => Math.max(m, e.value ?? 0), 0),
+    months: months.map((min, i) => ({ label: monthFmt.format(new Date(year, i, 1)).slice(0, 3), min })),
+  };
+}
