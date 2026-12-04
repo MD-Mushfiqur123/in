@@ -24,7 +24,7 @@ import {
   HEALTH_DEFAULTS, HEALTH_LIMITS, SanctuaryItem, Settings as AppSettings, WeeklyReview, deriveItem, endOfDay, extractTags,
   healthValues, nextRepeatDue, planToDue, sameHealthValues, startOfDay, suggestMicroStarters,
 } from './data/adhdData';
-import { FlowDB, uid, type GameRow, type Snapshot } from './db/db';
+import { FlowDB, uid, cleanSettings, type GameRow, type Snapshot } from './db/db';
 import {
   anchorStats, bestStreak, buildHeatmap, buildHourly, buildInsights, buildKpis, buildProgress,
   buildSeries, doneByDay, fmtHour, habitStats, isRestToday, makeBuckets, moodToday, moodWeek, resolveRange,
@@ -1085,7 +1085,7 @@ export function App() {
         reviews: (data.reviews ?? []) as WeeklyReview[],
         health: (data.health ?? []) as HealthLog[],
         game: (data.game ?? []) as GameRow[],
-        settings: { ...settings, onboarded: true, ...(data.settings ?? {}) },
+        settings: cleanSettings({ ...settings, onboarded: true, ...(data.settings ?? {}) }),
       });
       const s = db.snapshot;
       setRaw(s.items); setEvents(s.events); setAnchors(s.anchors); setReviews(s.reviews); setHealth(s.health); setGame(s.game); setSettings(s.settings);
