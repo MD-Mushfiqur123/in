@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarClock, Check, Clock, Play, Plus, X } from 'lucide-react';
+import { CalendarClock, Check, ChevronDown, Clock, Play, Plus, X } from 'lucide-react';
 import { ItemView } from '../data/adhdData';
 import { fmtHour } from '../lib/analytics';
 import { IconCircle } from './Pieces';
@@ -21,6 +21,10 @@ export function DayTimeline({
   const [dragId, setDragId] = useState<string | null>(null);
   const [overHour, setOverHour] = useState<number | null>(null);
   const [pickingFor, setPickingFor] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<number[]>([]);
+
+  const dragging = dragId !== null;
+  const isOpen = (h: number) => dragging || expanded.includes(h);
 
   const openTodos = items.filter(i => i.type === 'todo' && i.status !== 'Completed');
   const scheduled = openTodos.filter(i => typeof i.scheduledHour === 'number');
@@ -117,13 +121,43 @@ export function DayTimeline({
           )}
         </div>
 
-        {/* Hour slots */}
+        {/* Hour slots: empty stretches collapse into one slim row, so the day reads at a glance */}
         <div className="space-y-1.5">
-          {HOURS.map(h => {
-            const slotItems = byHour.get(h) ?? [];
-            const isNow = h === currentHour;
-            const isOver = overHour === h;
-            return (
+          {(() => {
+            const rows: Array<{ kind: 'full'; h: number } | { kind: 'collapsed'; hours: number[] }> = [];
+            let run: number[] = [];
+            for (const h of HOURS) {
+              const busy = (byHour.get(h)?.length ?? 0) > 0;
+              if (busy || h === currentHour || isOpen(h)) {
+                if (run.length) { rows.push({ kind: 'collapsed', hours: run }); run = []; }
+                rows.push({ kind: 'full', h });
+              } else {
+                run.push(h);
+              }
+            }
+            if (run.length) rows.push({ kind: 'collapsed', hours: run });
+            return rows.map(row => {
+              if (row.kind === 'collapsed') {
+                const from = row.hours[0];
+                const to = row.hours[row.hours.length - 1];
+                return (
+                  <button
+                    key={`collapsed-${from}`}
+                    type="button"
+                    onClick={() => setExpanded(e => [...e, ...row.hours])}
+                    className="group relative flex w-full items-center gap-3 rounded-[14px] border border-dashed border-[var(--line)] bg-transparent px-2.5 py-1.5 text-left cursor-pointer transition-colors hover:border-[var(--line-strong)]"
+                  >
+                    <span className="mono w-[52px] shrink-0 pr-2 border-r border-[var(--line)] text-right text-[11px] font-semibold text-[var(--ink3)]">{fmtHour(from)}</span>
+                    <span className="text-[11.5px] font-bold text-[var(--ink3)]">{row.hours.length === 1 ? '1 open hour' : `${row.hours.length} open hours`} · until {fmtHour(to)}</span>
+                    <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0 text-[var(--ink3)] transition-opacity opacity-0 group-hover:opacity-100" />
+                  </button>
+                );
+              }
+              const h = row.h;
+              const slotItems = byHour.get(h) ?? [];
+              const isNow = h === currentHour;
+              const isOver = overHour === h;
+              return (
               <div
                 key={h}
                 onDragOver={e => { e.preventDefault(); setOverHour(h); }}
@@ -140,7 +174,9 @@ export function DayTimeline({
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] scale-[1.01]'
                     : isNow
                       ? 'border-[var(--accent)]/45 bg-[var(--surface2)]'
-                      : 'border-[var(--line)] bg-[var(--surface)]'
+                      : dragging && slotItems.length === 0
+                        ? 'border-dashed border-[var(--line-strong)] bg-transparent'
+                        : 'border-[var(--line)] bg-[var(--surface)]'
                 }`}
               >
                 <div className="w-[52px] shrink-0 flex flex-col justify-center items-end pr-2 border-r border-[var(--line)]">
@@ -150,8 +186,8 @@ export function DayTimeline({
 
                 <div className="flex-1 min-w-0 min-h-[36px] flex flex-col justify-center gap-1.5">
                   {slotItems.length === 0 ? (
-                    <span className="text-xs font-bold text-[var(--ink3)]/70">
-                      {isOver ? 'Drop goal here' : 'Open hour'}
+                    <span className={`text-xs font-bold ${isOver || dragging ? 'text-[var(--accent)]' : 'text-[var(--ink3)]/70'}`}>
+                      {isOver ? 'Drop goal here' : dragging ? 'Drop into this hour' : 'Open hour'}
                     </span>
                   ) : (
                     slotItems.map(it => (
@@ -186,8 +222,9 @@ export function DayTimeline({
                   )}
                 </div>
               </div>
-            );
-          })}
+              );
+            });
+          })()}
         </div>
       </div>
       )}
