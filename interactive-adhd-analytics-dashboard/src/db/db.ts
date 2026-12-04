@@ -180,6 +180,17 @@ export function cleanSettings(input: unknown): Settings {
     welcomeBackDay: typeof o.welcomeBackDay === 'number' && Number.isFinite(o.welcomeBackDay) ? o.welcomeBackDay : null,
     mistralApiKey: String(o.mistralApiKey ?? '').slice(0, 120),
     mistralModel: typeof o.mistralModel === 'string' && o.mistralModel.length > 1 ? o.mistralModel.slice(0, 60) : 'mistral-small-latest',
+    lang: o.lang === 'bn' ? 'bn' : 'en',
+    focusBells: o.focusBells !== false,
+    firstDay: typeof o.firstDay === 'number' && Number.isFinite(o.firstDay) ? o.firstDay : null,
+    quoteVibe: o.quoteVibe === 'grit' || o.quoteVibe === 'calm' || o.quoteVibe === 'spark' || o.quoteVibe === 'truth' ? o.quoteVibe : 'all',
+    customRewards: Array.isArray(o.customRewards)
+      ? o.customRewards
+          .filter((r: unknown): r is { id: string; label: string; cost: number } =>
+            !!r && typeof r === 'object' && typeof (r as { id?: unknown }).id === 'string' && typeof (r as { label?: unknown }).label === 'string')
+          .map((r: { id: string; label: string; cost: number }) => ({ id: r.id, label: String(r.label).slice(0, 40), cost: Math.min(100_000, Math.max(1, Math.round(num(r.cost, 200)))) }))
+          .slice(0, 12)
+      : [],
   };
 }
 

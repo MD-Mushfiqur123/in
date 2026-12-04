@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  Award, BarChart3, Calendar, Check, HeartPulse, LayoutGrid, Mic, Music, Play, Repeat, Timer as TimerIcon,
-  BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, type LucideIcon,
+  Award, BarChart3, Calendar, Check, Gift, HeartPulse, LayoutGrid, Mic, Music, Play, Plus, Printer, Repeat, Sunrise, Timer as TimerIcon,
+  BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, Zap, type LucideIcon,
 } from 'lucide-react';
 import heroImg from './assets/images/hero-plane.jpg';
 import jetImg from './assets/images/pip-jet.webp';
@@ -52,7 +52,7 @@ import {
 import { Chip, EnergyDots, HeroHeader, WeekStrip, Seg, Select, domainColor, type MoodAction } from './components/Pieces';
 import { AnchorsCard, BadgesAndLevelCard, EmptyChart, InsightsCard, MeTimeBreatheCard, MoodPanel, TodayCard } from './components/Panels';
 import { Onboarding, SettingsDrawer, TriageModal, type DataStats, type OnboardResult } from './components/Overlays';
-import { BreatheModal, CommandPalette, WeeklyReviewModal } from './components/ModalsExtra';
+import { BreatheModal, CommandPalette, WeeklyReviewModal, ShortcutsModal, MilestoneJournalModal } from './components/ModalsExtra';
 import { HabitTracker } from './components/HabitTracker';
 import { EvolutionCard, PipShopCard, QuestCard, WeeklyChallengeCard, type EvolutionTier } from './components/Gamification';
 import { TimeLens } from './components/TimeLens';
@@ -60,6 +60,9 @@ import { FocusGrove } from './components/FocusGrove';
 import { QuoteCard } from './components/QuoteCard';
 import { ShareCards } from './components/ShareCards';
 import { treeStats } from './lib/grove';
+import { energyCurve, peakWindow, weekdayWins, habitCorrelations, focusStreak, switchCount, bodyDoubleEffect } from './lib/insights';
+import { ROUTINES, type Routine } from './lib/routines';
+import { strings } from './lib/i18n';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
 import type { AiContext, PlanEntry } from './lib/ai';
@@ -164,6 +167,10 @@ export function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [rewards, setRewards] = useState<RewardPop[]>([]);
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [journalAsk, setJournalAsk] = useState<number | null>(null);
+  const [focusPreset, setFocusPreset] = useState<number | null>(null);
+  const [rewardDraft, setRewardDraft] = useState('');
   const finishIntro = useCallback(() => setIntroPlaying(false), []);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -409,6 +416,65 @@ export function App() {
     }
     return acc;
   }, [events, now]);
+
+  /* ---------- thirty-feature pack: energy, correlations, streaks, i18n ---------- */
+  const t = strings(settings.lang);
+  const dayN = useMemo(() => (settings.firstDay ? Math.max(1, Math.floor((todayStart - startOfDay(settings.firstDay)) / DAY) + 1) : null), [settings.firstDay, todayStart]);
+  const season = useMemo(() => {
+    const m = new Date(now).getMonth();
+    if (m === 11 || m <= 1) return { name: 'Winter arc', emoji: '❄️', cls: 'season-winter' };
+    if (m <= 4) return { name: 'Spring sprint', emoji: '🌱', cls: 'season-spring' };
+    if (m <= 7) return { name: 'Summer stride', emoji: '☀️', cls: 'season-summer' };
+    return { name: 'Autumn pace', emoji: '🍂', cls: 'season-autumn' };
+  }, [now]);
+  const energySlots = useMemo(() => energyCurve(events), [events]);
+  const peak = useMemo(() => peakWindow(energySlots), [energySlots]);
+  const weekDays = useMemo(() => weekdayWins(events, now), [events, now]);
+  const bestDay = useMemo(() => weekDays.reduce((b, d) => (d.avg > b.avg ? d : b), weekDays[0]), [weekDays]);
+  const correlations = useMemo(() => habitCorrelations(events, health), [events, health]);
+  const focusStreakN = useMemo(() => focusStreak(events, now), [events, now]);
+  const switchesToday = useMemo(() => switchCount(events, now), [events, now]);
+  const bodyDouble = useMemo(() => bodyDoubleEffect(events, now), [events, now]);
+  const hourNow = new Date(now).getHours();
+  const pipMood = useMemo(() => {
+    if (hourNow >= 23 || hourNow < 6) return { id: 'asleep', line: 'Pip is asleep. See you tomorrow 🌙' };
+    if (streak >= 7) return { id: 'beaming', line: `Pip is beaming — ${streak} days in a row!` };
+    if (winsToday >= settings.dailyGoal) return { id: 'proud', line: 'Goal hit. Pip is doing a tiny proud dance.' };
+    if (mood !== null && mood <= 2) return { id: 'gentle', line: 'Pip is keeping things gentle today. That is allowed.' };
+    return { id: 'cheerful', line: 'Pip is cheerful and ready when you are.' };
+  }, [hourNow, streak, winsToday, settings.dailyGoal, mood]);
+
+  const applyRoutine = (r: Routine) => {
+    for (const step of r.steps) {
+      if (step.kind === 'anchor') addAnchor(step.title);
+      else addItem({ title: step.title, type: 'todo', domain: step.domain ?? 'Life Admin', energy: step.energy ?? 'Low Spoon', timeEstimateMin: step.minutes ?? 10, plan: 'today' });
+    }
+    claimRow(`routine:${r.id}`);
+    if (settings.sound) playPop();
+    popReward(`+${r.steps.length * 5} XP · ${r.name} added`, '#2E9D6B');
+    showToast(`${r.name} ritual added — ${r.steps.length} pieces landed on today.`);
+  };
+  const addCustomReward = () => {
+    const label = rewardDraft.trim();
+    if (!label) return;
+    const next = [...settings.customRewards, { id: uid(), label: label.slice(0, 40), cost: 200 }];
+    updateSettings({ customRewards: next });
+    setRewardDraft('');
+    if (settings.sound) playPop();
+  };
+  const redeemCustom = (id: string) => {
+    const reward = settings.customRewards.find(r => r.id === id);
+    if (!reward) return;
+    if (progress.xp < reward.cost) { showToast(`Not yet — ${reward.cost - progress.xp} XP to go.`); return; }
+    log({ type: 'shop', ref: `custom:${reward.id}`, value: reward.cost });
+    popReward(`${reward.label} 🎉`, '#EC4899');
+    celebrate();
+    if (settings.sound) playWin();
+  };
+  const removeCustomReward = (id: string) => updateSettings({ customRewards: settings.customRewards.filter(r => r.id !== id) });
+  const printMonth = () => {
+    try { window.print(); } catch { showToast('Printing is blocked in this browser.'); }
+  };
 
   /* ---------- smart plan ---------- */
   const completedHours = useMemo(() => events.filter(e => e.type === 'completed').map(e => new Date(e.at).getHours()), [events]);
@@ -725,6 +791,7 @@ export function App() {
     celebrate();
     if (settings.sound) playWin();
     showToast(`${m} days in a row — unreal. Your streak card is ready to download in Pip & Badges.`);
+    if (m === 7 || m === 30 || m === 100) setTimeout(() => setJournalAsk(m), 1200);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, streak, game]);
   const toggleRestDay = () => {
@@ -943,7 +1010,7 @@ export function App() {
 
   /* ---------- onboarding, example, backup ---------- */
   const finishOnboarding = (r: OnboardResult) => {
-    const s: AppSettings = { ...settings, name: r.name.trim().slice(0, 30), dailyGoal: r.dailyGoal, onboarded: true };
+    const s: AppSettings = { ...settings, name: r.name.trim().slice(0, 30), dailyGoal: r.dailyGoal, onboarded: true, firstDay: settings.firstDay ?? startOfDay(Date.now()) };
     const ts = Date.now();
     if (r.example) {
       const ex = makeExample(ts);
@@ -1036,10 +1103,11 @@ export function App() {
   };
 
   /* ---------- focus & capture ---------- */
-  const openFocus = (item?: ItemView | null) => {
+  const openFocus = (item?: ItemView | null, preset?: number) => {
     const target = item ?? nextUp;
     if (!target) { showToast('Add a goal first, then focus on it.'); focusCapture(); return; }
     setSpotlightId(target.id);
+    setFocusPreset(preset ?? null);
     setFocusOpen(true);
   };
   const cycleNext = () => {
@@ -1085,10 +1153,11 @@ export function App() {
       if (aiOpen) { setAiOpen(false); return; }
       if (reportOpen) { setReportOpen(false); return; }
     }
-    if (focusOpen || triageOpen || settingsOpen || breatheOpen || reviewOpen || cmdOpen || booster !== null || levelUp !== null || aiOpen || reportOpen) return;
+    if (focusOpen || triageOpen || settingsOpen || breatheOpen || reviewOpen || cmdOpen || booster !== null || levelUp !== null || aiOpen || reportOpen || shortcutsOpen || journalAsk !== null) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '?') { e.preventDefault(); setShortcutsOpen(true); return; }
     const k = e.key.toLowerCase();
     if (k === 'n') { e.preventDefault(); focusCapture(); }
     else if (k === '/') { e.preventDefault(); document.getElementById('task-search')?.focus(); }
@@ -1193,7 +1262,12 @@ export function App() {
             image={craft.image}
             craft={craft.name}
             greeting={`${greeting()}${settings.name ? `, ${settings.name}` : ''}!`}
-            subtitle={`${todayOpen.length} goal${todayOpen.length === 1 ? '' : 's'} left today${streak > 0 ? ` · ${streak}-day streak` : ''}`}
+            subtitle={[
+              t.goalsLeftToday(todayOpen.length),
+              streak > 0 ? `${streak}-day streak` : null,
+              dayN ? t.dayOfJourney(dayN) : null,
+              `${season.name} ${season.emoji}`,
+            ].filter(Boolean).join(' · ')}
             remainingCount={todayOpen.length}
             remainingMin={remainingMin}
             todayDone={winsToday}
@@ -1237,7 +1311,7 @@ export function App() {
                     />
                   )}
                   <Icon className="view-tab-icon relative z-10 w-4 h-4" />
-                  <span className="relative z-10">{v.label}</span>
+                  <span className="relative z-10">{v.id === 'all' ? t.dashboard : t[v.id]}</span>
                 </button>
               );
             })}
@@ -1275,6 +1349,43 @@ export function App() {
               </div>
               <div data-tour="boosters" className="lg:pt-1"><BoosterBar onOpen={openBooster} freezeAvailable={tokens.available} hyperfocusMin={hyperfocusMin} /></div>
             </div>
+          )}
+
+          {showToday && (
+            <section className="card p-5" aria-label="Routine templates">
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 shrink-0 rounded-full bg-[var(--green-soft)] text-[var(--green)] flex items-center justify-center"><Sunrise className="w-5 h-5" /></span>
+                <div className="min-w-0">
+                  <p className="eyebrow">{t.routines}</p>
+                  <p className="text-[13px] font-bold text-[var(--ink2)]">{t.routinesSub}</p>
+                </div>
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {ROUTINES.map(r => {
+                  const added = claimedGame.has(`routine:${r.id}`);
+                  return (
+                    <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                      className="flex flex-col rounded-[16px] border border-[var(--line)] bg-[var(--surface2)] p-4">
+                      <p className="text-[14px] font-semibold text-[var(--ink)]">{r.name}</p>
+                      <p className="mono mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--ink3)]">{r.when}</p>
+                      <p className="mt-1.5 text-[12px] leading-relaxed font-medium text-[var(--ink2)]">{r.blurb}</p>
+                      <ul className="mt-2.5 space-y-1">
+                        {r.steps.map((s, i) => (
+                          <li key={i} className="flex items-start gap-1.5 text-[11.5px] font-bold text-[var(--ink2)]">
+                            <span className={`mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full ${s.kind === 'anchor' ? 'bg-[var(--green)]' : 'bg-[var(--accent)]'}`} />
+                            <span className="min-w-0 truncate">{s.title}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <button type="button" onClick={() => applyRoutine(r)}
+                        className={`mt-3 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-semibold cursor-pointer transition-all self-start ${added ? 'bg-[var(--green-soft)] text-[var(--green)]' : 'bg-[var(--ink)] text-[var(--bg)] hover:opacity-85'}`}>
+                        {added ? <><Check className="w-3.5 h-3.5" strokeWidth={3} /> {t.added}</> : <><Plus className="w-3.5 h-3.5" /> {t.addRitual}</>}
+                      </button>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {/* Quick capture: one line for the thought, a quiet line beneath for the options */}
@@ -1344,15 +1455,38 @@ export function App() {
           )}
 
           {showCalendar && (
-            <CalendarPanel
-              weeks={calWeeks}
-              monthLabel={new Date(calMonth.year, calMonth.month, 1).toLocaleDateString([], { month: 'long', year: 'numeric' })}
-              onPrev={() => setCalMonth(m => (m.month === 0 ? { year: m.year - 1, month: 11 } : { ...m, month: m.month - 1 }))}
-              onNext={() => setCalMonth(m => (m.month === 11 ? { year: m.year + 1, month: 0 } : { ...m, month: m.month + 1 }))}
-              onToday={() => { const d = new Date(); setCalMonth({ year: d.getFullYear(), month: d.getMonth() }); setCalSelected(startOfDay(now)); }}
-              canToday={calMonth.month !== new Date().getMonth() || calMonth.year !== new Date().getFullYear()}
-              selected={calSelected} onSelect={setCalSelected} now={now} onAddForDay={planForDay}
-            />
+            <>
+              <div className="flex justify-end -mb-2">
+                <button type="button" onClick={printMonth} className={ghostBtn}><Printer className="w-4 h-4" /> Print this month</button>
+              </div>
+              <CalendarPanel
+                weeks={calWeeks}
+                monthLabel={new Date(calMonth.year, calMonth.month, 1).toLocaleDateString([], { month: 'long', year: 'numeric' })}
+                onPrev={() => setCalMonth(m => (m.month === 0 ? { year: m.year - 1, month: 11 } : { ...m, month: m.month - 1 }))}
+                onNext={() => setCalMonth(m => (m.month === 11 ? { year: m.year + 1, month: 0 } : { ...m, month: m.month + 1 }))}
+                onToday={() => { const d = new Date(); setCalMonth({ year: d.getFullYear(), month: d.getMonth() }); setCalSelected(startOfDay(now)); }}
+                canToday={calMonth.month !== new Date().getMonth() || calMonth.year !== new Date().getFullYear()}
+                selected={calSelected} onSelect={setCalSelected} now={now} onAddForDay={planForDay}
+              />
+              <div id="print-area" aria-hidden className="hidden">
+                <h1>flow. — {new Date(calMonth.year, calMonth.month, 1).toLocaleDateString([], { month: 'long', year: 'numeric' })}</h1>
+                <table>
+                  <thead><tr>{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(dn => <th key={dn}>{dn}</th>)}</tr></thead>
+                  <tbody>
+                    {calWeeks.map((week, wi) => (
+                      <tr key={wi}>
+                        {week.map(cell => (
+                          <td key={cell.day} className={cell.inMonth ? '' : 'out'}>
+                            {new Date(cell.day).getDate()}
+                            {cell.wins > 0 ? ` · ${cell.wins} win${cell.wins === 1 ? '' : 's'}` : ''}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {showHealth && (
@@ -1373,6 +1507,28 @@ export function App() {
                   {waterNote && <FindingCard label="Water" title={waterNote.title} body={waterNote.body} />}
                 </div>
               )}
+              {correlations.length > 0 && (
+                <section className="card p-5" aria-label="Habits that pay">
+                  <p className="eyebrow !text-[var(--green)]">Habits that pay</p>
+                  <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">Wins the day after each habit, from your own logs.</p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    {correlations.map(c => {
+                      const lift = c.onAvg - c.offAvg;
+                      return (
+                        <div key={c.key} className="rounded-[14px] bg-[var(--surface2)] p-3.5">
+                          <p className="text-[13px] font-semibold text-[var(--ink)]">{c.label}</p>
+                          <p className="display mono mt-1.5 text-[22px] font-extrabold leading-none text-[var(--ink)]">
+                            {c.onAvg}<span className="text-[13px] font-bold text-[var(--ink3)]"> vs {c.offAvg}</span>
+                          </p>
+                          <p className={`mt-1.5 text-[11px] font-bold ${lift > 0 ? 'text-[var(--green)]' : 'text-[var(--ink3)]'}`}>
+                            {lift > 0 ? `+${Math.round(lift * 10) / 10} wins the next day` : lift === 0 ? 'no clear lift yet' : `${Math.round(lift * 10) / 10} — small sample`}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
             </>
           )}
 
@@ -1380,17 +1536,23 @@ export function App() {
           {showFocus && (
             <>
               <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
-                <section className="card p-5 flex flex-col" aria-label="Start focus">
-                  <p className="eyebrow !text-[var(--accent)]">Focus studio</p>
-                  <h3 className="mt-1 text-[17px] font-semibold tracking-tight">One thing, one ring</h3>
+                <section className={`card focus-scene ${season.cls} p-5 flex flex-col`} aria-label="Start focus">
+                  <p className="eyebrow !text-[var(--accent)]">{t.focusStudio}</p>
+                  <h3 className="mt-1 text-[17px] font-semibold tracking-tight">{t.oneThingOneRing}</h3>
                   {nextUp ? (
                     <>
                       <p className="mt-3 text-[15px] font-semibold text-[var(--ink)]">{nextUp.title}</p>
                       <p className="mono mt-1 text-xs font-bold text-[var(--ink3)]">{nextUp.domain} · {nextUp.energy} · ~{nextUp.timeEstimateMin}m</p>
-                      <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => openFocus(nextUp)}
-                        className="mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3.5 text-sm font-semibold text-white cursor-pointer transition-all hover:opacity-90 self-start">
-                        <Play className="h-4 w-4 fill-current" /> Start focus session
-                      </motion.button>
+                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => openFocus(nextUp)}
+                          className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3.5 text-sm font-semibold text-white cursor-pointer transition-all hover:opacity-90">
+                          <Play className="h-4 w-4 fill-current" /> {t.startFocus}
+                        </motion.button>
+                        <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => openFocus(nextUp, 2)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-[13px] font-semibold text-[var(--ink2)] cursor-pointer transition-all hover:border-[var(--accent)] hover:text-[var(--accent)]">
+                          <Zap className="h-3.5 w-3.5" /> {t.justTwoMinutes}
+                        </motion.button>
+                      </div>
                       <p className="mt-2 text-[11px] font-bold text-[var(--ink3)]">Tip: the ⛶ inside focus is zen mode. Every 30 minutes plants a grove tree.</p>
                     </>
                   ) : (
@@ -1399,18 +1561,26 @@ export function App() {
                       <button type="button" onClick={focusCapture} className={`${ghostBtn} mt-4 self-start`}>Add a goal</button>
                     </>
                   )}
-                  <div className="mt-auto grid grid-cols-3 gap-3 pt-5">
+                  <div className="mt-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-5">
                     <div className="rounded-[14px] bg-[var(--surface2)] p-3">
                       <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={sessionsToday} /></p>
-                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">session{sessionsToday === 1 ? '' : 's'} today</p>
+                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">{t.sessionsToday(sessionsToday)}</p>
                     </div>
                     <div className="rounded-[14px] bg-[var(--surface2)] p-3">
                       <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((groveToday / 60) * 10) / 10} decimals={1} suffix="h" /></p>
-                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">focused today</p>
+                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">{t.focusedToday}</p>
+                    </div>
+                    <div className="rounded-[14px] bg-[var(--surface2)] p-3">
+                      <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={focusStreakN} suffix={focusStreakN === 1 ? ' day' : ' days'} /></p>
+                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">{t.focusStreak}</p>
                     </div>
                     <div className="rounded-[14px] bg-[var(--surface2)] p-3">
                       <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((focusWeekMin / 60) * 10) / 10} decimals={1} suffix="h" /></p>
-                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">this week</p>
+                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">{t.thisWeek}</p>
+                    </div>
+                    <div className="rounded-[14px] bg-[var(--surface2)] p-3">
+                      <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={switchesToday} /></p>
+                      <p className="mt-1.5 text-[11px] font-extrabold text-[var(--ink)]">{t.switchesToday}</p>
                     </div>
                   </div>
                 </section>
@@ -1435,7 +1605,7 @@ export function App() {
                   </div>
                 </section>
               </div>
-              <QuoteCard />
+              <QuoteCard vibe={settings.quoteVibe} />
               <FocusGrove events={events} now={now} />
             </>
           )}
@@ -1516,6 +1686,70 @@ export function App() {
                 <InsightsCard insights={insights} wins={totalWins} onGo={go => (go === 'triage' ? setTriageOpen(true) : goList('today'))} onReview={() => setReviewOpen(true)} />
               </div>
 
+              <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
+                <section className="card p-5" aria-label="Energy curve">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="eyebrow !text-[var(--accent)]">{t.energyCurve}</p>
+                        <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">{t.energyCurveSub}</p>
+                      </div>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]"><Zap className="w-5 h-5" /></span>
+                    </div>
+                    {peak ? (
+                      <p className="mt-3 rounded-[14px] bg-[var(--accent-soft)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--accent)]">
+                        {t.bestWindow(peak.label)} — {Math.round(peak.mins / 60 * 10) / 10}h focused there. Guard it fiercely.
+                      </p>
+                    ) : (
+                      <p className="mt-3 rounded-[14px] bg-[var(--surface2)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--ink2)]">
+                        Sit a few focus timers and your best hours will surface here.
+                      </p>
+                    )}
+                    <div className="mt-4 flex h-[120px] items-end gap-1.5">
+                      {energySlots.map(s => {
+                        const max = Math.max(15, ...energySlots.map(x => x.mins));
+                        const h = Math.max(3, Math.round((s.mins / max) * 100));
+                        const isPeak = peak !== null && s.hour >= peak.hour && s.hour < peak.hour + 3;
+                        return (
+                          <div key={s.hour} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                            <div className={`w-full rounded-t-[4px] ${isPeak ? 'bg-[var(--accent)]' : 'bg-[var(--green)]/55'}`} style={{ height: `${h}%` }} />
+                            <span className="mono text-[9px] font-bold text-[var(--ink3)]">{s.hour % 12 === 0 ? 12 : s.hour % 12}{s.hour < 12 ? 'a' : 'p'}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                  <section className="card p-5" aria-label="Best day">
+                    <p className="eyebrow !text-[var(--accent)]">{t.bestDay}</p>
+                    <p className="display mono mt-2 text-[28px] font-extrabold leading-none text-[var(--ink)]">{bestDay && bestDay.total > 0 ? bestDay.name : '—'}</p>
+                    <p className="mt-2 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
+                      {bestDay && bestDay.total > 0
+                        ? `Your wins cluster on ${bestDay.name}s — ${bestDay.avg} per day on average over the last six weeks.`
+                        : 'Finish wins on different days and your rhythm will show up here.'}
+                    </p>
+                    <div className="mt-4 space-y-1.5">
+                      {weekDays.map(d => {
+                        const max = Math.max(1, ...weekDays.map(x => x.avg));
+                        const w = Math.max(4, Math.round((d.avg / max) * 100));
+                        const isBest = bestDay !== undefined && d.day === bestDay.day && d.total > 0;
+                        return (
+                          <div key={d.day} className="flex items-center gap-2">
+                            <span className={`w-9 shrink-0 text-[11px] font-bold ${isBest ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>{d.name.slice(0, 3)}</span>
+                            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--surface2)]">
+                              <div className={`h-full rounded-full ${isBest ? 'bg-[var(--accent)]' : 'bg-[var(--green)]/60'}`} style={{ width: `${w}%` }} />
+                            </div>
+                            <span className="mono w-7 text-right text-[11px] font-bold text-[var(--ink2)]">{d.avg || ''}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {bodyDouble.days > 0 && (
+                      <p className="mt-4 rounded-[14px] bg-[var(--blue-soft)] px-3.5 py-2.5 text-[12px] font-bold leading-relaxed text-[var(--blue)]">
+                        With a body double you average {bodyDouble.onAvg} wins/day vs {bodyDouble.offAvg} alone — working together pays.
+                      </p>
+                    )}
+                  </section>
+              </div>
+
               <ActivityHeatmap grid={heatmapGrid} />
               <TimeLens items={raw} />
             </>
@@ -1526,6 +1760,64 @@ export function App() {
             <div className="grid gap-4 sm:gap-5 lg:grid-cols-[0.85fr_1.65fr] items-stretch">
               <MeTimeBreatheCard image={metimeImg} onBreathe={() => setBreatheOpen(true)} onReview={() => setReviewOpen(true)} />
               <BadgesAndLevelCard progress={progress} reviews={reviews} onReview={() => setReviewOpen(true)} />
+            </div>
+          )}
+
+          {/* Pip's week story: recap, mood, custom rewards */}
+          {showPip && (
+            <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
+              <section className="card p-5" aria-label="Week story">
+                <p className="eyebrow !text-[var(--accent)]">{t.weekStory}</p>
+                <div className="mt-3 flex items-center gap-4">
+                  <img src={pipMood.id === 'asleep' ? sleepImg : wavingImg} alt="Pip" className="h-20 w-20 shrink-0 rounded-[16px] object-cover" />
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold leading-snug text-[var(--ink)]">{pipMood.line}</p>
+                    <p className="mono mt-1 text-[11px] font-bold text-[var(--ink3)]">{pipMood.id === 'asleep' ? 'Bedtime mode · 11 PM – 6 AM' : `Streak ${streak} · Level ${progress.level} · ${progress.rank}`}</p>
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  <div className="rounded-[14px] bg-[var(--surface2)] p-3">
+                    <p className="display mono text-[22px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={winsThisWeek} /></p>
+                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">wins this week</p>
+                  </div>
+                  <div className="rounded-[14px] bg-[var(--surface2)] p-3">
+                    <p className="display mono text-[22px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((focusMinThisWeek / 60) * 10) / 10} decimals={1} suffix="h" /></p>
+                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">of focus</p>
+                  </div>
+                  <div className="rounded-[14px] bg-[var(--surface2)] p-3">
+                    <p className="display mono text-[22px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={treeStats(events, now).trees} /></p>
+                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">trees planted</p>
+                  </div>
+                </div>
+              </section>
+              <section className="card p-5" aria-label="Custom rewards">
+                <p className="eyebrow !text-[var(--accent)]">{t.customRewards}</p>
+                <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">Spend 200 XP on something you actually want. You earned it.</p>
+                {settings.customRewards.length > 0 && (
+                  <ul className="mt-3 space-y-2">
+                    {settings.customRewards.map(r => (
+                      <li key={r.id} className="flex items-center gap-3 rounded-[14px] bg-[var(--surface2)] p-3">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--pink-soft,rgba(236,72,153,0.14))] text-[#EC4899]"><Gift className="w-4 h-4" /></span>
+                        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--ink)]">{r.label}</span>
+                        <span className="mono text-[11px] font-bold text-[var(--ink3)]">{r.cost} XP</span>
+                        <button type="button" onClick={() => redeemCustom(r.id)} disabled={progress.xp < r.cost}
+                          className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35">
+                          Redeem
+                        </button>
+                        <button type="button" onClick={() => removeCustomReward(r.id)} aria-label="Remove reward" className="text-[var(--ink3)] hover:text-[var(--red)] cursor-pointer"><X className="w-4 h-4" /></button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <form onSubmit={e => { e.preventDefault(); addCustomReward(); }} className="mt-3 flex items-center gap-2">
+                  <input value={rewardDraft} onChange={e => setRewardDraft(e.target.value)} maxLength={40} placeholder="e.g. One episode, guilt-free · 200 XP"
+                    className="min-w-0 flex-1 rounded-full bg-[var(--surface2)] px-4 py-2.5 text-sm font-medium outline-none placeholder:font-bold placeholder:text-[var(--ink3)]" />
+                  <button type="submit" disabled={!rewardDraft.trim()}
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--bg)] cursor-pointer transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-35">
+                    <Plus className="w-3.5 h-3.5" /> {t.newReward}
+                  </button>
+                </form>
+              </section>
             </div>
           )}
 
@@ -1583,7 +1875,7 @@ export function App() {
           )}
 
           <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-4 text-xs font-bold text-[var(--ink3)]">
-            <span><b className="text-[var(--ink2)]">flow.</b> — built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range</span>
+            <span><b className="text-[var(--ink2)]">flow.</b> — built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range · press <b>?</b> for all</span>
             <div className="flex flex-wrap items-center gap-2">
               <span className="mono">Saved on this device · {raw.length} items · {events.length} events · {health.length} health days</span>
               <label className={`${ghostBtn} cursor-pointer`}>Import backup
@@ -1635,13 +1927,14 @@ export function App() {
         <AnimatePresence>
           {focusOpen && nextUp && (
             <FocusModal
-              key={nextUp.id} item={nextUp} hasNext={hasNext} sound={settings.sound} breaks={settings.focusBreaks} sessionsToday={sessionsToday} onBreak={() => setBreatheOpen(true)}
+              key={nextUp.id} item={nextUp} hasNext={hasNext} sound={settings.sound} breaks={settings.focusBreaks} bells={settings.focusBells} presetMins={focusPreset ?? undefined} sessionsToday={sessionsToday} onBreak={() => setBreatheOpen(true)}
               onClose={() => setFocusOpen(false)} onComplete={toggleComplete} onNext={cycleNext}
               onSession={logSession} onToggleStep={toggleStep} onShrink={shrinkItem}
               onPark={title => { addItem({ title, type: 'note', domain: 'Quick Capture', energy: 'Low Spoon', timeEstimateMin: 2, plan: 'someday' }); }}
             />
           )}
         </AnimatePresence>
+
 
         <AnimatePresence>
           {triageOpen && (
@@ -1682,6 +1975,9 @@ export function App() {
             { id: 'ai', label: 'Open Pip AI (plan my day, break down a task)', hint: 'Pip AI', run: () => setAiOpen(true) },
             { id: 'rp', label: 'Weekly report (save as PDF)', hint: 'Report', run: () => setReportOpen(true) },
             { id: 'budget', label: 'Show goals that fit in 15 minutes', hint: 'Now', run: () => { setTimeBudget(15); goList('todo'); } },
+            { id: 'two', label: 'Just 2 minutes — micro focus start', hint: '2m', run: () => openFocus(nextUp, 2) },
+            { id: 'routine', label: 'Add the Morning Launch ritual (3 pieces)', hint: 'Ritual', run: () => applyRoutine(ROUTINES[0]) },
+            { id: 'keys', label: 'Keyboard shortcuts', hint: '?', run: () => setShortcutsOpen(true) },
           ]}
         />
 
@@ -1721,6 +2017,9 @@ export function App() {
               if (nextUp) openFocus(nextUp); else focusCapture();
             }} />
         )}
+        <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+        <MilestoneJournalModal days={journalAsk ?? 0} onClose={() => setJournalAsk(null)}
+          onSave={text => addItem({ title: text, type: 'note', domain: 'Quick Capture', energy: 'Low Spoon', timeEstimateMin: 2, plan: 'someday', tags: ['milestone'] })} />
         <PipFlyby trigger={flyby} />
 
         <SettingsDrawer

@@ -421,3 +421,76 @@ export function CommandPalette({
     </AnimatePresence>
   );
 }
+
+/* ---------------- Shortcuts guide (?) ---------------- */
+const SHORTCUTS: Array<[string, string]> = [
+  ['⌘ / Ctrl + K', 'Command palette'],
+  ['N', 'New capture'],
+  ['/', 'Search your list'],
+  ['F', 'Focus mode on the next goal'],
+  ['B', 'Breathe'],
+  ['D', 'Brain-dump sprint'],
+  ['S', 'Spin the wheel'],
+  ['W', 'Body double'],
+  ['T', 'Toggle dark mode'],
+  ['1 – 4', 'Date range'],
+  ['Esc', 'Close whatever is open'],
+];
+
+export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 backdrop-blur-sm px-4 pt-[12vh]" onClick={onClose}>
+          <motion.div initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.96 }}
+            transition={SPRING} className="w-full max-w-md overflow-hidden rounded-[20px] sheet" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-4">
+              <p className="eyebrow !text-[var(--accent)]">Keyboard shortcuts</p>
+              <button type="button" onClick={onClose} aria-label="Close shortcuts" className="w-8 h-8 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <ul className="max-h-[52vh] overflow-y-auto p-3">
+              {SHORTCUTS.map(([key, what]) => (
+                <li key={key} className="flex items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 hover:bg-[var(--surface2)]">
+                  <span className="text-sm font-medium text-[var(--ink)]">{what}</span>
+                  <span className="mono rounded-md bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink2)]">{key}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="border-t border-[var(--line)] bg-[var(--surface2)]/60 px-5 py-2.5 text-[11px] font-bold text-[var(--ink3)]">Press ? anywhere to see this again.</p>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ---------------- Milestone journal prompt ---------------- */
+export function MilestoneJournalModal({ days, onClose, onSave }: { days: number; onClose: () => void; onSave: (text: string) => void }) {
+  const [text, setText] = useState('');
+  return (
+    <Sheet open onClose={onClose} label="Milestone journal" maxWidth="max-w-lg">
+      <div className="p-6 sm:p-8">
+        <p className="eyebrow !text-[var(--accent)]">Milestone journal</p>
+        <h3 className="mt-1.5 text-[22px] font-semibold tracking-tight">{days} days in a row. How does it feel?</h3>
+        <p className="mt-1.5 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
+          One honest line, saved to your notes. Future-you will want to read it on a hard day.
+        </p>
+        <textarea value={text} onChange={e => setText(e.target.value)} rows={4} maxLength={400} autoFocus
+          placeholder="Today I am proud that…" className={`${field} mt-4 resize-none`} />
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className={ghost}>Maybe later</button>
+          <button type="button" onClick={() => { onSave(text.trim() || `${days} days in a row.`); onClose(); }} className={primary}>
+            <Check className="w-4 h-4" strokeWidth={3} /> Save it
+          </button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
