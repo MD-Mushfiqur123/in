@@ -144,11 +144,22 @@ export interface Settings {
   mistralApiKey: string;
   /** Mistral model for Pip AI */
   mistralModel: string;
+  /** Interface language */
+  lang: 'en' | 'bn';
+  /** Soft chime every 25 focused minutes (time blindness helper) */
+  focusBells: boolean;
+  /** Day (ms at midnight) this account was born — powers the journey counter */
+  firstDay: number | null;
+  /** Preferred flavour of daily quotes, or 'all' */
+  quoteVibe: 'all' | 'grit' | 'calm' | 'spark' | 'truth';
+  /** Personal rewards the user defined, bought with XP */
+  customRewards: Array<{ id: string; label: string; cost: number }>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'app', name: '', onboarded: false, dailyGoal: 3, theme: 'light', sound: true, reduceMotion: false,
   intro: true, focusBreaks: true, welcomeBackDay: null, mistralApiKey: '', mistralModel: 'mistral-small-latest',
+  lang: 'en', focusBells: true, firstDay: null, quoteVibe: 'all', customRewards: [],
 };
 
 export type HealthEnergy = 1 | 2 | 3 | 4 | 5;

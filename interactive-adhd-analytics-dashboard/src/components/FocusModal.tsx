@@ -12,7 +12,8 @@ import { Sheet } from './Sheet';
 
 const R = 62;
 const C = 2 * Math.PI * R;
-const PRESETS = [5, 15, 25, 45];
+const PRESETS = [2, 5, 15, 25, 45];
+const BELL_EVERY = 25 * 60;
 
 const NUDGES = [
   'One line, one step — that is all right now.',
@@ -29,16 +30,16 @@ const SOUNDSCAPES: Array<{ id: AmbientMode; label: string; icon: typeof Music }>
 
 /** Calm mode: one task, visible timer, Web Audio ADHD soundscapes, voice thought parking, and Shrink It. */
 export function FocusModal({
-  item, hasNext, sound, breaks, sessionsToday, onBreak, onClose, onComplete, onNext, onSession, onToggleStep, onShrink, onPark,
+  item, hasNext, sound, breaks, bells, presetMins, sessionsToday, onBreak, onClose, onComplete, onNext, onSession, onToggleStep, onShrink, onPark,
 }: {
-  item: ItemView; hasNext: boolean; sound: boolean; breaks: boolean; sessionsToday: number; onBreak: () => void;
+  item: ItemView; hasNext: boolean; sound: boolean; breaks: boolean; bells: boolean; presetMins?: number; sessionsToday: number; onBreak: () => void;
   onClose: () => void; onComplete: (id: string) => void; onNext: () => void;
   onSession: (id: string, minutes: number) => void;
   onToggleStep: (itemId: string, stepId: string) => void;
   onShrink: (id: string, starter: string) => void;
   onPark: (title: string) => void;
 }) {
-  const initial = PRESETS.reduce((a, b) => (Math.abs(b - item.timeEstimateMin) < Math.abs(a - item.timeEstimateMin) ? b : a), 15);
+  const initial = presetMins ?? PRESETS.reduce((a, b) => (Math.abs(b - item.timeEstimateMin) < Math.abs(a - item.timeEstimateMin) ? b : a), 15);
   const [mins, setMins] = useState(initial);
   const [left, setLeft] = useState(initial * 60);
   const [running, setRunning] = useState(false);
@@ -100,6 +101,34 @@ export function FocusModal({
     const t = setInterval(() => setNudgeIdx(i => (i + 1) % NUDGES.length), 7000);
     return () => clearInterval(t);
   }, [running]);
+
+  useEffect(() => {
+    if (!running || !bells) return;
+    const nextBell = Math.ceil(elapsed / BELL_EVERY) * BELL_EVERY;
+    const wait = Math.max(1, (nextBell - elapsed) * 1000);
+    const t = setTimeout(() => { if (sound) playBell(); }, wait);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, bells, Math.floor(elapsed / BELL_EVERY)]);
+
+  useEffect(() => {
+    if (!running) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [running]);
+
+  useEffect(() => {
+    if (!zen) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation();
+        setZen(false);
+      }
+    };
+    window.addEventListener('keydown', h, true);
+    return () => window.removeEventListener('keydown', h, true);
+  }, [zen]);
 
   useEffect(() => {
     if (finished && !celebratedRef.current) {
