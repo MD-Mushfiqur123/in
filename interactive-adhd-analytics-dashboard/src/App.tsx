@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  Award, BarChart3, Calendar, Check, Gift, HeartPulse, LayoutGrid, Mic, Music, Play, Plus, Printer, Repeat, Sunrise, Timer as TimerIcon,
+  Award, BarChart3, Calendar, Check, Gift, HeartPulse, LayoutGrid, Mic, Music, Play, Plus, Printer, Repeat, Sunrise, Timer as TimerIcon, TreePine,
   BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, Zap, type LucideIcon,
 } from 'lucide-react';
 import heroImg from './assets/images/hero-plane.jpg';
@@ -56,7 +56,7 @@ import { BreatheModal, CommandPalette, WeeklyReviewModal, ShortcutsModal, Milest
 import { HabitTracker } from './components/HabitTracker';
 import { EvolutionCard, PipShopCard, QuestCard, WeeklyChallengeCard, type EvolutionTier } from './components/Gamification';
 import { TimeLens } from './components/TimeLens';
-import { FocusGrove } from './components/FocusGrove';
+import { ForestTab } from './components/ForestTab';
 import { QuoteCard } from './components/QuoteCard';
 import { ShareCards } from './components/ShareCards';
 import { treeStats } from './lib/grove';
@@ -69,11 +69,12 @@ import type { AiContext, PlanEntry } from './lib/ai';
 import { AnimatedNumber, FloatingRewards, MOMENTUM, SPRING, EXIT, useVoiceCapture, type RewardPop } from './components/Motion';
 
 const RANGES: DateRange[] = ['today', '7d', '30d', '90d'];
-type ViewMode = 'all' | 'today' | 'focus' | 'schedule' | 'calendar' | 'health' | 'analytics' | 'pip' | 'guide';
+type ViewMode = 'all' | 'today' | 'focus' | 'forest' | 'schedule' | 'calendar' | 'health' | 'analytics' | 'pip' | 'guide';
 const VIEWS: Array<{ id: ViewMode; label: string; icon: LucideIcon }> = [
   { id: 'all', label: 'Dashboard', icon: LayoutGrid },
   { id: 'today', label: 'Today', icon: Target },
   { id: 'focus', label: 'Focus', icon: TimerIcon },
+  { id: 'forest', label: 'Forest', icon: TreePine },
   { id: 'schedule', label: 'Schedule', icon: Calendar },
   { id: 'calendar', label: 'Calendar', icon: Calendar },
   { id: 'health', label: 'Health', icon: HeartPulse },
@@ -1225,6 +1226,7 @@ export function App() {
 
   const showToday = view === 'all' || view === 'today';
   const showFocus = view === 'focus';
+  const showForest = view === 'forest';
   const showSchedule = view === 'schedule';
   const showPlanner = view === 'schedule' || view === 'today';
   const showCalendar = view === 'calendar';
@@ -1626,8 +1628,11 @@ export function App() {
                 </section>
               </div>
               <QuoteCard vibe={settings.quoteVibe} />
-              <FocusGrove events={events} now={now} />
             </>
+          )}
+
+          {showForest && (
+            <ForestTab events={events} now={now} seasonEmoji={season.emoji} onPlant={() => openFocus()} onShop={() => setView('pip')} />
           )}
 
           {/* Live Date / Area / Energy filters */}

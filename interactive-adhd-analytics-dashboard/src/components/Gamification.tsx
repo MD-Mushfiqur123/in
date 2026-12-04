@@ -11,7 +11,7 @@ const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border
 
 function Bar({ pct, color }: { pct: number; color: string }) {
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface3)]">
+    <div className="h-2 overflow-hidden rounded-full bg-[var(--surface3)] ring-1 ring-[var(--line)]">
       <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(2, Math.min(100, pct))}%`, background: color }} />
     </div>
   );
