@@ -424,7 +424,7 @@ export function BadgesAndLevelCard({ progress, reviews, onReview }: {
           <span>{progress.xpInLevel} / {progress.xpForNext} XP to level {progress.level + 1}</span>
           <span>{unlocked} of {progress.badges.length} badges</span>
         </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--surface3)]"><div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-500" style={{ width: `${Math.max(2, progress.pct)}%` }} /></div>
+        <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--surface3)] ring-1 ring-[var(--line)]"><div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-500" style={{ width: `${Math.max(2, progress.pct)}%` }} /></div>
       </div>
 
       <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">
