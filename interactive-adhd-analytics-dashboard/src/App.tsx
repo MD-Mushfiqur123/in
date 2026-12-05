@@ -68,7 +68,7 @@ import { ROUTINES, type Routine } from './lib/routines';
 import { strings, setLang, useT, translateRepeat, translateGame, domainLabel, energyLabel, wdShort, wdFull } from './lib/i18n';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
-import type { AiContext, PlanEntry } from './lib/ai';
+import type { AiContext } from './lib/ai';
 import { AnimatedNumber, FloatingRewards, MOMENTUM, SPRING, EXIT, useVoiceCapture, type RewardPop } from './components/Motion';
 
 const RANGES: DateRange[] = ['today', '7d', '30d', '90d'];
@@ -740,17 +740,6 @@ export function App() {
     backlog: openTodos.filter(v => !todayOpen.some(t => t.id === v.id)).slice(0, 5).map(t => t.title),
     anchorsDue: anchors.filter(a => !a.archived && !anchorData.doneToday.has(a.id)).map(a => a.title),
   }), [settings.name, settings.dailyGoal, winsToday, streak, mood, todayLog, todayOpen, openTodos, anchors, anchorData]);
-  const applyAiPlan = (entries: PlanEntry[]) => {
-    let applied = 0;
-    for (const entry of entries) {
-      const item = raw.find(i => i.title === entry.title);
-      if (!item) continue;
-      saveItem({ ...item, scheduledHour: entry.hour, dueAt: endOfDay(now), updatedAt: Date.now() });
-      applied += 1;
-    }
-    setAiOpen(false);
-    showToast(applied ? t.toastPlanApplied(applied) : t.toastPlanFail);
-  };
   const addAiSteps = (itemId: string, steps: string[]) => {
     const item = raw.find(i => i.id === itemId);
     if (!item) return;
@@ -760,6 +749,78 @@ export function App() {
     saveItem({ ...item, steps: [...item.steps, ...fresh], updatedAt: Date.now() });
     setAiOpen(false);
     showToast(t.toastStepsAdded(fresh.length));
+  };
+  const findOpenByTitle = (title?: string): ItemView | undefined => {
+    const q = (title ?? '').toLowerCase().trim();
+    if (!q) return undefined;
+    const open = items.filter(i => i.status !== 'Completed' && i.status !== 'Filed');
+    return open.find(i => i.title.toLowerCase() === q)
+      ?? open.find(i => i.title.toLowerCase().includes(q) || q.includes(i.title.toLowerCase()));
+  };
+  const runAiTool = async (name: string, args: Record<string, unknown>): Promise<string> => {
+    switch (name) {
+      case 'add_goal': {
+        const title = String(args.title ?? '').slice(0, 160).trim();
+        if (!title) return JSON.stringify({ ok: false, error: 'missing title' });
+        const mins = Math.max(2, Math.min(120, Math.round(Number(args.minutes) || 10)));
+        const energy = (['High Focus', 'Medium Flow', 'Low Spoon'].includes(String(args.energy)) ? String(args.energy) : 'Medium Flow') as EnergyLevel;
+        const when = (['today', 'tomorrow', 'someday'].includes(String(args.when)) ? String(args.when) : 'today') as Plan;
+        addItem({ title, type: 'todo', domain: 'Quick Capture', energy, timeEstimateMin: mins, plan: when });
+        return JSON.stringify({ ok: true, added: title });
+      }
+      case 'add_note': {
+        const text = String(args.text ?? '').slice(0, 160).trim();
+        if (!text) return JSON.stringify({ ok: false, error: 'missing text' });
+        addItem({ title: text, type: 'note', domain: 'Quick Capture', energy: 'Low Spoon', timeEstimateMin: 5, plan: 'someday' });
+        return JSON.stringify({ ok: true, added: text });
+      }
+      case 'complete_goal': {
+        const it = findOpenByTitle(String(args.title ?? ''));
+        if (!it) return JSON.stringify({ ok: false, error: 'no matching open goal' });
+        toggleComplete(it.id);
+        return JSON.stringify({ ok: true, completed: it.title });
+      }
+      case 'start_focus': {
+        const it = findOpenByTitle(String(args.title ?? ''));
+        const mins = [2, 5, 15, 25, 45].includes(Number(args.minutes)) ? Number(args.minutes) : undefined;
+        setAiOpen(false);
+        openFocus(it, mins);
+        return JSON.stringify({ ok: true, started: it?.title ?? nextUp?.title ?? 'suggested goal' });
+      }
+      case 'schedule_goals': {
+        const entries = Array.isArray(args.entries) ? args.entries.slice(0, 8) : [];
+        let applied = 0;
+        for (const entry of entries) {
+          const e = entry as Record<string, unknown>;
+          const hour = Math.round(Number(e.hour));
+          if (!Number.isFinite(hour) || hour < 0 || hour > 23) continue;
+          const it = findOpenByTitle(String(e.title ?? ''));
+          if (!it) continue;
+          const cur = raw.find(r => r.id === it.id);
+          if (!cur) continue;
+          saveItem({ ...cur, scheduledHour: hour, dueAt: endOfDay(now), updatedAt: Date.now() });
+          applied += 1;
+        }
+        if (applied) showToast(t.toastPlanApplied(applied));
+        return JSON.stringify({ ok: true, scheduled: applied });
+      }
+      case 'add_steps': {
+        const it = findOpenByTitle(String(args.title ?? ''));
+        if (!it) return JSON.stringify({ ok: false, error: 'no matching open goal' });
+        const steps = Array.isArray(args.steps) ? (args.steps as unknown[]).map(s => String(s).slice(0, 120)).filter(s => s.length > 1).slice(0, 5) : [];
+        if (!steps.length) return JSON.stringify({ ok: false, error: 'no steps' });
+        addAiSteps(it.id, steps);
+        return JSON.stringify({ ok: true, added: steps.length });
+      }
+      case 'log_mood': {
+        const v = Math.max(1, Math.min(5, Math.round(Number(args.mood) || 3)));
+        log({ type: 'mood', value: v });
+        popReward(t.rewardCheckin, '#E9A800');
+        return JSON.stringify({ ok: true, mood: v });
+      }
+      default:
+        return JSON.stringify({ ok: false, error: `unknown tool: ${name}` });
+    }
   };
   const reportData = useMemo(() => (reportOpen ? buildReportData(events, items, anchors, health, now, progress.badges, streak, best, settings.name) : null), [reportOpen, events, items, anchors, health, now, progress.badges, streak, best, settings.name]);
 
@@ -2113,7 +2174,7 @@ export function App() {
           ctx={aiContext} todos={[...todayOpen, ...openTodos.filter(t => !todayOpen.some(x => x.id === t.id))].slice(0, 10)}
           stuckItem={nextUp ? { id: nextUp.id, title: nextUp.title, timeEstimateMin: nextUp.timeEstimateMin, energy: nextUp.energy } : null}
           wakingHour={new Date().getHours() >= 8 && new Date().getHours() < 22 ? new Date().getHours() : 9}
-          onApplyPlan={applyAiPlan} onAddSteps={addAiSteps} />
+          onTool={runAiTool} />
         <AnimatePresence>
           {reportOpen && reportData && <WeeklyReport key="report" data={reportData} onClose={() => setReportOpen(false)} />}
         </AnimatePresence>
