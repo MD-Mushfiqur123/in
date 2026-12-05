@@ -416,7 +416,7 @@ export function BadgesAndLevelCard({ progress, reviews, onReview }: {
           <h2 className="mt-1.5 text-[22px] leading-tight">Level {progress.level} · {progress.rank}</h2>
           <p className="mt-1 text-[13px] text-[var(--ink3)]">Earned only from things you actually did. Nothing here is guessed.</p>
         </div>
-        <p className="display mono text-[28px] leading-none">{progress.xp} <span className="text-[14px] text-[var(--ink3)]">XP</span></p>
+        <p className="display mono text-[28px] leading-none"><AnimatedNumber value={progress.xp} /> <span className="text-[14px] text-[var(--ink3)]">XP</span></p>
       </div>
 
       <div className="mt-5">
