@@ -85,7 +85,7 @@ const VIEWS: Array<{ id: ViewMode; label: string; icon: LucideIcon }> = [
   { id: 'pip', label: 'Pip & Badges', icon: Award },
   { id: 'guide', label: 'Guide', icon: BookOpen },
 ];
-const ghostBtn = 'inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer transition-all hover:border-[var(--ink3)]';
+const ghostBtn = 'inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer transition-all hover:border-[var(--ink3)] active:scale-[0.97]';
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -1268,7 +1268,7 @@ export function App() {
   const resetFilters = () => { setDomainFilter('All'); setEnergyFilter('All'); setHourFilter(null); setSelectedDay(null); setActiveTag(null); };
   const stats: DataStats = { items: raw.length, events: events.length, anchors: anchors.length, reviews: reviews.length, backend, error: dbError, example: hasExample };
   const hourLabel = hourFilter !== null ? fmtHour(hourFilter) : '';
-  const emptyBtn = 'inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer transition-all hover:border-[var(--ink3)]';
+  const emptyBtn = 'inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer transition-all hover:border-[var(--ink3)] active:scale-[0.97]';
 
   const showToday = view === 'all' || view === 'today';
   const showFocus = view === 'focus';
@@ -1387,7 +1387,8 @@ export function App() {
             )}
           </AnimatePresence>
 
-          <motion.div key={view} initial={{ opacity: 0, y: 18, scale: 0.996 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING} className="space-y-4 sm:space-y-5">
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={view} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: EXIT }} transition={SPRING} className="space-y-4 sm:space-y-5">
 
           {/* Today + Anchors + Mood */}
           {showToday && (
@@ -1977,6 +1978,7 @@ export function App() {
             <GuidePage onStart={startTour} />
           )}
           </motion.div>
+          </AnimatePresence>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-4 text-xs font-bold text-[var(--ink3)]">
             <span><b className="text-[var(--ink2)]">flow.</b> — free forever, built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range · press <b>?</b> for all</span>
