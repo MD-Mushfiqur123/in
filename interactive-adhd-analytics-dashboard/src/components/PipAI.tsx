@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarClock, KeyRound, ListPlus, Send, Sparkles, X } from 'lucide-react';
 import type { ItemView } from '../data/adhdData';
-import { aiProvider, chat, coachMessages, breakdownMessages, parsePlan, parseSteps, planMessages, type AiContext, type AiProviderId, type ChatMsg, type PlanEntry } from '../lib/ai';
+import { aiProvider, runAgent, coachMessages, breakdownMessages, planMessages, type AgentAction, type AiContext, type AiProviderId, type ChatMsg } from '../lib/ai';
 import { SPRING, EXIT } from './Motion';
 import { useT } from '../lib/i18n';
 
@@ -12,7 +12,7 @@ const field = 'w-full rounded-[14px] border-2 border-transparent bg-[var(--surfa
 
 interface StuckItem { id: string; title: string; timeEstimateMin: number; energy: string }
 
-export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSaveKey, onSaveModel, ctx, todos, stuckItem, wakingHour, onApplyPlan, onAddSteps }: {
+export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSaveKey, onSaveModel, ctx, todos, stuckItem, wakingHour, onTool }: {
   open: boolean;
   onClose: () => void;
   provider: AiProviderId;
@@ -24,46 +24,35 @@ export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSa
   todos: ItemView[];
   stuckItem: StuckItem | null;
   wakingHour: number;
-  onApplyPlan: (entries: PlanEntry[]) => void;
-  onAddSteps: (itemId: string, steps: string[]) => void;
+  onTool: (name: string, args: Record<string, unknown>) => Promise<string>;
 }) {
   const [keyDraft, setKeyDraft] = useState('');
   const [history, setHistory] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [plan, setPlan] = useState<PlanEntry[] | null>(null);
-  const [pendingSteps, setPendingSteps] = useState<{ itemId: string; steps: string[] } | null>(null);
+  const [acts, setActs] = useState<AgentAction[]>([]);
   const t = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { if (open) { setKeyDraft(''); setError(null); setPlan(null); setPendingSteps(null); } }, [open]);
-  useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [history, busy]);
+  useEffect(() => { if (open) { setKeyDraft(''); setError(null); setActs([]); } }, [open]);
+  useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [history, busy, acts]);
 
-  const titles = todos.map(t => t.title);
   const provider = aiProvider(providerId);
   const send = async (text: string, mode: 'coach' | 'plan' | 'breakdown' = 'coach') => {
     if (!apiKey || busy || !text.trim()) return;
     setBusy(true);
     setError(null);
-    setPlan(null);
-    setPendingSteps(null);
+    setActs([]);
     const shown: ChatMsg[] = [...history, { role: 'user', content: text }];
     setHistory(shown);
     try {
       const msgs = mode === 'plan' ? planMessages(ctx, todos, wakingHour)
         : mode === 'breakdown' && stuckItem ? breakdownMessages(stuckItem)
         : coachMessages(ctx, history, text);
-      const reply = await chat(providerId, apiKey, model, msgs);
-      setHistory([...shown, { role: 'assistant', content: reply }]);
-      if (mode === 'plan') {
-        const entries = parsePlan(reply, titles);
-        if (entries.length) setPlan(entries);
-      }
-      if (mode === 'breakdown' && stuckItem) {
-        const steps = parseSteps(reply);
-        if (steps.length) setPendingSteps({ itemId: stuckItem.id, steps });
-      }
+      const res = await runAgent(providerId, apiKey, model, msgs, onTool);
+      setActs(res.actions);
+      setHistory([...shown, { role: 'assistant', content: res.text || (res.actions.length ? t.aiDidSomething : t.aiOops) }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : t.aiOops);
       setHistory(shown);
@@ -72,12 +61,26 @@ export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSa
     }
   };
 
+  const actLabels = (list: AgentAction[]): string[] => list.map(a => {
+    const title = typeof a.args.title === 'string' ? a.args.title.slice(0, 32) : '';
+    switch (a.name) {
+      case 'add_goal': return t.aiActAdd(title || 'goal');
+      case 'add_note': return t.aiActNote(typeof a.args.text === 'string' ? a.args.text.slice(0, 32) : 'note');
+      case 'complete_goal': return t.aiActDone(title || 'goal');
+      case 'start_focus': return title ? t.aiActFocus(title) : t.aiActFocusNext;
+      case 'schedule_goals': return t.aiActSchedule(Array.isArray(a.args.entries) ? a.args.entries.length : 0);
+      case 'add_steps': return t.aiActSteps(Array.isArray(a.args.steps) ? a.args.steps.length : 0, title || 'goal');
+      case 'log_mood': return t.aiActMood;
+      default: return a.name;
+    }
+  });
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const t = draft.trim();
-    if (!t) return;
+    const text = draft.trim();
+    if (!text) return;
     setDraft('');
-    void send(t);
+    void send(text);
   };
 
   return (
@@ -138,32 +141,17 @@ export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSa
                       <p className={`max-w-[85%] whitespace-pre-wrap rounded-[16px] px-4 py-2.5 text-[13px] font-medium leading-relaxed ${m.role === 'user' ? 'bg-[var(--ink)] text-[var(--bg)]' : 'bg-[var(--surface2)] text-[var(--ink)]'}`}>{m.content}</p>
                     </div>
                   ))}
+                  {acts.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {actLabels(acts).map((label, i) => (
+                        <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--green-soft,#E5F6EC)] px-3 py-1 text-[11px] font-bold text-[#1F7A4D]">
+                          <Sparkles className="h-3 w-3" /> {label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {busy && <p className="text-[12px] font-bold text-[var(--ink3)]">{t.aiThinking}</p>}
                   {error && <p className="rounded-[14px] bg-[var(--red-soft,#FBEAEA)] p-3 text-[12px] font-bold text-[var(--red)]">{error}</p>}
-                  {plan && plan.length > 0 && (
-                    <div className="rounded-[16px] border border-[var(--line)] bg-[var(--surface2)] p-4">
-                      <p className="text-[13px] font-semibold">{t.aiSuggestedPlan}</p>
-                      <ul className="mt-2 space-y-1">
-                        {plan.map((p, i) => (
-                          <li key={i} className="mono text-[12px] font-semibold text-[var(--ink2)]">{String(p.hour).padStart(2, '0')}:{String(p.minute).padStart(2, '0')} → {p.title}</li>
-                        ))}
-                      </ul>
-                      <button type="button" className={`${primary} mt-3`} onClick={() => { onApplyPlan(plan); setPlan(null); }}>
-                        <CalendarClock className="h-4 w-4" /> {t.aiPutSchedule}
-                      </button>
-                    </div>
-                  )}
-                  {pendingSteps && (
-                    <div className="rounded-[16px] border border-[var(--line)] bg-[var(--surface2)] p-4">
-                      <p className="text-[13px] font-semibold">{t.aiStepsReady}</p>
-                      <ul className="mt-2 space-y-1">
-                        {pendingSteps.steps.map((s, i) => <li key={i} className="text-[12px] font-medium text-[var(--ink2)]">· {s}</li>)}
-                      </ul>
-                      <button type="button" className={`${primary} mt-3`} onClick={() => { onAddSteps(pendingSteps.itemId, pendingSteps.steps); setPendingSteps(null); }}>
-                        <ListPlus className="h-4 w-4" /> {t.aiAddTask}
-                      </button>
-                    </div>
-                  )}
                 </div>
                 <form onSubmit={submit} className="flex items-center gap-2 border-t border-[var(--line)] p-3">
                   <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={t.aiTellPh} maxLength={500} className={field} />
