@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarClock, KeyRound, ListPlus, Send, Sparkles, X } from 'lucide-react';
 import type { ItemView } from '../data/adhdData';
-import { aiProvider, runAgent, coachMessages, breakdownMessages, planMessages, type AgentAction, type AiContext, type AiProviderId, type ChatMsg } from '../lib/ai';
+import { aiProvider, runAgent, coachMessages, breakdownMessages, planMessages, openRouterToolSupport, type AgentAction, type AiContext, type AiProviderId, type ChatMsg } from '../lib/ai';
 import { SPRING, EXIT } from './Motion';
 import { useT } from '../lib/i18n';
 
@@ -32,10 +32,18 @@ export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSa
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [acts, setActs] = useState<AgentAction[]>([]);
+  const [toolWarn, setToolWarn] = useState<boolean | null>(null);
   const t = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { if (open) { setKeyDraft(''); setError(null); setActs([]); } }, [open]);
+  useEffect(() => { if (open) { setKeyDraft(''); setError(null); setActs([]); setToolWarn(null); } }, [open]);
+
+  useEffect(() => {
+    if (!open || providerId !== 'openrouter' || !apiKey || !model) { setToolWarn(null); return; }
+    let alive = true;
+    void openRouterToolSupport(model).then(v => { if (alive) setToolWarn(v); });
+    return () => { alive = false; };
+  }, [open, providerId, apiKey, model]);
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [history, busy, acts]);
 
   const provider = aiProvider(providerId);
@@ -149,6 +157,12 @@ export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSa
                         </span>
                       ))}
                     </div>
+                  )}
+                  {toolWarn === false && (
+                    <p className="rounded-[14px] bg-[var(--yellow-soft,#FBF3D9)] p-3 text-[12px] font-bold leading-relaxed text-[var(--ink2)]">{t.aiToolWarn}</p>
+                  )}
+                  {!busy && !error && acts.length === 0 && history.length > 0 && history[history.length - 1].role === 'assistant' && (
+                    <p className="text-center text-[11px] font-bold text-[var(--ink3)]">{t.aiNoAct}</p>
                   )}
                   {busy && <p className="text-[12px] font-bold text-[var(--ink3)]">{t.aiThinking}</p>}
                   {error && <p className="rounded-[14px] bg-[var(--red-soft,#FBEAEA)] p-3 text-[12px] font-bold text-[var(--red)]">{error}</p>}
