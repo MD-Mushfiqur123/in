@@ -57,17 +57,31 @@ export const AI_PROVIDER_IDS = AI_PROVIDERS.map(p => p.id);
 
 export const aiProvider = (id: AiProviderId): AiProvider => AI_PROVIDERS.find(p => p.id === id) ?? AI_PROVIDERS[0];
 
-export async function chat(providerId: AiProviderId, apiKey: string, model: string, messages: ChatMsg[], maxTokens = 700): Promise<string> {
+interface WireMsg {
+  role: 'user' | 'assistant' | 'system' | 'tool';
+  content: string;
+  tool_calls?: { id: string; type: 'function'; function: { name: string; arguments: string } }[];
+  tool_call_id?: string;
+}
+
+interface RawReply {
+  content: string | null;
+  tool_calls?: { id: string; type: 'function'; function: { name: string; arguments: string } }[];
+}
+
+async function callProvider(providerId: AiProviderId, apiKey: string, model: string, messages: WireMsg[], tools?: unknown[], maxTokens = 700): Promise<RawReply> {
   const provider = aiProvider(providerId);
   const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
   if (providerId === 'openrouter') {
     headers['HTTP-Referer'] = typeof location !== 'undefined' ? location.origin : 'https://flow.app';
     headers['X-Title'] = 'flow';
   }
+  const body: Record<string, unknown> = { model, messages, temperature: 0.6, max_tokens: maxTokens };
+  if (tools?.length) body.tools = tools;
   const res = await fetch(`${provider.base}/chat/completions`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: maxTokens }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     let detail = `${res.status}`;
@@ -82,9 +96,14 @@ export async function chat(providerId: AiProviderId, apiKey: string, model: stri
     throw new Error(`${provider.label} API error: ${detail}`);
   }
   const data = await res.json();
-  const text = data?.choices?.[0]?.message?.content;
-  if (typeof text !== 'string' || !text.trim()) throw new Error('Empty response from the model.');
-  return text.trim();
+  const msg = data?.choices?.[0]?.message;
+  if (!msg || (typeof msg.content !== 'string' || !msg.content.trim()) && !msg.tool_calls?.length) throw new Error('Empty response from the model.');
+  return { content: typeof msg.content === 'string' ? msg.content : null, tool_calls: msg.tool_calls };
+}
+
+export async function chat(providerId: AiProviderId, apiKey: string, model: string, messages: ChatMsg[], maxTokens = 700): Promise<string> {
+  const reply = await callProvider(providerId, apiKey, model, messages.map(m => ({ role: m.role, content: m.content })), undefined, maxTokens);
+  return (reply.content ?? '').trim();
 }
 
 export interface AiContext {
@@ -113,9 +132,10 @@ const SYSTEM = [
   'You are Pip, a warm, concise ADHD coach inside a personal planner app.',
   'Rules: keep answers under 130 words. No medical advice. No shame, no "just focus".',
   'Suggest ONE tiny concrete next action. Celebrate effort, not perfection.',
-  'When asked to plan the day, reply with a short plan first, then a final line in this exact format:',
-  'PLAN: {time HH:MM -> task title} separated by " ; ". Example: PLAN: 09:00 -> Draft the project plan ; 11:00 -> Reply to Priya',
-  'Only use task titles from the provided list, at most 6 entries, ascending times.',
+  'You have tools that act directly on the planner: add_goal, add_note, complete_goal, start_focus, schedule_goals, add_steps, log_mood.',
+  'When the user asks you to DO something (add, save, complete, finish, start, schedule, plan, break down, log how they feel), call the matching tool instead of only describing it.',
+  'Only complete goals the user clearly says are done. Only use goal titles from the provided context list when completing, scheduling, or breaking down.',
+  'After tool results come back, reply with one short warm sentence confirming what actually happened based on the tool output. Never invent results.',
 ].join('\n');
 
 export function coachMessages(ctx: AiContext, history: ChatMsg[], userText: string): ChatMsg[] {
@@ -126,25 +146,146 @@ export function coachMessages(ctx: AiContext, history: ChatMsg[], userText: stri
   ];
 }
 
-export interface PlanEntry { hour: number; minute: number; title: string }
+export const AI_TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'add_goal',
+      description: 'Add a new goal or task to the planner. Use whenever the user wants to capture, add, or plan a task.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Short goal title, max 80 characters' },
+          minutes: { type: 'integer', description: 'Estimated minutes (2-120), default 10' },
+          energy: { type: 'string', enum: ['High Focus', 'Medium Flow', 'Low Spoon'], description: 'Energy the task needs, default Medium Flow' },
+          when: { type: 'string', enum: ['today', 'tomorrow', 'someday'], description: 'When it should be done, default today' },
+        },
+        required: ['title'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_note',
+      description: 'Save a loose thought or idea into the brain dump inbox as an unsorted note.',
+      parameters: {
+        type: 'object',
+        properties: { text: { type: 'string', description: 'The thought to keep, max 160 characters' } },
+        required: ['text'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'complete_goal',
+      description: 'Mark one of the user\u2019s existing goals as done. Only call when the user clearly says they finished it.',
+      parameters: {
+        type: 'object',
+        properties: { title: { type: 'string', description: 'Goal title, or a distinctive part of it' } },
+        required: ['title'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'start_focus',
+      description: 'Open the focus timer on a goal and start a focus session right away.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Goal title, or empty for the app\u2019s top suggested goal' },
+          minutes: { type: 'integer', enum: [2, 5, 15, 25, 45], description: 'Timer length in minutes' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'schedule_goals',
+      description: 'Put existing goals on the visual day schedule at specific hours. Use when asked to plan or schedule the day.',
+      parameters: {
+        type: 'object',
+        properties: {
+          entries: {
+            type: 'array',
+            description: 'At most 6 entries, ascending times, only existing goal titles.',
+            items: {
+              type: 'object',
+              properties: {
+                hour: { type: 'integer', description: 'Hour of day 0-23' },
+                title: { type: 'string', description: 'Existing goal title' },
+              },
+              required: ['hour', 'title'],
+            },
+          },
+        },
+        required: ['entries'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'add_steps',
+      description: 'Break a goal into tiny starter steps and attach them to it. Each step doable in 2-10 minutes, 3-5 steps.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Existing goal title' },
+          steps: { type: 'array', items: { type: 'string' }, description: 'The tiny steps' },
+        },
+        required: ['title', 'steps'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'log_mood',
+      description: 'Log how the user says they feel right now. 1 = really rough, 3 = okay, 5 = great.',
+      parameters: {
+        type: 'object',
+        properties: { mood: { type: 'integer', description: '1-5' } },
+        required: ['mood'],
+      },
+    },
+  },
+];
 
-export function parsePlan(text: string, titles: string[]): PlanEntry[] {
-  const match = text.match(/PLAN:(.+)$/im);
-  if (!match) return [];
-  const lower = titles.map(t => t.toLowerCase());
-  const out: PlanEntry[] = [];
-  for (const part of match[1].split(';')) {
-    const m = part.trim().match(/^(\d{1,2}):(\d{2})\s*(?:->|→|to|-)\s*(.+)$/i);
-    if (!m) continue;
-    const hour = Number(m[1]);
-    const minute = Number(m[2]);
-    if (!Number.isFinite(hour) || hour < 0 || hour > 23 || !Number.isFinite(minute)) continue;
-    const title = m[3].trim();
-    const idx = lower.findIndex(t => t === title.toLowerCase() || t.includes(title.toLowerCase()) || title.toLowerCase().includes(t));
-    if (idx === -1) continue;
-    out.push({ hour, minute, title: titles[idx] });
+export interface AgentAction { name: string; args: Record<string, unknown> }
+export interface AgentResult { text: string; actions: AgentAction[] }
+
+export async function runAgent(
+  providerId: AiProviderId,
+  apiKey: string,
+  model: string,
+  messages: ChatMsg[],
+  execute: (name: string, args: Record<string, unknown>) => Promise<string>,
+  maxTokens = 700,
+): Promise<AgentResult> {
+  const convo: WireMsg[] = messages.map(m => ({ role: m.role, content: m.content }));
+  const actions: AgentAction[] = [];
+  for (let round = 0; round < 4; round++) {
+    const reply = await callProvider(providerId, apiKey, model, convo, AI_TOOLS, maxTokens);
+    const calls = reply.tool_calls ?? [];
+    if (!calls.length) return { text: (reply.content ?? '').trim(), actions };
+    convo.push({ role: 'assistant', content: reply.content ?? '', tool_calls: calls });
+    for (const c of calls) {
+      let args: Record<string, unknown> = {};
+      try { args = JSON.parse(c.function?.arguments || '{}'); } catch { /* keep empty */ }
+      let out: string;
+      try { out = await execute(c.function?.name ?? '', args); }
+      catch (e) { out = JSON.stringify({ ok: false, error: e instanceof Error ? e.message : String(e) }); }
+      actions.push({ name: c.function?.name ?? 'unknown', args });
+      convo.push({ role: 'tool', tool_call_id: c.id || `call_${actions.length}`, content: out });
+    }
   }
-  return out;
+  const final = await callProvider(providerId, apiKey, model, convo, undefined, maxTokens);
+  return { text: (final.content ?? '').trim(), actions };
 }
 
 export function breakdownMessages(item: { title: string; timeEstimateMin: number; energy: string }): ChatMsg[] {
@@ -160,9 +301,7 @@ export function breakdownMessages(item: { title: string; timeEstimateMin: number
   ];
 }
 
-export function parseSteps(text: string): string[] {
-  return text.split('\n').map(s => s.replace(/^[-*\d.)\s]+/, '').trim()).filter(s => s.length > 1).slice(0, 5).map(s => s.slice(0, 120));
-}
+
 
 export function planMessages(ctx: AiContext, todos: ItemView[], wakingHour: number): ChatMsg[] {
   const list = todos.slice(0, 10).map(t => `- ${t.title} (${t.timeEstimateMin}min, ${t.energy})`);
@@ -175,7 +314,7 @@ export function planMessages(ctx: AiContext, todos: ItemView[], wakingHour: numb
         'Plan today for this person using only the goals below.',
         `The day is realistic: assume ${wakingHour}:00 is a good start, include a lunch break, keep total scheduled under 6 hours.`,
         `Goals:\n${list.join('\n')}`,
-        'End with the PLAN: line.',
+        'Use the schedule_goals tool to put the goals on the day schedule (at most 6 entries, ascending hours), then reply with a two-line summary of the plan.',
       ].join('\n\n'),
     },
   ];
