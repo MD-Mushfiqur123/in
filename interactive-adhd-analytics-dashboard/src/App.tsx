@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  Award, BarChart3, Calendar, Check, Gift, HeartPulse, LayoutGrid, Lock, Mic, Music, Play, Plus, Printer, Repeat, Sunrise, Timer as TimerIcon, TreePine,
+  Award, BarChart3, Calendar, Check, ChevronDown, Gift, HeartPulse, LayoutGrid, Lock, Mic, Music, Play, Plus, Printer, Repeat, SlidersHorizontal, Sunrise, Timer as TimerIcon, TreePine,
   BookOpen, Command, CornerDownLeft, Moon, RotateCcw, Settings, Sparkles, Sun, Target, X, Zap, type LucideIcon,
 } from 'lucide-react';
 import heroImg from './assets/images/hero-plane.jpg';
@@ -157,6 +157,7 @@ export function App() {
   const [energyFilter, setEnergyFilter] = useState<EnergyLevel | 'All'>('All');
   const [hourFilter, setHourFilter] = useState<number | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [tab, setTab] = useState<TaskTab>('all');
   const [query, setQuery] = useState('');
 
@@ -1297,7 +1298,7 @@ export function App() {
         <SkyBackdrop />
         {!introActive && (
         <main className="cascade mx-auto max-w-[1120px] px-4 sm:px-6 py-4 sm:py-7 space-y-4 sm:space-y-5">
-          {view === 'health' || showGuide ? (
+          {view !== 'all' ? (
             <header className="flex items-center justify-between gap-4">
               <button type="button" onClick={() => setView('all')} aria-label="flow. dashboard" className="display cursor-pointer text-[26px] leading-none tracking-tight">
                 flow<span className="text-[var(--accent)]">.</span>
@@ -1612,7 +1613,7 @@ export function App() {
                       <p className="mono mt-1 text-xs font-bold text-[var(--ink3)]">{nextUp.domain} · {nextUp.energy} · ~{nextUp.timeEstimateMin}m</p>
                       <div className="mt-4 flex flex-wrap items-center gap-2">
                         <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => openFocus(nextUp)}
-                          className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3.5 text-sm font-semibold text-white cursor-pointer transition-all hover:opacity-90">
+                          className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-3 text-[13px] font-semibold text-white cursor-pointer transition-all hover:opacity-90">
                           <Play className="h-4 w-4 fill-current" /> {t.startFocus}
                         </motion.button>
                         <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => openFocus(nextUp, 2)}
@@ -1654,6 +1655,13 @@ export function App() {
                 <section className="card p-5" aria-label="Focus this week">
                   <p className="eyebrow">Focus this week</p>
                   <h3 className="mt-1 text-[17px] font-semibold tracking-tight">When you sat down</h3>
+                  {focusWeekMin === 0 ? (
+                    <div className="mt-6 flex flex-1 flex-col items-center justify-center pb-6 text-center">
+                      <svg width="180" height="52" viewBox="0 0 180 52" aria-hidden className="text-[var(--surface3)]"><path d="M4 38 C 34 38, 44 22, 68 24 S 110 40, 136 18 S 164 10, 176 14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 9" /></svg>
+                      <p className="mt-4 text-[14px] font-medium text-[var(--ink2)]">No sessions this week yet.</p>
+                      <p className="mt-1 max-w-[30ch] text-[13px] leading-snug text-[var(--ink3)]">Run one focus session and your week appears here, day by day.</p>
+                    </div>
+                  ) : (
                   <div className="mt-4 flex h-[140px] items-end gap-2">
                     {focusByDay.map(d => {
                       const max = Math.max(30, ...focusByDay.map(x => x.mins));
@@ -1663,13 +1671,14 @@ export function App() {
                         <div key={d.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                           <span className="mono text-[10px] font-bold text-[var(--ink3)]">{d.mins > 0 ? `${d.mins}m` : ''}</span>
                           <div className={`w-full rounded-t-[6px] transition-[height] duration-500 ${isToday ? 'bg-[var(--accent)]' : 'bg-[var(--green)]/60'}`} style={{ height: `${h}%` }} />
-                          <span className={`text-[10px] font-bold ${isToday ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>
-                            {new Date(d.day).toLocaleDateString([], { weekday: 'narrow' })}
+                          <span className={`text-[9.5px] font-bold ${isToday ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>
+                            {new Date(d.day).toLocaleDateString([], { weekday: 'short' })}
                           </span>
                         </div>
                       );
                     })}
                   </div>
+                  )}
                 </section>
               </div>
               <QuoteCard vibe={settings.quoteVibe} />
@@ -1683,37 +1692,57 @@ export function App() {
 
           {/* Live Date / Area / Energy filters */}
           {showAnalytics && (
-            <div className="card pop p-3.5 sm:p-4 flex flex-col gap-2.5">
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <span className="shrink-0 mr-1 eyebrow">When</span>
-                {RANGES.map(r => (
-                  <Chip key={r} active={selectedDay === null && dateRange === r} onClick={() => { setDateRange(r); setSelectedDay(null); }}>{DATE_RANGE_LABELS[r].short}</Chip>
-                ))}
-                {selectedDay !== null && <Chip active onClick={() => setSelectedDay(null)}>{range.label} ✕</Chip>}
-              </div>
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <span className="shrink-0 mr-1 eyebrow">Area</span>
-                <Chip active={domainFilter === 'All'} onClick={() => setDomainFilter('All')}>All</Chip>
-                {DOMAINS.map(d => (
-                  <Chip key={d} active={domainFilter === d} onClick={() => setDomainFilter(domainFilter === d ? 'All' : d)}>
-                    <span className="h-2 w-2 rounded-full" style={{ background: domainColor(d, isDark) }} />{d}
-                  </Chip>
-                ))}
-              </div>
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <span className="shrink-0 mr-1 eyebrow">Energy</span>
-                <Chip active={energyFilter === 'All'} onClick={() => setEnergyFilter('All')}>Any</Chip>
-                {ENERGIES.map(en => (
-                  <Chip key={en} active={energyFilter === en} onClick={() => setEnergyFilter(energyFilter === en ? 'All' : en)}><EnergyDots energy={en} />{en}</Chip>
-                ))}
-                {hourFilter !== null && <Chip active onClick={() => setHourFilter(null)}>Time block {hourLabel} ✕</Chip>}
-                {activeTag !== null && <Chip active onClick={() => setActiveTag(null)}>#{activeTag} ✕</Chip>}
+            <div className="card pop p-3.5 sm:p-4">
+              <div className="flex items-center justify-between gap-3">
+                <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(o => !o)}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 cursor-pointer text-left">
+                  <SlidersHorizontal className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                  <span className="eyebrow shrink-0">Filters</span>
+                  <span className="min-w-0 truncate text-[12px] font-semibold text-[var(--ink2)]">
+                    {selectedDay !== null ? range.label : DATE_RANGE_LABELS[dateRange].short}
+                    {' · '}{domainFilter === 'All' ? 'All areas' : domainFilter}
+                    {' · '}{energyFilter === 'All' ? 'Any energy' : energyFilter}
+                    {hourFilter !== null ? ` · ${hourLabel}` : ''}{activeTag !== null ? ` · #${activeTag}` : ''}
+                  </span>
+                  <motion.span animate={{ rotate: filtersOpen ? 180 : 0 }} transition={MOMENTUM} className="shrink-0 text-[var(--ink3)]">
+                    <ChevronDown className="h-4 w-4" />
+                  </motion.span>
+                </button>
                 {hasFilters && (
                   <button type="button" onClick={resetFilters} className="shrink-0 inline-flex items-center gap-1 px-2 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer">
-                    <RotateCcw className="w-3.5 h-3.5" /> Reset filters
+                    <RotateCcw className="w-3.5 h-3.5" /> Reset
                   </button>
                 )}
               </div>
+              {filtersOpen && (
+                <div className="mt-3 flex flex-col gap-2.5 border-t border-[var(--line)] pt-3">
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <span className="shrink-0 mr-1 eyebrow">When</span>
+                    {RANGES.map(r => (
+                      <Chip key={r} active={selectedDay === null && dateRange === r} onClick={() => { setDateRange(r); setSelectedDay(null); }}>{DATE_RANGE_LABELS[r].short}</Chip>
+                    ))}
+                    {selectedDay !== null && <Chip active onClick={() => setSelectedDay(null)}>{range.label} ✕</Chip>}
+                  </div>
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <span className="shrink-0 mr-1 eyebrow">Area</span>
+                    <Chip active={domainFilter === 'All'} onClick={() => setDomainFilter('All')}>All</Chip>
+                    {DOMAINS.map(d => (
+                      <Chip key={d} active={domainFilter === d} onClick={() => setDomainFilter(domainFilter === d ? 'All' : d)}>
+                        <span className="h-2 w-2 rounded-full" style={{ background: domainColor(d, isDark) }} />{d}
+                      </Chip>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <span className="shrink-0 mr-1 eyebrow">Energy</span>
+                    <Chip active={energyFilter === 'All'} onClick={() => setEnergyFilter('All')}>Any</Chip>
+                    {ENERGIES.map(en => (
+                      <Chip key={en} active={energyFilter === en} onClick={() => setEnergyFilter(energyFilter === en ? 'All' : en)}><EnergyDots energy={en} />{en}</Chip>
+                    ))}
+                    {hourFilter !== null && <Chip active onClick={() => setHourFilter(null)}>Time block {hourLabel} ✕</Chip>}
+                    {activeTag !== null && <Chip active onClick={() => setActiveTag(null)}>#{activeTag} ✕</Chip>}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1864,6 +1893,9 @@ export function App() {
               <section className="card p-5" aria-label="Custom rewards">
                 <p className="eyebrow !text-[var(--accent)]">{t.customRewards}</p>
                 <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">Spend 200 XP on something you actually want. You earned it.</p>
+                {settings.customRewards.length === 0 && (
+                  <p className="mt-3 rounded-[14px] bg-[var(--surface2)] p-3 text-[12.5px] leading-relaxed font-medium text-[var(--ink2)]">No rewards yet. Add one below — hit a streak, spend it guilt-free.</p>
+                )}
                 {settings.customRewards.length > 0 && (
                   <ul className="mt-3 space-y-2">
                     {settings.customRewards.map(r => (
