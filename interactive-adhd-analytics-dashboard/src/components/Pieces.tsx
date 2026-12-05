@@ -15,8 +15,8 @@ export const DOMAIN_ICON: Record<DomainSegment, LucideIcon> = {
   'Quick Capture': Zap,
 };
 
-export function domainColor(domain: DomainSegment, isDark: boolean) {
-  const m = DOMAIN_META[domain];
+export function domainColor(domain: DomainSegment | string | undefined, isDark: boolean) {
+  const m = DOMAIN_META[domain as DomainSegment] ?? DOMAIN_META['Quick Capture'];
   return isDark ? m.darkColor : m.color;
 }
 
