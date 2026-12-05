@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  ArrowRight, Brain, Check, Maximize2, Mic, Minimize2, Music, Pause, Play,
+  ArrowRight, Check, Maximize2, Mic, Minimize2, Music, Pause, Play,
   Plus, RotateCcw, Volume2, VolumeX, Wand2, X, Coffee, } from 'lucide-react';
 import { ItemView, suggestMicroStarters } from '../data/adhdData';
-import { playBell, playPop, relax, MOOD_LIST, type AmbientMode } from '../lib/sound';
+import { playBell, relax, MOOD_LIST, type AmbientMode } from '../lib/sound';
 import { SPRING, useVoiceCapture } from './Motion';
 import { TreeSvg, type TreeStage } from './FocusGrove';
 import { Sheet } from './Sheet';
@@ -30,7 +30,7 @@ const SOUNDSCAPES: Array<{ id: AmbientMode; label: string; icon: typeof Music }>
 
 /** Calm mode: one task, visible timer, Web Audio ADHD soundscapes, voice thought parking, and Shrink It. */
 export function FocusModal({
-  item, hasNext, sound, breaks, bells, presetMins, sessionsToday, onBreak, onClose, onComplete, onNext, onSession, onToggleStep, onShrink, onPark, onDistraction,
+  item, hasNext, sound, breaks, bells, presetMins, sessionsToday, onBreak, onClose, onComplete, onNext, onSession, onToggleStep, onShrink, onPark,
 }: {
   item: ItemView; hasNext: boolean; sound: boolean; breaks: boolean; bells: boolean; presetMins?: number; sessionsToday: number; onBreak: () => void;
   onClose: () => void; onComplete: (id: string) => void; onNext: () => void;
@@ -38,7 +38,6 @@ export function FocusModal({
   onToggleStep: (itemId: string, stepId: string) => void;
   onShrink: (id: string, starter: string) => void;
   onPark: (title: string) => void;
-  onDistraction: (itemId: string) => void;
 }) {
   const initial = presetMins ?? PRESETS.reduce((a, b) => (Math.abs(b - item.timeEstimateMin) < Math.abs(a - item.timeEstimateMin) ? b : a), 15);
   const [mins, setMins] = useState(initial);
@@ -53,8 +52,6 @@ export function FocusModal({
   const [breakDue, setBreakDue] = useState(false);
   const [zen, setZen] = useState(false);
   const [nudgeIdx, setNudgeIdx] = useState(0);
-  const [intention, setIntention] = useState('');
-  const [wandered, setWandered] = useState(0);
   const logged = useRef(0);
   const endAt = useRef(0);
   const celebratedRef = useRef(false);
@@ -122,15 +119,6 @@ export function FocusModal({
   }, [running]);
 
   useEffect(() => {
-    if (!running) return;
-    document.title = `${mm}:${ss} · focus — flow.`;
-    return () => { document.title = 'flow.'; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, left]);
-
-  useEffect(() => () => { document.title = 'flow.'; }, []);
-
-  useEffect(() => {
     if (!zen) return;
     const h = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -157,8 +145,6 @@ export function FocusModal({
     setScape(m);
     if (m === 'off') relax.stop(); else relax.play(m, vol);
   };
-
-  const wander = () => { setWandered(w => w + 1); onDistraction(item.id); if (sound) playPop(); };
 
   const pick = (m: number) => { flush(); logged.current = 0; setMins(m); setLeft(m * 60); setRunning(false); setFinished(false); setBreakDue(false); };
   const reset = () => { flush(); logged.current = 0; setLeft(mins * 60); setRunning(false); setFinished(false); setBreakDue(false); };
@@ -257,27 +243,10 @@ export function FocusModal({
             )}
           </div>
 
-          {!running && !finished && (
-            <form onSubmit={e => { e.preventDefault(); }} className="fade mt-3">
-              <label htmlFor="intention" className="eyebrow">Why does this matter right now?</label>
-              <div className="mt-2 flex items-center gap-1.5 rounded-full bg-[var(--surface2)] p-1.5 pl-4">
-                <input id="intention" value={intention} onChange={e => setIntention(e.target.value)} placeholder="One line is enough — it keeps you honest" maxLength={120}
-                  className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-[var(--ink3)]" />
-                {intention.trim() && <span className="shrink-0 pr-2 text-[var(--green)]"><Check className="h-4 w-4" /></span>}
-              </div>
-            </form>
-          )}
-
           <AnimatePresence mode="wait">
-            {running && intention.trim() && (
-              <motion.p key={`int-${intention}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                className="mt-4 text-center text-[13px] font-semibold italic text-[var(--ink2)]">
-                “{intention.trim()}”
-              </motion.p>
-            )}
             {running && (
               <motion.p key={nudgeIdx} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.45 }}
-                className="mt-2 text-center text-[13px] font-semibold text-[var(--ink2)]" aria-live="polite">
+                className="mt-4 text-center text-[13px] font-semibold text-[var(--ink2)]" aria-live="polite">
                 {NUDGES[nudgeIdx]}
               </motion.p>
             )}
@@ -356,11 +325,6 @@ export function FocusModal({
                       <button type="button" onClick={() => setBreakDue(false)} className="h-8 rounded-full px-2.5 text-[12px] font-medium text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">Skip break</button>
                     </div>
                   )}
-                  {wandered > 0 && (
-                    <p className="fade mt-2 text-[11px] font-bold text-[var(--ink3)]">
-                      Your mind wandered {wandered} time{wandered === 1 ? '' : 's'} — and you came back every single time. That is the skill.
-                    </p>
-                  )}
                 </div>
               )}
 
@@ -373,12 +337,6 @@ export function FocusModal({
                   <RotateCcw className="w-4 h-4" />
                 </button>
               </div>
-              {running && (
-                <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={wander}
-                  className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[12px] font-semibold text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]">
-                  <Brain className="h-3.5 w-3.5" /> Mind wandered? Tap it away
-                </motion.button>
-              )}
               <p className="mt-3 text-center text-[11px] font-bold leading-relaxed text-[var(--ink3)]">
                 {sessionsToday > 0 && <span className="mb-1 block text-[var(--ink2)]">{sessionsToday} session{sessionsToday === 1 ? '' : 's'} today</span>}
                 Minutes you sit here are saved straight to this goal.

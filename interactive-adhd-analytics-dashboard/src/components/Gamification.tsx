@@ -125,12 +125,11 @@ export function QuestCard({ chains, allEvents, claimedIds, onClaim }: {
   );
 }
 
-export function PipShopCard({ items, xp, ownedIds, equippedId, lockedIds, onBuy, onEquip }: {
+export function PipShopCard({ items, xp, ownedIds, equippedId, onBuy, onEquip }: {
   items: ShopItem[];
   xp: number;
   ownedIds: Set<string>;
   equippedId: string | null;
-  lockedIds?: Set<string>;
   onBuy: (item: ShopItem) => void;
   onEquip: (item: ShopItem) => void;
 }) {
@@ -159,19 +158,14 @@ export function PipShopCard({ items, xp, ownedIds, equippedId, lockedIds, onBuy,
           {items.map(item => {
             const owned = ownedIds.has(item.id);
             const isOn = equippedId === item.id;
-            const locked = lockedIds?.has(item.id) ?? false;
-            const affordable = xp >= item.price && !locked;
+            const affordable = xp >= item.price;
             return (
               <li key={item.id} className="flex items-center gap-3 rounded-[16px] bg-[var(--surface2)] p-2.5">
                 <img src={item.img} alt="" className="h-14 w-20 shrink-0 rounded-[10px] object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-semibold text-[var(--ink)]">{item.name}</p>
                   <p className="truncate text-[11px] font-bold text-[var(--ink2)]">{item.desc}</p>
-                  {locked ? (
-                    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)]"><Lock className="h-3 w-3" /> Finish the Storm Weatherer quest</p>
-                  ) : (
-                    <p className="mono mt-0.5 text-[11px] font-semibold text-[var(--ink3)]">{owned ? 'owned' : `${item.price} XP`}</p>
-                  )}
+                  <p className="mono mt-0.5 text-[11px] font-semibold text-[var(--ink3)]">{owned ? 'owned' : `${item.price} XP`}</p>
                 </div>
                 {owned ? (
                   <button type="button" onClick={() => onEquip(item)} disabled={isOn}
@@ -181,7 +175,7 @@ export function PipShopCard({ items, xp, ownedIds, equippedId, lockedIds, onBuy,
                     {isOn ? <><Check className="h-3.5 w-3.5" /> On</> : 'Wear'}
                   </button>
                 ) : (
-                  <button type="button" onClick={() => onBuy(item)} disabled={!affordable} title={locked ? 'Finish the Storm Weatherer quest chain to unlock' : undefined}
+                  <button type="button" onClick={() => onBuy(item)} disabled={!affordable}
                     className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all inline-flex items-center gap-1.5 ${affordable
                       ? 'bg-[var(--accent)] text-white cursor-pointer hover:opacity-90 active:scale-95'
                       : 'bg-[var(--surface3)] text-[var(--ink3)] cursor-not-allowed'}`}>

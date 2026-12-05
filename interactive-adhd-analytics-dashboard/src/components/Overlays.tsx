@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Clock, Copy, Download, FileSpreadsheet, Inbox, Monitor, Moon, Sparkles, Sun, Trash2, Upload, Wrench, X, Calendar, } from 'lucide-react';
+import { Check, Clock, Download, Inbox, Monitor, Moon, Sun, Trash2, Upload, X, Calendar, } from 'lucide-react';
 import { ANCHOR_COLORS, DOMAINS, ENERGIES, type DomainSegment, type EnergyLevel, type ItemView, type Plan, type Settings } from '../data/adhdData';
 import { EnergyDots, IconCircle } from './Pieces';
 import { VIBE_LABELS } from '../lib/quotes';
@@ -266,17 +266,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 const BACKEND_LABEL = { indexeddb: 'IndexedDB database', localstorage: 'browser storage', memory: 'this tab only, saving is blocked' } as const;
 
-export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExport, onImport, onRemoveExample, onWipe, onExportIcs, upcomingCount, onExportCsv, doctor, onFixData, backupLog, buddy }: {
+export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExport, onImport, onRemoveExample, onWipe, onExportIcs, upcomingCount }: {
   open: boolean; onClose: () => void; settings: Settings; onUpdate: (patch: Partial<Settings>) => void; stats: DataStats;
   onExport: () => void; onImport: (file: File) => void; onRemoveExample: () => void; onWipe: () => void; onExportIcs: () => void; upcomingCount: number;
-  onExportCsv: () => void; doctor: { orphans: number; items: number; events: number }; onFixData: () => void;
-  backupLog: Array<{ at: number; kind: string; enc: boolean }>;
-  buddy: { name: string; streak: number; trees: number };
 }) {
   const [name, setName] = useState(settings.name);
   const [confirm, setConfirm] = useState(false);
   const [backupNudge, setBackupNudge] = useState<string | null>(null);
-  const [buddyPaste, setBuddyPaste] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -297,19 +293,6 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [open, onClose]);
-
-  const myBuddyCode = (() => {
-    try { return btoa(unescape(encodeURIComponent(JSON.stringify({ n: buddy.name, s: buddy.streak, t: buddy.trees })))).slice(0, 64); } catch { return ''; }
-  })();
-  const friendCode = (() => {
-    try {
-      const o = JSON.parse(decodeURIComponent(escape(atob(buddyPaste.trim()))));
-      if (o && typeof o.n === 'string' && o.n.trim()) {
-        return { name: String(o.n).slice(0, 24), streak: Math.max(0, Math.min(999, Math.round(Number(o.s) || 0))), trees: Math.max(0, Math.min(99999, Math.round(Number(o.t) || 0))) };
-      }
-    } catch { /* not a code */ }
-    return null;
-  })();
 
   const chip = (active: boolean) => `inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-2 text-[13px] font-medium cursor-pointer transition-all ${active ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink2)] hover:border-[var(--ink3)]'}`;
 
@@ -360,20 +343,6 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                 <button type="button" onClick={() => onUpdate({ theme: 'light' })} className={chip(settings.theme === 'light')}><Sun className="w-4 h-4" /> Light</button>
                 <button type="button" onClick={() => onUpdate({ theme: 'dark' })} className={chip(settings.theme === 'dark')}><Moon className="w-4 h-4" /> Dark</button>
                 <button type="button" onClick={() => onUpdate({ theme: 'system' })} className={chip(settings.theme === 'system')}><Monitor className="w-4 h-4" /> Match system</button>
-              </div>
-              <p className="mt-3 text-[13px] font-medium">Accent colour</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {(['sunset', 'ocean', 'forest', 'violet'] as const).map(a => (
-                  <button key={a} type="button" onClick={() => onUpdate({ accent: a })} aria-pressed={settings.accent === a} title={a}
-                    className={`h-9 w-9 rounded-full cursor-pointer transition-transform hover:scale-110 ${settings.accent === a ? 'ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--bg)]' : 'ring-1 ring-[var(--line)]'}`}
-                    style={{ background: a === 'sunset' ? '#E8601C' : a === 'ocean' ? '#2F6FE4' : a === 'forest' ? '#2E9D6B' : '#8B5CF6' }}>
-                    {settings.accent === a && <Check className="mx-auto h-4 w-4 text-white" strokeWidth={3} />}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <div><p className="text-sm font-medium">Readable type</p><p className="text-xs font-bold text-[var(--ink2)]">Dyslexia-friendlier letters, more spacing.</p></div>
-                <Switch on={settings.readableFont} onChange={v => onUpdate({ readableFont: v })} label="Readable type" />
               </div>
             </Section>
 
@@ -434,33 +403,6 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
               </select>
             </Section>
 
-            <Section title="Accountability buddy">
-              <p className="text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-                Swap codes with a friend and compare progress — no servers, the code holds nothing but a streak and a tree count.
-              </p>
-              <div className="mt-3 flex items-center gap-2 rounded-[14px] bg-[var(--surface2)] px-3 py-2.5">
-                <code className="min-w-0 flex-1 truncate text-[12px] font-bold text-[var(--ink2)]">{myBuddyCode || 'Add your name in Settings to get a code.'}</code>
-                <button type="button" disabled={!myBuddyCode}
-                  onClick={() => { try { void navigator.clipboard.writeText(myBuddyCode); } catch { /* clipboard optional */ } }}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--ink)] px-3 py-1.5 text-[11px] font-semibold text-[var(--bg)] cursor-pointer disabled:opacity-40">
-                  <Copy className="h-3 w-3" /> Copy
-                </button>
-              </div>
-              <input value={buddyPaste} onChange={e => setBuddyPaste(e.target.value)} placeholder="Paste a friend's code"
-                maxLength={80} className={`${field} mt-2 py-2.5 text-sm`} />
-              {friendCode && (
-                <div className="mt-2 rounded-[14px] bg-[var(--green-soft)] p-3.5">
-                  <p className="text-[13px] font-semibold text-[var(--ink)]">{friendCode.name}</p>
-                  <p className="mono mt-0.5 text-[12px] font-bold text-[var(--ink2)]">
-                    {friendCode.streak}-day streak · {friendCode.trees} trees — vs your {buddy.streak}-day streak and {buddy.trees} trees.
-                  </p>
-                  <p className="mt-1 text-[12px] font-semibold text-[var(--ink2)]">
-                    {buddy.streak > friendCode.streak ? 'You are ahead — text them some encouragement.' : buddy.streak < friendCode.streak ? 'They are ahead — time for one focus session.' : 'Dead heat. Race to the next tree.'}
-                  </p>
-                </div>
-              )}
-            </Section>
-
             <Section title="Your data">
               <p className="text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
                 Saved on this device ({BACKEND_LABEL[stats.backend]}). Nothing is sent anywhere.
@@ -480,42 +422,7 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                 <button type="button" onClick={onExportIcs} disabled={upcomingCount === 0} className={`${ghost} col-span-2 disabled:cursor-not-allowed disabled:opacity-40`}>
                   <Calendar className="w-4 h-4" /> {upcomingCount === 0 ? 'No dated goals to export yet' : `Export ${upcomingCount} upcoming goal${upcomingCount === 1 ? '' : 's'} to calendar (.ics)`}
                 </button>
-                <button type="button" onClick={onExportCsv} disabled={doctor.items === 0} className={`${ghost} col-span-2 disabled:cursor-not-allowed disabled:opacity-40`}>
-                  <FileSpreadsheet className="w-4 h-4" /> Export as CSV (for spreadsheets)
-                </button>
               </div>
-
-              <div className="mt-3 rounded-[14px] bg-[var(--surface2)] p-3.5">
-                <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink)]"><Wrench className="h-3.5 w-3.5 text-[var(--accent)]" /> Data doctor</p>
-                {doctor.orphans > 0 ? (
-                  <>
-                    <p className="mt-1 text-[12px] font-bold text-[var(--ink2)]">{doctor.orphans} event{doctor.orphans === 1 ? '' : 's'} point at deleted goals. Cleaning them keeps your charts honest.</p>
-                    <button type="button" onClick={onFixData} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[12px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-90">
-                      <Sparkles className="h-3 w-3" /> Clean up now
-                    </button>
-                  </>
-                ) : (
-                  <p className="mt-1 text-[12px] font-bold text-[var(--ink2)]">All {doctor.events} events check out. Your data is tidy.</p>
-                )}
-              </div>
-
-              {backupLog.length > 0 && (
-                <div className="mt-3">
-                  <p className="text-[12px] font-bold text-[var(--ink3)]">Backup history</p>
-                  <ul className="mt-1.5 space-y-1">
-                    {backupLog.slice(0, 5).map(b => (
-                      <li key={b.at} className="flex items-center justify-between gap-2 rounded-[10px] bg-[var(--surface2)] px-3 py-1.5 text-[11.5px] font-bold text-[var(--ink2)]">
-                        <span>{b.kind === 'export' ? 'Exported' : 'Imported'}</span>
-                        <span className="flex items-center gap-1.5">
-                          {b.enc && <span className="rounded-full bg-[var(--green-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--green)]">encrypted</span>}
-                          <Clock className="h-3 w-3 text-[var(--ink3)]" />
-                          {new Date(b.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
               {stats.example && (
                 <button type="button" onClick={onRemoveExample} className={`${ghost} mt-2 w-full`}><Inbox className="w-4 h-4" /> Remove example data</button>
               )}
