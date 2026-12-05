@@ -181,12 +181,7 @@ export function DayTimeline({
               >
                 <div className="w-[52px] shrink-0 flex flex-col justify-center items-end pr-2 border-r border-[var(--line)]">
                   <span className={`mono text-xs font-semibold ${isNow ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>{fmtHour(h)}</span>
-                  {isNow && (
-                    <span className="flex items-center gap-1.5">
-                      <span className="now-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
-                      <span className="text-[9px] font-semibold uppercase tracking-wider text-[var(--accent)]">Now</span>
-                    </span>
-                  )}
+                  {isNow && <span className="text-[9px] font-semibold uppercase tracking-wider text-[var(--accent)]">Now</span>}
                 </div>
 
                 <div className="flex-1 min-w-0 min-h-[36px] flex flex-col justify-center gap-1.5">
