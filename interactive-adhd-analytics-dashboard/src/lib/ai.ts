@@ -259,6 +259,24 @@ export const AI_TOOLS = [
   },
 ];
 
+let orToolCache: { at: number; ids: Set<string> } | null = null;
+
+export async function openRouterToolSupport(model: string): Promise<boolean | null> {
+  try {
+    if (!orToolCache || Date.now() - orToolCache.at > 10 * 60 * 1000) {
+      const res = await fetch('https://openrouter.ai/api/v1/models');
+      if (!res.ok) return null;
+      const data = await res.json();
+      const ids = new Set<string>();
+      for (const m of data?.data ?? []) {
+        if (Array.isArray(m?.supported_parameters) && m.supported_parameters.includes('tools')) ids.add(String(m.id));
+      }
+      orToolCache = { at: Date.now(), ids };
+    }
+    return orToolCache.ids.has(model);
+  } catch { return null; }
+}
+
 export interface AgentAction { name: string; args: Record<string, unknown> }
 export interface AgentResult { text: string; actions: AgentAction[] }
 
@@ -272,7 +290,7 @@ export async function runAgent(
 ): Promise<AgentResult> {
   const convo: WireMsg[] = messages.map(m => ({ role: m.role, content: m.content }));
   const actions: AgentAction[] = [];
-  for (let round = 0; round < 4; round++) {
+  for (let round = 0; round < 3; round++) {
     const reply = await callProvider(providerId, apiKey, model, convo, AI_TOOLS, maxTokens);
     const calls = reply.tool_calls ?? [];
     if (!calls.length) return { text: (reply.content ?? '').trim(), actions };
