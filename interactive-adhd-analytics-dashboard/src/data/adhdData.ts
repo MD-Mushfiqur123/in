@@ -35,8 +35,7 @@ export type EventType =
   | 'freeze'
   | 'challenge'
   | 'quest'
-  | 'shop'
-  | 'distraction';
+  | 'shop';
 
 export const DAY = 86400000;
 export const HOUR = 3600000;
@@ -56,7 +55,7 @@ export const EVENT_TYPES: EventType[] = [
   'habit', 'filed', 'rest', 'shrink', 'review', 'breathe',
   'water', 'sleep', 'move', 'meds', 'nature', 'screens',
   'bodydouble', 'dumpsprint', 'transition', 'dopamine', 'shuffle', 'freeze',
-  'challenge', 'quest', 'shop', 'distraction',
+  'challenge', 'quest', 'shop',
 ];
 export const ANCHOR_COLORS = ['#FF6B6B', '#5BB8FF', '#FF9A4D', '#8BD17C', '#B79CFF', '#FFC531'];
 export const TAG_COLORS = ['#FF6B2C', '#3B82F6', '#2BB673', '#A855F7', '#E9A800', '#EC4899'];
@@ -155,19 +154,12 @@ export interface Settings {
   quoteVibe: 'all' | 'grit' | 'calm' | 'spark' | 'truth';
   /** Personal rewards the user defined, bought with XP */
   customRewards: Array<{ id: string; label: string; cost: number }>;
-  /** Name of your forest island, shown in Forest and on share cards */
-  islandName: string;
-  /** Accent colour preset for the whole interface */
-  accent: 'sunset' | 'ocean' | 'forest' | 'violet';
-  /** Extra-readable typeface for dyslexia-friendly reading */
-  readableFont: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'app', name: '', onboarded: false, dailyGoal: 3, theme: 'light', sound: true, reduceMotion: false,
   intro: true, focusBreaks: true, welcomeBackDay: null, mistralApiKey: '', mistralModel: 'mistral-small-latest',
   lang: 'en', focusBells: true, firstDay: null, quoteVibe: 'all', customRewards: [],
-  islandName: '', accent: 'sunset', readableFont: false,
 };
 
 export type HealthEnergy = 1 | 2 | 3 | 4 | 5;
