@@ -233,7 +233,7 @@ const EN = {
 
   noteGroq: 'Groq is generous but free-tier busy \u2014 if a request fails, retry or try Gemini.',
   noteGemini: 'Big free daily quota \u2014 a great pick if another provider is rate-limited.',
-  noteOpenRouter: 'Paste any model id ending in ":free" from openrouter.ai/models \u2014 the free list changes often.',
+  noteOpenRouter: 'Paste any ":free" model id. For Pip to actually DO things, pick one with tool calling (Llama 3.3, Mistral Small, Qwen 2.5) \u2014 filter at openrouter.ai/models?supported_parameters=tools.',
   backendIdb: 'IndexedDB database',
   backendLs: 'browser storage',
   backendMem: 'this tab only, saving is blocked',
@@ -1314,7 +1314,7 @@ const RU: typeof EN = {
 
   noteGroq: 'Groq щедрый, но бесплатный тариф занят — если запрос не прошёл, повторите или попробуйте Gemini.',
   noteGemini: 'Большая бесплатная дневная квота — отличный выбор, если другой провайдер упёрся в лимит.',
-  noteOpenRouter: 'Вставьте любой ID модели с окончанием ":free" с openrouter.ai/models — бесплатный список часто меняется.',
+  noteOpenRouter: 'Вставьте любой ID модели с ":free". Чтобы Пип реально выполнял действия, выбирайте модель с tool calling (Llama 3.3, Mistral Small, Qwen 2.5) — фильтр на openrouter.ai/models?supported_parameters=tools.',
   backendIdb: 'база IndexedDB',
   backendLs: 'хранилище браузера',
   backendMem: 'только эта вкладка, сохранение заблокировано',
