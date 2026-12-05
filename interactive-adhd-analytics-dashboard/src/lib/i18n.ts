@@ -1,4 +1,4 @@
-export type Lang = 'en' | 'bn';
+export type Lang = 'en' | 'ru';
 
 const EN = {
   dashboard: 'Dashboard',
@@ -24,7 +24,7 @@ const EN = {
   focusStreak: 'focus streak',
   switchesToday: 'switches today',
   routines: 'Routine templates',
-  routinesSub: 'One tap adds a whole ritual — anchors and goals together.',
+  routinesSub: 'One tap adds a whole ritual \u2014 anchors and goals together.',
   addRitual: 'Add ritual',
   added: 'Added',
   energyCurve: 'Energy curve',
@@ -36,46 +36,56 @@ const EN = {
   newReward: 'New reward',
 };
 
-const BN: typeof EN = {
-  dashboard: 'ড্যাশবোর্ড',
-  today: 'আজ',
-  focus: 'ফোকাস',
-  forest: 'বন',
-  schedule: 'সময়সূচি',
-  calendar: 'ক্যালেন্ডার',
-  health: 'স্বাস্থ্য',
-  analytics: 'অ্যানালিটিক্স',
-  pip: 'পিপ ও ব্যাজ',
-  guide: 'গাইড',
-  goalsLeftToday: (n: number) => `আজ আর ${n}টা কাজ বাকি`,
-  dayOfJourney: (n: number) => `আপনার যাত্রার ${n} তম দিন`,
-  addSomething: 'কিছু যোগ করুন',
-  startFocus: 'ফোকাস শুরু করুন',
-  justTwoMinutes: 'মাত্র ২ মিনিট',
-  focusStudio: 'ফোকাস স্টুডিও',
-  oneThingOneRing: 'একটা কাজ, একটা রিং',
-  sessionsToday: (n: number) => `আজ ${n}টা সেশন`,
-  focusedToday: 'আজ ফোকাস',
-  thisWeek: 'এই সপ্তাহে',
-  focusStreak: 'ফোকাস স্ট্রিক',
-  switchesToday: 'আজ সুইচ',
-  routines: 'রুটিন টেমপ্লেট',
-  routinesSub: 'এক ট্যাপে পুরো রিচুয়াল — অ্যাংকর আর কাজ একসাথে।',
-  addRitual: 'রিচুয়াল যোগ করুন',
-  added: 'যোগ হয়েছে',
-  energyCurve: 'এনার্জি কার্ভ',
-  energyCurveSub: 'আপনার ফোকাস আসলে কখন ঘটে',
-  bestWindow: (w: string) => `আপনার সেরা সময় ${w}`,
-  bestDay: 'সেরা দিন',
-  weekStory: 'এই সপ্তাহের গল্প',
-  customRewards: 'নিজের রিওয়ার্ড',
-  newReward: 'নতুন রিওয়ার্ড',
+const RU: typeof EN = {
+  dashboard: 'Главная',
+  today: 'Сегодня',
+  focus: 'Фокус',
+  forest: 'Лес',
+  schedule: 'Расписание',
+  calendar: 'Календарь',
+  health: 'Здоровье',
+  analytics: 'Аналитика',
+  pip: 'Пип и награды',
+  guide: 'Гид',
+  goalsLeftToday: (n: number) => {
+    const mod10 = n % 10, mod100 = n % 100;
+    const word = mod10 === 1 && mod100 !== 11 ? 'задача' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'задачи' : 'задач';
+    return `${n} ${word} осталось сегодня`;
+  },
+  dayOfJourney: (n: number) => `День ${n} вашего пути`,
+  addSomething: 'Добавить что-нибудь',
+  startFocus: 'Начать фокус-сессию',
+  justTwoMinutes: 'Всего 2 минуты',
+  focusStudio: 'Фокус-студия',
+  oneThingOneRing: 'Одно дело, один круг',
+  sessionsToday: (n: number) => {
+    const mod10 = n % 10, mod100 = n % 100;
+    const word = mod10 === 1 && mod100 !== 11 ? 'сессия' : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'сессии' : 'сессий';
+    return `${n} ${word} сегодня`;
+  },
+  focusedToday: 'фокус сегодня',
+  thisWeek: 'на этой неделе',
+  focusStreak: 'фокус-серия',
+  switchesToday: 'переключений сегодня',
+  routines: 'Шаблоны рутины',
+  routinesSub: 'Один тап добавляет целый ритуал — якоря и цели вместе.',
+  addRitual: 'Добавить ритуал',
+  added: 'Добавлено',
+  energyCurve: 'Кривая энергии',
+  energyCurveSub: 'Когда ваш фокус происходит на самом деле',
+  bestWindow: (w: string) => `Ваше лучшее время — ${w}`,
+  bestDay: 'Лучший день',
+  weekStory: 'История этой недели',
+  customRewards: 'Свои награды',
+  newReward: 'Новая награда',
 };
 
-const DICTS: Record<Lang, typeof EN> = { en: EN, bn: BN };
+const DICTS: Record<Lang, typeof EN> = { en: EN, ru: RU };
 
 export type Strings = typeof EN;
 
 export const strings = (lang: Lang): Strings => DICTS[lang] ?? EN;
 
-export const LANG_LABEL: Record<Lang, string> = { en: 'English', bn: 'বাংলা' };
+export const LANG_ORDER: readonly Lang[] = ['en', 'ru'] as const;
+
+export const LANG_LABEL: Record<Lang, string> = { en: 'English', ru: 'Русский' };

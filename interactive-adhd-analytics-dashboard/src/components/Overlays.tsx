@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Clock, Download, Inbox, Monitor, Moon, Sun, Trash2, Upload, X, Calendar, } from 'lucide-react';
+import { Check, Clock, Download, Inbox, Minus, Monitor, Moon, Plus, Sun, Trash2, Upload, X, Calendar, } from 'lucide-react';
+import { LANG_LABEL, LANG_ORDER, type Lang } from '../lib/i18n';
 import { ANCHOR_COLORS, DOMAINS, ENERGIES, type DomainSegment, type EnergyLevel, type ItemView, type Plan, type Settings } from '../data/adhdData';
 import { EnergyDots, IconCircle } from './Pieces';
 import { VIBE_LABELS } from '../lib/quotes';
@@ -372,10 +373,22 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
             </Section>
 
             <Section title="Language">
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => onUpdate({ lang: 'en' })} className={chip(settings.lang === 'en')}>English</button>
-                <button type="button" onClick={() => onUpdate({ lang: 'bn' })} className={chip(settings.lang === 'bn')}>বাংলা</button>
-              </div>
+              {(() => {
+                const idx = LANG_ORDER.indexOf(settings.lang as Lang);
+                const step = (dir: number) => onUpdate({ lang: LANG_ORDER[(idx + dir + LANG_ORDER.length) % LANG_ORDER.length] });
+                const stepBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink2)] cursor-pointer transition-all hover:text-[var(--ink)] hover:border-[var(--ink3)] active:scale-90';
+                return (
+                  <div>
+                    <div className="flex items-center justify-center gap-4 rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] py-2.5">
+                      <button type="button" aria-label="Previous language" onClick={() => step(-1)} className={stepBtn}><Minus className="h-4 w-4" /></button>
+                      <motion.span key={settings.lang} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
+                        className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{LANG_LABEL[settings.lang as Lang]}</motion.span>
+                      <button type="button" aria-label="Next language" onClick={() => step(1)} className={stepBtn}><Plus className="h-4 w-4" /></button>
+                    </div>
+                    <p className="mt-2 text-center text-[11px] font-bold text-[var(--ink3)]">Only English and Russian for now</p>
+                  </div>
+                );
+              })()}
             </Section>
 
             <Section title="Daily fuel flavour">

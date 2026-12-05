@@ -145,7 +145,7 @@ export interface Settings {
   /** Mistral model for Pip AI */
   mistralModel: string;
   /** Interface language */
-  lang: 'en' | 'bn';
+  lang: 'en' | 'ru';
   /** Soft chime every 25 focused minutes (time blindness helper) */
   focusBells: boolean;
   /** Day (ms at midnight) this account was born — powers the journey counter */
