@@ -2,18 +2,71 @@ import type { ItemView } from '../data/adhdData';
 
 export interface ChatMsg { role: 'user' | 'assistant'; content: string }
 
-export const AI_MODELS = [
-  { value: 'mistral-small-latest', label: 'Mistral Small — fast & cheap' },
-  { value: 'mistral-medium-latest', label: 'Mistral Medium — balanced' },
-  { value: 'mistral-large-latest', label: 'Mistral Large — sharpest' },
+export type AiProviderId = 'mistral' | 'groq' | 'gemini' | 'openrouter';
+
+export interface AiModel { value: string; label: string }
+
+export interface AiProvider {
+  id: AiProviderId;
+  label: string;
+  base: string;
+  models: AiModel[];
+  keyUrl: string;
+  keyLabel: string;
+  note?: string;
+}
+
+export const AI_PROVIDERS: AiProvider[] = [
+  {
+    id: 'mistral', label: 'Mistral', base: 'https://api.mistral.ai/v1',
+    models: [
+      { value: 'mistral-small-latest', label: 'Mistral Small — fast & cheap' },
+      { value: 'mistral-medium-latest', label: 'Mistral Medium — balanced' },
+      { value: 'mistral-large-latest', label: 'Mistral Large — sharpest' },
+    ],
+    keyUrl: 'https://console.mistral.ai/', keyLabel: 'console.mistral.ai',
+  },
+  {
+    id: 'groq', label: 'Groq', base: 'https://api.groq.com/openai/v1',
+    models: [
+      { value: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B — smart & very fast' },
+      { value: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B — instant' },
+    ],
+    keyUrl: 'https://console.groq.com/keys', keyLabel: 'console.groq.com',
+    note: 'Groq is generous but free-tier busy — if a request fails, retry or try Gemini.',
+  },
+  {
+    id: 'gemini', label: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    models: [
+      { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash — balanced' },
+      { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite — fastest' },
+      { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro — sharpest' },
+    ],
+    keyUrl: 'https://aistudio.google.com/apikey', keyLabel: 'aistudio.google.com',
+    note: 'Big free daily quota — a great pick if another provider is rate-limited.',
+  },
+  {
+    id: 'openrouter', label: 'OpenRouter', base: 'https://openrouter.ai/api/v1',
+    models: [],
+    keyUrl: 'https://openrouter.ai/keys', keyLabel: 'openrouter.ai',
+    note: 'Paste any model id ending in ":free" from openrouter.ai/models — the free list changes often.',
+  },
 ];
 
-const ENDPOINT = 'https://api.mistral.ai/v1/chat/completions';
+export const AI_PROVIDER_IDS = AI_PROVIDERS.map(p => p.id);
 
-export async function chat(apiKey: string, model: string, messages: ChatMsg[], maxTokens = 700): Promise<string> {
-  const res = await fetch(ENDPOINT, {
+export const aiProvider = (id: AiProviderId): AiProvider => AI_PROVIDERS.find(p => p.id === id) ?? AI_PROVIDERS[0];
+
+export async function chat(providerId: AiProviderId, apiKey: string, model: string, messages: ChatMsg[], maxTokens = 700): Promise<string> {
+  const provider = aiProvider(providerId);
+  const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
+  if (providerId === 'openrouter') {
+    headers['HTTP-Referer'] = typeof location !== 'undefined' ? location.origin : 'https://flow.app';
+    headers['X-Title'] = 'flow';
+  }
+  const res = await fetch(`${provider.base}/chat/completions`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ model, messages, temperature: 0.6, max_tokens: maxTokens }),
   });
   if (!res.ok) {
@@ -21,11 +74,12 @@ export async function chat(apiKey: string, model: string, messages: ChatMsg[], m
     try {
       const data = await res.json();
       if (data?.message) detail = data.message;
+      else if (data?.error?.message) detail = data.error.message;
       else if (data?.detail) detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
     } catch { /* keep status */ }
-    if (res.status === 401) throw new Error('API key rejected. Double-check the key in Settings.');
-    if (res.status === 429) throw new Error('Rate limit reached. Try again in a moment.');
-    throw new Error(`Mistral API error: ${detail}`);
+    if (res.status === 401) throw new Error(`${provider.label} rejected the API key. Double-check it in Settings.`);
+    if (res.status === 429) throw new Error(`${provider.label} rate limit reached. Try again in a moment, or switch provider in Settings.`);
+    throw new Error(`${provider.label} API error: ${detail}`);
   }
   const data = await res.json();
   const text = data?.choices?.[0]?.message?.content;
