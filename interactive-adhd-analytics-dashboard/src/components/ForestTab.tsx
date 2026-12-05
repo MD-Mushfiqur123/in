@@ -87,34 +87,33 @@ function SpeciesSvg({ sp }: { sp: Species }) {
   );
 }
 
-const GRID = 7;
-const TW = 60;
-const TH = 30;
-const CX = 250;
-const TOP_Y = 34;
-const MAX_DEPTH = (GRID - 1) * 2;
+const COLS = 10;
+const ROWS = 4;
+const MAX_DEPTH = ROWS - 1;
+const GROUND_Y = 262;
 
 type Slot = { col: number; row: number; order: number; depth: number; gx: number; gy: number };
 
 function useSlots(trees: number) {
   return useMemo(() => {
     const all: Slot[] = [];
-    for (let col = 0; col < GRID; col++) {
-      for (let row = 0; row < GRID; row++) {
+    for (let col = 0; col < COLS; col++) {
+      for (let row = 0; row < ROWS; row++) {
+        const order = (col * 13 + row * 29) % 97;
         all.push({
           col, row,
-          order: (col * 13 + row * 29) % 97,
-          depth: col + row,
-          gx: CX + (col - row) * (TW / 2),
-          gy: TOP_Y + (col + row) * (TH / 2),
+          order,
+          depth: MAX_DEPTH - row,
+          gx: 28 + col * 49 + ((order * 7) % 18) - 9,
+          gy: GROUND_Y - row * 20 - ((order * 3) % 4),
         });
       }
     }
-    const planted = [...all].sort((a, b) => a.order - b.order).slice(0, Math.min(trees, GRID * GRID));
+    const planted = [...all].sort((a, b) => a.order - b.order).slice(0, Math.min(trees, COLS * ROWS));
     const plantedSet = new Set(planted);
     const painted = [...planted].sort((a, b) => a.depth - b.depth || a.col - b.col);
     const tufts = all.filter(s => !plantedSet.has(s) && s.order % 3 === 0 && s.depth >= 2);
-    const next = trees < GRID * GRID ? all.find(s => !plantedSet.has(s) && s.depth >= 4) ?? all.find(s => !plantedSet.has(s)) ?? null : null;
+    const next = trees < COLS * ROWS ? all.find(s => !plantedSet.has(s) && s.depth >= 4) ?? all.find(s => !plantedSet.has(s)) ?? null : null;
     return { painted, tufts, nextSlot: next };
   }, [trees]);
 }
@@ -219,48 +218,24 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
             </div>
           )}
 
-          <div className="absolute inset-0 flex items-center justify-center" style={{ perspective: '900px' }}>
-            <div className="island-tilt w-full max-w-[560px] px-4" style={{ filter: night ? 'brightness(0.68) saturate(0.92)' : 'none', transition: 'filter 900ms ease' }}>
-              <svg viewBox="0 0 500 330" className="h-auto w-full" role="img" aria-label="Isometric grove island">
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-full max-w-[560px] px-4" style={{ filter: night ? 'brightness(0.68) saturate(0.92)' : 'none', transition: 'filter 900ms ease' }}>
+              <svg viewBox="0 0 500 330" className="h-auto w-full" role="img" aria-label="Your grove">
                 <defs>
                   <linearGradient id="groveGrass" x1="0" y1="0" x2="0.35" y2="1">
                     <stop offset="0" stopColor="#8ED3A0" />
                     <stop offset="0.55" stopColor="#5FBE84" />
                     <stop offset="1" stopColor="#3E9463" />
                   </linearGradient>
-                  <linearGradient id="groveSoil" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#9A6A4A" />
-                    <stop offset="1" stopColor="#6E4630" />
-                  </linearGradient>
-                  <radialGradient id="groveWater" cx="0.5" cy="0.5" r="0.5">
-                    <stop offset="0" stopColor="#7FC4E8" stopOpacity="0.75" />
-                    <stop offset="1" stopColor="#7FC4E8" stopOpacity="0" />
-                  </radialGradient>
                 </defs>
 
-                <ellipse className="water-shimmer" cx={CX} cy={TOP_Y + GRID * TH + 4} rx={222} ry={40} fill="url(#groveWater)" />
-                <ellipse cx={CX} cy={TOP_Y + GRID * TH + 2} rx={150} ry={26} fill="#8FCDEA" opacity="0.35" />
-
-                <path
-                  d={`M ${CX - GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX} ${TOP_Y + GRID * TH} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2 + 34} L ${CX} ${TOP_Y + GRID * TH + 36} L ${CX - GRID * TW / 2} ${TOP_Y + GRID * TH / 2 + 34} Z`}
-                  fill="url(#groveSoil)"
-                />
-                <path
-                  d={`M ${CX} ${TOP_Y + GRID * TH} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2 + 30} L ${CX} ${TOP_Y + GRID * TH + 32} Z`}
-                  fill="#5A3826" opacity="0.55"
-                />
-                <path
-                  d={`M ${CX} ${TOP_Y} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX} ${TOP_Y + GRID * TH} L ${CX - GRID * TW / 2} ${TOP_Y + GRID * TH / 2} Z`}
-                  fill="url(#groveGrass)"
-                />
-                <path
-                  d={`M ${CX} ${TOP_Y} L ${CX + GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX} ${TOP_Y + GRID * TH}`}
-                  fill="none" stroke="#DFF5E4" strokeOpacity="0.5" strokeWidth="2"
-                />
-                <path
-                  d={`M ${CX} ${TOP_Y} L ${CX - GRID * TW / 2} ${TOP_Y + GRID * TH / 2} L ${CX} ${TOP_Y + GRID * TH}`}
-                  fill="none" stroke="#2C6E4C" strokeOpacity="0.35" strokeWidth="2"
-                />
+                {[3, 2, 1, 0].map(r => (
+                  <path
+                    key={`band${r}`}
+                    d={`M 0 ${GROUND_Y - r * 20} Q 250 ${GROUND_Y - r * 20 - 16} 500 ${GROUND_Y - r * 20} L 500 330 L 0 330 Z`}
+                    fill={['url(#groveGrass)', '#5FBE84', '#74C795', '#8AD3A6'][r]}
+                  />
+                ))}
 
                 {tufts.map(s => (
                   <g key={`t${s.col}-${s.row}`} stroke="#2C6E4C" strokeWidth="2" strokeLinecap="round" opacity="0.5">
