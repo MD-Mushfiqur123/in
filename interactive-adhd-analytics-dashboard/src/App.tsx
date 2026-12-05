@@ -2097,8 +2097,9 @@ export function App() {
         <FreezeModal open={booster === 'freeze'} tokens={tokens} streak={streak} usedToday={frozenToday} onClose={() => setBooster(null)} onUse={useFreeze} />
         <LevelUpOverlay level={levelUp} rank={progress.rank} onClose={() => setLevelUp(null)} />
         <PipAI open={aiOpen} onClose={() => setAiOpen(false)}
-          apiKey={settings.mistralApiKey} model={settings.mistralModel}
-          onSaveKey={k => updateSettings({ mistralApiKey: k })} onSaveModel={m => updateSettings({ mistralModel: m })}
+          provider={settings.aiProvider} apiKey={settings.aiKeys[settings.aiProvider]} model={settings.aiModels[settings.aiProvider]}
+          onSaveKey={k => updateSettings({ aiKeys: { ...settings.aiKeys, [settings.aiProvider]: k } })}
+          onSaveModel={m => updateSettings({ aiModels: { ...settings.aiModels, [settings.aiProvider]: m } })}
           ctx={aiContext} todos={[...todayOpen, ...openTodos.filter(t => !todayOpen.some(x => x.id === t.id))].slice(0, 10)}
           stuckItem={nextUp ? { id: nextUp.id, title: nextUp.title, timeEstimateMin: nextUp.timeEstimateMin, energy: nextUp.energy } : null}
           wakingHour={new Date().getHours() >= 8 && new Date().getHours() < 22 ? new Date().getHours() : 9}
