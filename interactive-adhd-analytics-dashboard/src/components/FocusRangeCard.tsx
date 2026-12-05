@@ -3,26 +3,29 @@ import { motion } from 'framer-motion';
 import { ActivityEvent } from '../data/adhdData';
 import { focusRange, type FocusRangeMode } from '../lib/insights';
 import { AnimatedNumber, SPRING } from './Motion';
+import { useT, useLang } from '../lib/i18n';
 
 const MODES: Array<{ id: FocusRangeMode; label: string }> = [
-  { id: 'day', label: 'Day' },
-  { id: 'week', label: 'Week' },
-  { id: 'month', label: 'Month' },
-  { id: 'year', label: 'Year' },
+  { id: 'day', label: 'frDay' },
+  { id: 'week', label: 'frWeek' },
+  { id: 'month', label: 'frMonth' },
+  { id: 'year', label: 'frYear' },
 ];
 
 const TITLES: Record<FocusRangeMode, string> = {
-  day: 'Today, hour by hour',
-  week: 'Your last 7 days',
-  month: 'Your last 30 days',
-  year: 'Your last 12 months',
+  day: 'frTDay',
+  week: 'frTWeek',
+  month: 'frTMonth',
+  year: 'frTYear',
 };
 
 const slimHour = (label: string) => label.replace(' AM', 'a').replace(' PM', 'p');
 
 export function FocusRangeCard({ events, now }: { events: ActivityEvent[]; now: number }) {
   const [mode, setMode] = useState<FocusRangeMode>('month');
-  const r = focusRange(events, now, mode);
+  const tr = useT();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
+  const r = focusRange(events, now, mode, useLang());
   const max = Math.max(30, ...r.bars.map(b => b.min));
   const h = Math.floor(r.totalMin / 60);
   const m = r.totalMin % 60;
@@ -34,8 +37,8 @@ export function FocusRangeCard({ events, now }: { events: ActivityEvent[]; now: 
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow !text-[var(--accent)]">Focus analytics</p>
-          <h3 className="mt-1 text-[17px] font-semibold tracking-tight">{TITLES[mode]}</h3>
+          <p className="eyebrow !text-[var(--accent)]">{tr.frKicker}</p>
+          <h3 className="mt-1 text-[17px] font-semibold tracking-tight">{L(TITLES[mode])}</h3>
         </div>
         <div className="flex rounded-full bg-[var(--surface2)] p-1">
           {MODES.map(mo => (
@@ -46,7 +49,7 @@ export function FocusRangeCard({ events, now }: { events: ActivityEvent[]; now: 
               {mode === mo.id && (
                 <motion.span layoutId="focus-range-pill" transition={{ type: 'spring', duration: 0.32, bounce: 0.14 }} className="absolute inset-0 rounded-full bg-[var(--ink)]" />
               )}
-              <span className="relative z-10">{mo.label}</span>
+              <span className="relative z-10">{L(mo.label)}</span>
             </button>
           ))}
         </div>
@@ -56,7 +59,7 @@ export function FocusRangeCard({ events, now }: { events: ActivityEvent[]; now: 
         <AnimatedNumber value={h} suffix=" h" /> <AnimatedNumber value={m} suffix=" m" />
       </p>
       <p className="mt-1.5 min-h-[16px] text-[12px] font-bold text-[var(--ink3)]">
-        {r.best ? `Strongest: ${r.best}` : 'No focus time in this range yet — run a session and this fills in.'}
+        {r.best ? tr.frStrongest(r.best) : tr.frEmpty}
       </p>
 
       <div className="mt-3 flex h-[120px] items-end gap-[3px]">
