@@ -39,7 +39,7 @@ import { makeExample } from './lib/example';
 import { playBell, playPop, playWin } from './lib/sound';
 import { ActivityHeatmap, DomainDonut, HourBars, MomentumChart } from './components/Charts';
 import { TaskList, type TaskTab } from './components/TaskList';
-import { FocusModal } from './components/FocusModal';
+import { FocusModal, loadTimerState } from './components/FocusModal';
 import { DayTimeline } from './components/DayTimeline';
 import { CalendarPanel } from './components/CalendarHealth';
 import { HealthPanel } from './components/HealthPanel';
@@ -242,6 +242,15 @@ export function App() {
     window.addEventListener('pagehide', h);
     return () => { document.removeEventListener('visibilitychange', h); window.removeEventListener('pagehide', h); };
   }, [db]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const p = loadTimerState();
+    if (!p || !p.running || p.endAt <= Date.now()) return;
+    const it = raw.find(v => v.id === p.itemId);
+    if (it && !focusOpen) { setSpotlightId(it.id); setFocusPreset(p.mins); setFocusOpen(true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
   /* ---------- timed reminders checker ---------- */
   const rawRef = useRef(raw);
