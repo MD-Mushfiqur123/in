@@ -3,12 +3,14 @@ import { Hourglass } from 'lucide-react';
 import { timeTruth, type TimeTruthSummary } from '../lib/analytics';
 import { SanctuaryItem } from '../data/adhdData';
 import { SPRING } from './Motion';
+import { useT } from '../lib/i18n';
 
 const ratioTone = (r: number) =>
   r >= 2 ? 'text-[var(--orange,#FF9A4D)]' : r >= 1.25 ? 'text-[#E9A800]' : 'text-[var(--green)]';
 
 export function TimeLens({ items }: { items: SanctuaryItem[] }) {
-  const t: TimeTruthSummary = timeTruth(items);
+  const tr = useT();
+  const t: TimeTruthSummary = timeTruth(items, tr);
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
@@ -16,12 +18,12 @@ export function TimeLens({ items }: { items: SanctuaryItem[] }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow">Time blindness, made kind</p>
-          <h3 className="mt-1 text-[17px] leading-tight">The time lens</h3>
+          <p className="eyebrow">{tr.tlKicker}</p>
+          <h3 className="mt-1 text-[17px] leading-tight">{tr.tlTitle}</h3>
         </div>
         {t.medianRatio !== null && (
           <span className="mono rounded-full bg-[var(--surface2)] px-3 py-1.5 text-xs font-semibold text-[var(--ink2)]">
-            <Hourglass className="mr-1 inline h-3 w-3" /> {t.medianRatio}× your guess
+            <Hourglass className="mr-1 inline h-3 w-3" /> {t.medianRatio}{tr.tlX}
           </span>
         )}
       </div>
@@ -43,15 +45,13 @@ export function TimeLens({ items }: { items: SanctuaryItem[] }) {
         </ul>
       ) : (
         <p className="mt-4 rounded-[14px] bg-[var(--surface2)] p-4 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-          {t.unknownCount > 0
-            ? `${t.unknownCount} finished ${t.unknownCount === 1 ? 'goal has' : 'goals have'} no logged focus time yet. Run the timer inside focus mode next time and the lens will learn.`
-            : 'Finish a goal with the focus timer running and the lens will start comparing guesses with reality.'}
+          {t.unknownCount > 0 ? tr.tlUnknown(t.unknownCount) : tr.tlEmpty}
         </p>
       )}
 
       {t.rows.length > 0 && t.unknownCount > 0 && (
         <p className="mt-3 text-[12px] font-bold text-[var(--ink3)]">
-          Plus {t.unknownCount} more finished without timer time logged.
+          {tr.tlPlusMore(t.unknownCount)}
         </p>
       )}
     </motion.section>

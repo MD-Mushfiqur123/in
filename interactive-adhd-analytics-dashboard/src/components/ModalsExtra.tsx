@@ -9,6 +9,7 @@ import { playBreathe, playWin } from '../lib/sound';
 import { SPRING } from './Motion';
 import { Sheet } from './Sheet';
 import { IconCircle } from './Pieces';
+import { useT } from '../lib/i18n';
 
 const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer transition-all hover:opacity-90 active:scale-95';
 const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-all hover:border-[var(--ink3)] hover:text-[var(--ink)] active:scale-95';
@@ -20,21 +21,21 @@ interface Phase { label: string; sec: number; scale: number; tone?: 'in' | 'out'
 const PATTERNS: Record<BreathPattern, { name: string; sub: string; phases: Phase[] }> = {
   box: {
     name: 'Box 4 · 4 · 4',
-    sub: 'Steady focus reset',
+    sub: 'brBoxSub',
     phases: [
-      { label: 'Breathe in gently', sec: 4, scale: 1.38, tone: 'in' },
-      { label: 'Hold softly', sec: 4, scale: 1.38 },
-      { label: 'Let it all out', sec: 4, scale: 0.85, tone: 'out' },
-      { label: 'Rest empty', sec: 4, scale: 0.85 },
+      { label: 'brIn', sec: 4, scale: 1.38, tone: 'in' },
+      { label: 'brHold', sec: 4, scale: 1.38 },
+      { label: 'brOut', sec: 4, scale: 0.85, tone: 'out' },
+      { label: 'brRest', sec: 4, scale: 0.85 },
     ],
   },
   calm: {
     name: 'Calm 4 · 7 · 8',
-    sub: 'Melt overwhelm fast',
+    sub: 'brCalmSub',
     phases: [
-      { label: 'Inhale through nose', sec: 4, scale: 1.4, tone: 'in' },
-      { label: 'Hold and soften shoulders', sec: 7, scale: 1.4 },
-      { label: 'Long slow exhale', sec: 8, scale: 0.82, tone: 'out' },
+      { label: 'brInhale', sec: 4, scale: 1.4, tone: 'in' },
+      { label: 'brHoldSh', sec: 7, scale: 1.4 },
+      { label: 'brExhale', sec: 8, scale: 0.82, tone: 'out' },
     ],
   },
 };
@@ -47,8 +48,10 @@ export function BreatheModal({ open, sound, onClose, onComplete }: {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [secLeft, setSecLeft] = useState(4);
   const [cycles, setCycles] = useState(0);
+  const t = useT();
 
   const spec = PATTERNS[pattern];
+  const L = (k: string) => String((t as unknown as Record<string, string>)[k] ?? k);
   const cur = spec.phases[phaseIdx % spec.phases.length];
 
   useEffect(() => {
@@ -91,7 +94,7 @@ export function BreatheModal({ open, sound, onClose, onComplete }: {
           <div className="p-6 sm:p-8 text-center">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--green)]">
-                <Wind className="w-4 h-4" /> Nervous-system reset
+                <Wind className="w-4 h-4" /> {t.brNsReset}
               </span>
               <button type="button" onClick={finish} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
                 <X className="w-4 h-4" />
@@ -107,7 +110,7 @@ export function BreatheModal({ open, sound, onClose, onComplete }: {
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-xs font-bold text-[var(--ink3)]">{spec.sub}</p>
+            <p className="mt-1.5 text-xs font-bold text-[var(--ink3)]">{L(spec.sub)}</p>
 
             {/* Layered breathing orb */}
             <div className="relative mx-auto my-8 flex h-[196px] w-[196px] items-center justify-center">
@@ -123,7 +126,7 @@ export function BreatheModal({ open, sound, onClose, onComplete }: {
               >
                 <span className="mono text-[34px] font-semibold leading-none">{running ? secLeft : '●'}</span>
                 <span className="mt-1 text-[10px] font-semibold uppercase tracking-widest opacity-90">
-                  {running ? `cycle ${cycles + 1}` : 'ready'}
+                  {running ? t.brCycle(cycles + 1) : t.ready}
                 </span>
               </motion.div>
             </div>
@@ -134,7 +137,7 @@ export function BreatheModal({ open, sound, onClose, onComplete }: {
                 initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
                 className="text-[20px] font-semibold text-[var(--ink)] min-h-[28px]"
               >
-                {running ? cur.label : 'Drop your shoulders & unclench your jaw'}
+                {running ? L(cur.label) : t.brIdle}
               </motion.p>
             </AnimatePresence>
 
@@ -143,11 +146,11 @@ export function BreatheModal({ open, sound, onClose, onComplete }: {
                 if (!running && sound) playBreathe('in');
                 setRunning(r => !r);
               }} className={primary}>
-                {running ? 'Pause' : 'Start breathing'}
+                {running ? t.pause : t.brStart}
               </button>
               {cycles >= 1 && (
                 <button type="button" onClick={finish} className={ghost}>
-                  <Check className="w-4 h-4 text-[var(--green)]" /> Feel better (+12 XP)
+                  <Check className="w-4 h-4 text-[var(--green)]" /> {t.brFeel}
                 </button>
               )}
             </div>
@@ -168,6 +171,7 @@ export function WeeklyReviewModal({
   onSaveReview: (r: Omit<WeeklyReview, 'id' | 'createdAt'>) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [step, setStep] = useState(0);
   const [wentWell, setWentWell] = useState('');
   const [drained, setDrained] = useState('');
@@ -187,7 +191,7 @@ export function WeeklyReviewModal({
   const submit = () => {
     onSaveReview({
       weekStart: startOfDay(Date.now() - 6 * DAY),
-      wentWell: wentWell.trim() || 'Showed up and kept going.',
+      wentWell: wentWell.trim() || t.wrDefault,
       drained: drained.trim(),
       nextFocus: nextFocus.trim(),
       winsCount: winsThisWeek,
@@ -203,7 +207,7 @@ export function WeeklyReviewModal({
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-[var(--accent)]" />
-                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Weekly review · step {step + 1}/3</span>
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">{t.wrStep(step + 1)}</span>
               </div>
               <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
                 <X className="w-4 h-4" />
@@ -212,33 +216,33 @@ export function WeeklyReviewModal({
 
             {step === 0 && (
               <div className="fade mt-5">
-                <h2 className="text-[26px] font-semibold leading-tight tracking-tight">Look what you actually did this week</h2>
-                <p className="mt-1.5 text-sm font-bold text-[var(--ink2)]">ADHD brains forget wins fast. Pause and let these numbers sink in.</p>
+                <h2 className="text-[26px] font-semibold leading-tight tracking-tight">{t.wrTitle}</h2>
+                <p className="mt-1.5 text-sm font-bold text-[var(--ink2)]">{t.wrSub}</p>
                 <div className="mt-5 grid grid-cols-3 gap-2.5">
                   <div className="rounded-[14px] bg-[var(--green-soft)] p-4 text-center">
                     <p className="mono text-[30px] font-semibold leading-none text-[var(--green)]">{winsThisWeek}</p>
-                    <p className="mt-1 text-xs font-medium text-[var(--ink2)]">Wins logged</p>
+                    <p className="mt-1 text-xs font-medium text-[var(--ink2)]">{t.wrWins}</p>
                   </div>
                   <div className="rounded-[14px] bg-[var(--blue-soft)] p-4 text-center">
                     <p className="mono text-[30px] font-semibold leading-none text-[var(--blue)]">{Math.round((focusMinThisWeek / 60) * 10) / 10}h</p>
-                    <p className="mt-1 text-xs font-medium text-[var(--ink2)]">Focus time</p>
+                    <p className="mt-1 text-xs font-medium text-[var(--ink2)]">{t.wrFocus}</p>
                   </div>
                   <div className="rounded-[14px] bg-[var(--accent-soft)] p-4 text-center">
                     <p className="mono text-[30px] font-semibold leading-none text-[var(--accent)]">{streak}d</p>
-                    <p className="mt-1 text-xs font-medium text-[var(--ink2)]">Current streak</p>
+                    <p className="mt-1 text-xs font-medium text-[var(--ink2)]">{t.wrStreak}</p>
                   </div>
                 </div>
-                <button type="button" onClick={() => setStep(1)} className={`${primary} mt-6 w-full`}>Next: sweep loose ends →</button>
+                <button type="button" onClick={() => setStep(1)} className={`${primary} mt-6 w-full`}>{t.wrNext1}</button>
               </div>
             )}
 
             {step === 1 && (
               <div className="fade mt-5">
-                <h2 className="text-[28px] leading-[1.05]">Sweep overdue &amp; stale goals</h2>
-                <p className="mt-1.5 text-sm font-bold text-[var(--ink2)]">Zero guilt. Decide in 2 seconds: tomorrow, someday, or let it go.</p>
+                <h2 className="text-[28px] leading-[1.05]">{t.wrSweep}</h2>
+                <p className="mt-1.5 text-sm font-bold text-[var(--ink2)]">{t.wrSweepSub}</p>
                 {looseEnds.length === 0 ? (
                   <div className="mt-5 rounded-[14px] bg-[var(--green-soft)] p-5 text-center">
-                    <p className="text-base font-semibold text-[var(--green)]">Nothing lingering! Clean runway ahead.</p>
+                    <p className="text-base font-semibold text-[var(--green)]">{t.wrClean}</p>
                   </div>
                 ) : (
                   <div className="mt-4 space-y-2 max-h-[280px] overflow-y-auto pr-1">
@@ -249,8 +253,8 @@ export function WeeklyReviewModal({
                           <p className="mono text-[11px] font-bold text-[var(--ink3)]">{item.dueLabel ?? item.createdAtLabel} · {item.timeEstimateMin}m</p>
                         </div>
                         <div className="flex flex-wrap gap-1.5 shrink-0">
-                          <button type="button" onClick={() => onPlan(item.id, 'tomorrow')} className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)] cursor-pointer">Tomorrow</button>
-                          <button type="button" onClick={() => onPlan(item.id, 'someday')} className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-3 py-1.5 text-xs font-medium hover:border-[var(--ink3)] cursor-pointer">Someday</button>
+                          <button type="button" onClick={() => onPlan(item.id, 'tomorrow')} className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)] cursor-pointer">{t.tomorrowPlan}</button>
+                          <button type="button" onClick={() => onPlan(item.id, 'someday')} className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-3 py-1.5 text-xs font-medium hover:border-[var(--ink3)] cursor-pointer">{t.somedayPlan}</button>
                           <button type="button" onClick={() => onDelete(item.id)} aria-label="Let go" className="rounded-full bg-[var(--red-soft)] text-[var(--red)] px-2.5 py-1.5 text-xs font-semibold cursor-pointer">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -260,31 +264,31 @@ export function WeeklyReviewModal({
                   </div>
                 )}
                 <div className="mt-6 flex gap-2">
-                  <button type="button" onClick={() => setStep(0)} className={ghost}>Back</button>
-                  <button type="button" onClick={() => setStep(2)} className={`${primary} flex-1`}>Next: quick reflection →</button>
+                  <button type="button" onClick={() => setStep(0)} className={ghost}>{t.back}</button>
+                  <button type="button" onClick={() => setStep(2)} className={`${primary} flex-1`}>{t.wrNext2}</button>
                 </div>
               </div>
             )}
 
             {step === 2 && (
               <div className="fade mt-5 space-y-4">
-                <h2 className="text-[28px] leading-[1.05]">Three short prompts</h2>
+                <h2 className="text-[28px] leading-[1.05]">{t.wrPrompts}</h2>
                 <label className="block">
-                  <span className="text-xs font-semibold text-[var(--ink2)]">What felt good or worked well?</span>
-                  <textarea rows={2} value={wentWell} onChange={e => setWentWell(e.target.value)} placeholder="e.g. Mornings with brown noise helped me start faster" className={`${field} mt-1.5 resize-none`} />
+                  <span className="text-xs font-semibold text-[var(--ink2)]">{t.wrQ1}</span>
+                  <textarea rows={2} value={wentWell} onChange={e => setWentWell(e.target.value)} placeholder={t.wrPh1} className={`${field} mt-1.5 resize-none`} />
                 </label>
                 <label className="block">
-                  <span className="text-xs font-semibold text-[var(--ink2)]">What drained your spoons? (optional)</span>
-                  <textarea rows={2} value={drained} onChange={e => setDrained(e.target.value)} placeholder="e.g. Putting 8 tasks on Tuesday" className={`${field} mt-1.5 resize-none`} />
+                  <span className="text-xs font-semibold text-[var(--ink2)]">{t.wrQ2}</span>
+                  <textarea rows={2} value={drained} onChange={e => setDrained(e.target.value)} placeholder={t.wrPh2} className={`${field} mt-1.5 resize-none`} />
                 </label>
                 <label className="block">
-                  <span className="text-xs font-semibold text-[var(--ink2)]">One gentle priority for next week</span>
-                  <input value={nextFocus} onChange={e => setNextFocus(e.target.value)} placeholder="e.g. Finish the brief in tiny 15m chunks" className={`${field} mt-1.5`} />
+                  <span className="text-xs font-semibold text-[var(--ink2)]">{t.wrQ3}</span>
+                  <input value={nextFocus} onChange={e => setNextFocus(e.target.value)} placeholder={t.wrPh3} className={`${field} mt-1.5`} />
                 </label>
                 <div className="pt-2 flex gap-2">
-                  <button type="button" onClick={() => setStep(1)} className={ghost}>Back</button>
+                  <button type="button" onClick={() => setStep(1)} className={ghost}>{t.back}</button>
                   <button type="button" onClick={submit} className={`${primary} flex-1`}>
-                    <Sparkles className="w-4 h-4" /> Save weekly review (+40 XP)
+                    <Sparkles className="w-4 h-4" /> {t.wrSave}
                   </button>
                 </div>
               </div>
@@ -305,6 +309,7 @@ export function CommandPalette({
   onToggleRest: () => void; onToggleDark: () => void; onSettings: () => void;
   extra?: Array<{ id: string; label: string; hint: string; run: () => void }>;
 }) {
+  const t = useT();
   const [q, setQ] = useState('');
   useEffect(() => { if (open) setQ(''); }, [open]);
   useEffect(() => {
@@ -315,15 +320,15 @@ export function CommandPalette({
   }, [open, onClose]);
 
   const actions = useMemo(() => [
-    { id: 'new', label: 'Add a new goal or note', hint: 'N', icon: Plus, run: () => { onClose(); onNewGoal(); } },
-    { id: 'breathe', label: 'Take a 1-minute breathing reset', hint: 'Calm', icon: Wind, run: () => { onClose(); onBreathe(); } },
-    { id: 'review', label: 'Open Weekly Review ritual', hint: '+40 XP', icon: BookOpen, run: () => { onClose(); onReview(); } },
-    { id: 'triage', label: `Triage note inbox (${inboxCount} waiting)`, hint: 'Inbox', icon: Inbox, run: () => { onClose(); onTriage(); } },
-    { id: 'rest', label: restToday ? 'End rest day' : 'Take a guilt-free rest day', hint: 'Streak safe', icon: Coffee, run: () => { onClose(); onToggleRest(); } },
-    { id: 'theme', label: isDark ? 'Switch to light mode' : 'Switch to dark mode', hint: 'T', icon: isDark ? Sun : Moon, run: () => { onClose(); onToggleDark(); } },
-    { id: 'settings', label: 'Open settings & backups', hint: 'Local DB', icon: Settings, run: () => { onClose(); onSettings(); } },
+    { id: 'new', label: t.cpAdd, hint: 'N', icon: Plus, run: () => { onClose(); onNewGoal(); } },
+    { id: 'breathe', label: t.cpBreathe, hint: 'Calm', icon: Wind, run: () => { onClose(); onBreathe(); } },
+    { id: 'review', label: t.cpReview, hint: '+40 XP', icon: BookOpen, run: () => { onClose(); onReview(); } },
+    { id: 'triage', label: t.cpTriage(inboxCount), hint: t.tcInbox, icon: Inbox, run: () => { onClose(); onTriage(); } },
+    { id: 'rest', label: restToday ? t.cpEndRest : t.cpRest, hint: 'Streak safe', icon: Coffee, run: () => { onClose(); onToggleRest(); } },
+    { id: 'theme', label: isDark ? t.cpLight : t.cpDark, hint: 'T', icon: isDark ? Sun : Moon, run: () => { onClose(); onToggleDark(); } },
+    { id: 'settings', label: t.cpSettings, hint: 'Local DB', icon: Settings, run: () => { onClose(); onSettings(); } },
     ...extra.map(x => ({ id: x.id, label: x.label, hint: x.hint, icon: Sparkles, run: () => { onClose(); x.run(); } })),
-  ], [inboxCount, restToday, isDark, onClose, onNewGoal, onBreathe, onReview, onTriage, onToggleRest, onToggleDark, onSettings, extra]);
+  ], [inboxCount, restToday, isDark, onClose, onNewGoal, onBreathe, onReview, onTriage, onToggleRest, onToggleDark, onSettings, extra, t]);
 
   const low = q.trim().toLowerCase();
   const filteredActions = low ? actions.filter(a => a.label.toLowerCase().includes(low)) : actions;
@@ -352,7 +357,7 @@ export function CommandPalette({
                 autoFocus
                 value={q}
                 onChange={e => setQ(e.target.value)}
-                placeholder="Jump to a goal, note, or quick action…"
+                placeholder={t.cpPh}
                 className="flex-1 bg-transparent text-[15px] font-medium outline-none placeholder:font-bold placeholder:text-[var(--ink3)]"
               />
               <span className="mono hidden sm:inline-flex items-center gap-1 rounded-md bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink3)]">ESC</span>
@@ -361,7 +366,7 @@ export function CommandPalette({
             <div className="max-h-[62vh] overflow-y-auto p-3 space-y-3">
               {filteredActions.length > 0 && (
                 <div>
-                  <p className="px-2 pb-1.5 eyebrow">Quick actions</p>
+                  <p className="px-2 pb-1.5 eyebrow">{t.cpQuick}</p>
                   <div className="space-y-1">
                     {filteredActions.map(a => {
                       const Icon = a.icon;
@@ -383,7 +388,7 @@ export function CommandPalette({
               {matchedItems.length > 0 && (
                 <div>
                   <p className="px-2 pb-1.5 eyebrow">
-                    {low ? 'Matching goals & notes' : 'Jump into focus'}
+                    {low ? t.cpMatches : t.cpJump}
                   </p>
                   <div className="space-y-1">
                     {matchedItems.map(it => (
@@ -406,14 +411,14 @@ export function CommandPalette({
               {filteredActions.length === 0 && matchedItems.length === 0 && (
                 <div className="py-10 text-center">
                   <Flame className="w-6 h-6 mx-auto text-[var(--ink3)]" />
-                  <p className="mt-2 text-sm font-medium text-[var(--ink2)]">No matches for “{q}”.</p>
+                  <p className="mt-2 text-sm font-medium text-[var(--ink2)]">{t.cpNone(q)}</p>
                 </div>
               )}
             </div>
 
             <div className="border-t border-[var(--line)] bg-[var(--surface2)]/60 px-4 py-2.5 flex items-center justify-between text-[11px] font-bold text-[var(--ink3)]">
-              <span className="inline-flex items-center gap-1"><Command className="w-3 h-3" />K anytime</span>
-              <span>Everything is local &amp; instant</span>
+              <span className="inline-flex items-center gap-1"><Command className="w-3 h-3" />{t.cpK}</span>
+              <span>{t.cpLocal}</span>
             </div>
           </motion.div>
         </motion.div>
@@ -424,20 +429,21 @@ export function CommandPalette({
 
 /* ---------------- Shortcuts guide (?) ---------------- */
 const SHORTCUTS: Array<[string, string]> = [
-  ['⌘ / Ctrl + K', 'Command palette'],
-  ['N', 'New capture'],
-  ['/', 'Search your list'],
-  ['F', 'Focus mode on the next goal'],
-  ['B', 'Breathe'],
-  ['D', 'Brain-dump sprint'],
-  ['S', 'Spin the wheel'],
-  ['W', 'Body double'],
-  ['T', 'Toggle dark mode'],
-  ['1 – 4', 'Date range'],
-  ['Esc', 'Close whatever is open'],
+  ['⌘ / Ctrl + K', 'scPalette'],
+  ['N', 'scCapture'],
+  ['/', 'scSearch'],
+  ['F', 'scFocusNext'],
+  ['B', 'scBreathe'],
+  ['D', 'scDump'],
+  ['S', 'scWheel'],
+  ['W', 'scBody'],
+  ['T', 'scDark'],
+  ['1 – 4', 'scRange'],
+  ['Esc', 'scEsc'],
 ];
 
 export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   useEffect(() => {
     if (!open) return;
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -452,18 +458,18 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
           <motion.div initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.96 }}
             transition={SPRING} className="w-full max-w-md overflow-hidden rounded-[20px] sheet" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-4">
-              <p className="eyebrow !text-[var(--accent)]">Keyboard shortcuts</p>
+              <p className="eyebrow !text-[var(--accent)]">{t.scTitle}</p>
               <button type="button" onClick={onClose} aria-label="Close shortcuts" className="w-8 h-8 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <ul className="max-h-[52vh] overflow-y-auto p-3">
               {SHORTCUTS.map(([key, what]) => (
                 <li key={key} className="flex items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 hover:bg-[var(--surface2)]">
-                  <span className="text-sm font-medium text-[var(--ink)]">{what}</span>
+                  <span className="text-sm font-medium text-[var(--ink)]">{String((t as unknown as Record<string, string>)[what] ?? what)}</span>
                   <span className="mono rounded-md bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink2)]">{key}</span>
                 </li>
               ))}
             </ul>
-            <p className="border-t border-[var(--line)] bg-[var(--surface2)]/60 px-5 py-2.5 text-[11px] font-bold text-[var(--ink3)]">Press ? anywhere to see this again.</p>
+            <p className="border-t border-[var(--line)] bg-[var(--surface2)]/60 px-5 py-2.5 text-[11px] font-bold text-[var(--ink3)]">{t.scAgain}</p>
           </motion.div>
         </motion.div>
       )}
@@ -473,21 +479,22 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
 
 /* ---------------- Milestone journal prompt ---------------- */
 export function MilestoneJournalModal({ days, onClose, onSave }: { days: number; onClose: () => void; onSave: (text: string) => void }) {
+  const t = useT();
   const [text, setText] = useState('');
   return (
     <Sheet open onClose={onClose} label="Milestone journal" maxWidth="max-w-lg">
       <div className="p-6 sm:p-8">
-        <p className="eyebrow !text-[var(--accent)]">Milestone journal</p>
-        <h3 className="mt-1.5 text-[22px] font-semibold tracking-tight">{days} days in a row. How does it feel?</h3>
+        <p className="eyebrow !text-[var(--accent)]">{t.mjTitle}</p>
+        <h3 className="mt-1.5 text-[22px] font-semibold tracking-tight">{t.mjAsk(days)}</h3>
         <p className="mt-1.5 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-          One honest line, saved to your notes. Future-you will want to read it on a hard day.
+          {t.mjBody}
         </p>
         <textarea value={text} onChange={e => setText(e.target.value)} rows={4} maxLength={400} autoFocus
-          placeholder="Today I am proud that…" className={`${field} mt-4 resize-none`} />
+          placeholder={t.mjPh} className={`${field} mt-4 resize-none`} />
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className={ghost}>Maybe later</button>
-          <button type="button" onClick={() => { onSave(text.trim() || `${days} days in a row.`); onClose(); }} className={primary}>
-            <Check className="w-4 h-4" strokeWidth={3} /> Save it
+          <button type="button" onClick={onClose} className={ghost}>{t.maybeLater}</button>
+          <button type="button" onClick={() => { onSave(text.trim() || t.mjDefault(days)); onClose(); }} className={primary}>
+            <Check className="w-4 h-4" strokeWidth={3} /> {t.mjSave}
           </button>
         </div>
       </div>

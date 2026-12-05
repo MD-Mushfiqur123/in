@@ -6,6 +6,7 @@ import { Anchor, ItemView, WeeklyReview } from '../data/adhdData';
 import type { Badge, Insight, ProgressStats } from '../lib/analytics';
 import type { MoodAction } from './Pieces';
 import { AnimatedNumber, SPRING } from './Motion';
+import { useT, useLang, energyLabel, translateGame } from '../lib/i18n';
 import { LogWinForm } from './Features';
 
 const RING_R = 52;
@@ -26,6 +27,7 @@ export function TodayCard({
   three: ItemView[]; onLogWin: (title: string) => void; onStuck: (item: ItemView) => void; onWindDown: () => void;
 }) {
   const [logOpen, setLogOpen] = useState(false);
+  const tr = useT();
   const pct = Math.min(1, wins / Math.max(1, goal));
   const left = Math.max(0, goal - wins);
   const shown = todayOpen.slice(0, 4);
@@ -34,11 +36,11 @@ export function TodayCard({
       <div className="flex items-baseline justify-between gap-3">
         <p className="eyebrow">{dateLabel}</p>
         <p className="text-[13px] text-[var(--ink3)]">
-          {streak > 0 && <span className="mr-3 inline-flex items-center gap-1 text-[var(--ink2)]"><Flame className="h-3.5 w-3.5 text-[var(--accent)]" /><AnimatedNumber value={streak} /> day{streak === 1 ? '' : 's'}</span>}
-          <button type="button" onClick={onWindDown} className="mr-3 underline-offset-4 cursor-pointer transition-colors hover:text-[var(--ink)]">Plan tomorrow</button>
-          <button type="button" onClick={onToggleRest} title={restToday ? 'End rest day' : 'Take a rest day. Protects your streak.'}
+          {streak > 0 && <span className="mr-3 inline-flex items-center gap-1 text-[var(--ink2)]"><Flame className="h-3.5 w-3.5 text-[var(--accent)]" /><AnimatedNumber value={streak} /> {tr.tcDayW(streak)}</span>}
+          <button type="button" onClick={onWindDown} className="mr-3 underline-offset-4 cursor-pointer transition-colors hover:text-[var(--ink)]">{tr.tcTomorrow}</button>
+          <button type="button" onClick={onToggleRest} title={restToday ? tr.tcRestEnd : tr.tcRestTake}
             className={`underline-offset-4 cursor-pointer transition-colors hover:text-[var(--ink)] ${restToday ? 'font-medium text-[var(--blue)]' : ''}`}>
-            {restToday ? 'Resting today' : 'Rest day'}
+            {restToday ? tr.tcResting : tr.tcRestDay}
           </button>
         </p>
       </div>
@@ -56,20 +58,20 @@ export function TodayCard({
         </div>
         <div className="min-w-0">
           <h3 className="text-[17px] leading-tight">
-            {restToday ? 'Resting today.' : left === 0 ? 'Goal reached.' : `${left} more win${left === 1 ? '' : 's'} to go.`}
+            {restToday ? tr.tcRestingDot : left === 0 ? tr.tcGoalReached : tr.tcMoreLeft(left)}
           </h3>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink2)]">
-            {restToday ? 'Your streak is safe while you recharge.' : left === 0 ? 'Anything else today is a bonus.' : 'Small and daily beats big and rare.'}
+            {restToday ? tr.tcRestSub : left === 0 ? tr.tcBonus : tr.tcSmallDaily}
           </p>
-          {best > 1 && <p className="mt-1.5 text-[12px] text-[var(--ink3)]">Best streak {best} days</p>}
+          {best > 1 && <p className="mt-1.5 text-[12px] text-[var(--ink3)]">{tr.tcBest(best)}</p>}
         </div>
       </div>
 
       {three.length > 0 && (
         <div className="mt-5" data-testid="todays-three">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="eyebrow">Today’s three</p>
-            <span className="text-[11px] text-[var(--ink3)]">{3 - three.length > 0 ? `${3 - three.length} spot${3 - three.length === 1 ? '' : 's'} left` : 'That is enough for today'}</span>
+            <p className="eyebrow">{tr.tcThree}</p>
+            <span className="text-[11px] text-[var(--ink3)]">{3 - three.length > 0 ? tr.tcSpots(3 - three.length) : tr.tcEnough}</span>
           </div>
           <ul className="mt-2 space-y-1.5">
             {three.map(v => (
@@ -92,13 +94,13 @@ export function TodayCard({
       )}
 
       <div className="mt-5">
-        <p className="eyebrow">Up next</p>
+        <p className="eyebrow">{tr.tcUpNext}</p>
         {shown.length === 0 ? (
           <div className="mt-2 rounded-[14px] bg-[var(--surface2)] p-4">
-            <p className="text-sm font-medium">Nothing planned for today.</p>
-            <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">Add one small goal. One is enough to start.</p>
+            <p className="text-sm font-medium">{tr.tcNothing}</p>
+            <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">{tr.tcAddOne}</p>
             <button type="button" onClick={onAdd} className={`${primary} mt-3 px-4 py-2 text-[13px]`}>
-              <Plus className="w-4 h-4" strokeWidth={3} /> Add a goal
+              <Plus className="w-4 h-4" strokeWidth={3} /> {tr.tcAddGoal}
             </button>
           </div>
         ) : (
@@ -111,7 +113,7 @@ export function TodayCard({
                 </motion.button>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{v.title}</span>
-                  <span className="mono text-[11px] font-bold text-[var(--ink3)]">{v.late ? 'past its day · ' : ''}{v.timeEstimateMin}m · {v.energy}</span>
+                  <span className="mono text-[11px] font-bold text-[var(--ink3)]">{v.late ? tr.tcPast : ''}{v.timeEstimateMin}m · {energyLabel(tr, v.energy)}</span>
                 </span>
                 {v.timeEstimateMin > 5 && (
                   <button type="button" onClick={() => onShrink(v)} title="Too big? Shrink to a 5-min micro-step"
@@ -127,10 +129,10 @@ export function TodayCard({
               </motion.div>
             ))}
             {todayOpen.length > shown.length && (
-              <p className="px-1 pt-1 text-xs font-bold text-[var(--ink3)]">+{todayOpen.length - shown.length} more in the list below</p>
+              <p className="px-1 pt-1 text-xs font-bold text-[var(--ink3)]">+{todayOpen.length - shown.length} {tr.tcMoreBelow}</p>
             )}
             {todayOpen.length > 5 && (
-              <p className="px-1 pt-1 text-xs font-bold text-[var(--ink2)]">That is {todayOpen.length} goals, more than most days hold. Moving two to tomorrow is allowed.</p>
+              <p className="px-1 pt-1 text-xs font-bold text-[var(--ink2)]">{tr.tcTooMany(todayOpen.length)}</p>
             )}
           </div>
         )}
@@ -141,16 +143,16 @@ export function TodayCard({
         <div className="flex flex-wrap items-center gap-2">
         {todayOpen[0] && (
           <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={() => onStart(todayOpen[0])} className={`${primary} cta-glow`}>
-            <Flame className="w-4 h-4" /> Start next goal
+            <Flame className="w-4 h-4" /> {tr.tcStart}
           </motion.button>
         )}
         {inboxCount > 0 && (
           <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={onTriage} className={ghost}>
-            <Inbox className="w-4 h-4" /> Inbox {inboxCount}
+            <Inbox className="w-4 h-4" /> {tr.tcInbox} {inboxCount}
           </motion.button>
         )}
-        <button type="button" onClick={() => setLogOpen(o => !o)} title="Did something that wasn't on the list? Count it." className={`${ghost} ${logOpen ? 'text-[var(--ink)]' : ''}`}>
-            <Plus className="w-4 h-4" strokeWidth={3} /> Log a win
+        <button type="button" onClick={() => setLogOpen(o => !o)} title={tr.tcLogTitle} className={`${ghost} ${logOpen ? 'text-[var(--ink)]' : ''}`}>
+            <Plus className="w-4 h-4" strokeWidth={3} /> {tr.tcLogWin}
           </button>
         </div>
       </div>
@@ -165,6 +167,7 @@ export function AnchorsCard({ anchors, doneIds, streaks, onToggle, onAdd, onRemo
 }) {
   const [draft, setDraft] = useState('');
   const [remindFor, setRemindFor] = useState<string | null>(null);
+  const tr = useT();
   const done = anchors.filter(a => doneIds.has(a.id)).length;
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -177,8 +180,8 @@ export function AnchorsCard({ anchors, doneIds, streaks, onToggle, onAdd, onRemo
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 }} className="card p-4 sm:p-5 flex flex-col">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className={kicker}>One-minute routines</p>
-          <h3 className="mt-1 text-[17px] leading-tight">Daily anchors</h3>
+          <p className={kicker}>{tr.anKicker}</p>
+          <h3 className="mt-1 text-[17px] leading-tight">{tr.anTitle}</h3>
         </div>
         <span className="mono rounded-full bg-[var(--surface2)] px-3 py-1.5 text-xs font-semibold text-[var(--ink2)]">{done}/{anchors.length}</span>
       </div>
@@ -186,7 +189,7 @@ export function AnchorsCard({ anchors, doneIds, streaks, onToggle, onAdd, onRemo
       <div className="mt-4 space-y-1.5">
         {anchors.length === 0 && (
           <p className="rounded-[14px] bg-[var(--surface2)] p-4 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-            Anchors are tiny things you want to do every day: meds, water, a short walk. Add your first below.
+            {tr.anEmpty}
           </p>
         )}
         {anchors.map(a => {
@@ -198,7 +201,7 @@ export function AnchorsCard({ anchors, doneIds, streaks, onToggle, onAdd, onRemo
               <span className="w-3 h-3 rounded-full shrink-0" style={{ background: a.color }} />
               <span className={`min-w-0 flex-1 truncate text-sm font-medium transition-all ${isDone ? 'line-through text-[var(--ink2)]' : ''}`}>{a.title}</span>
               {s > 1 && <span className="mono text-[11px] font-semibold text-[var(--accent)]">{s}d</span>}
-              <button type="button" onClick={() => setRemindFor(remindFor === a.id ? null : a.id)} aria-label={`Daily reminder for ${a.title}`} aria-pressed={!!a.remindAt} title={a.remindAt ? `Nudges at ${a.remindAt}` : 'Set a daily reminder'}
+              <button type="button" onClick={() => setRemindFor(remindFor === a.id ? null : a.id)} aria-label={`Daily reminder for ${a.title}`} aria-pressed={!!a.remindAt} title={a.remindAt ? tr.anNudgesAt(a.remindAt) : tr.anSetRemind}
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer transition-all ${a.remindAt ? 'text-[var(--accent)]' : 'text-[var(--ink3)] opacity-40 group-hover:opacity-100 hover:text-[var(--ink)] focus:opacity-100'}`}>
                 <Bell className="w-3.5 h-3.5" />
               </button>
@@ -213,10 +216,10 @@ export function AnchorsCard({ anchors, doneIds, streaks, onToggle, onAdd, onRemo
             </motion.div>
             {remindFor === a.id && (
               <div className="fade mt-1 flex items-center gap-2 rounded-[14px] bg-[var(--surface2)] px-3 py-2">
-                <label htmlFor={`remind-${a.id}`} className="text-xs font-medium text-[var(--ink2)]">Nudge me daily at</label>
+                <label htmlFor={`remind-${a.id}`} className="text-xs font-medium text-[var(--ink2)]">{tr.anNudgeAt}</label>
                 <input id={`remind-${a.id}`} type="time" value={a.remindAt ?? ''} onChange={e => onRemind(a.id, e.target.value || null)}
                   className="rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] outline-none cursor-pointer focus-visible:border-[var(--accent)]" />
-                {a.remindAt && <button type="button" onClick={() => onRemind(a.id, null)} className="text-xs font-medium text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">Clear</button>}
+                {a.remindAt && <button type="button" onClick={() => onRemind(a.id, null)} className="text-xs font-medium text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">{tr.clear}</button>}
               </div>
             )}
             </div>
@@ -226,10 +229,10 @@ export function AnchorsCard({ anchors, doneIds, streaks, onToggle, onAdd, onRemo
 
       <form onSubmit={submit} className="mt-auto pt-4">
         <div className="flex items-center gap-2 rounded-full bg-[var(--surface2)] p-1.5 pl-4">
-          <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Add an anchor" maxLength={60}
+          <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={tr.anPh} maxLength={60}
             className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:font-bold placeholder:text-[var(--ink3)]" />
           <button type="submit" disabled={!draft.trim()} className={`${primary} px-4 py-2 text-[13px] disabled:opacity-40 disabled:cursor-not-allowed`}>
-            <Plus className="w-4 h-4" strokeWidth={3} /> Add
+            <Plus className="w-4 h-4" strokeWidth={3} /> {tr.add}
           </button>
         </div>
       </form>
@@ -239,11 +242,11 @@ export function AnchorsCard({ anchors, doneIds, streaks, onToggle, onAdd, onRemo
 
 /* ---------------- Mood check-in ---------------- */
 const MOODS: Array<{ label: string; color: string; hint: string; action: MoodAction; cta: string }> = [
-  { label: 'Rough', color: '#E07A7A', hint: 'Low spoons today. One 5-minute win counts. Pick the tiniest thing.', action: 'quick', cta: 'Show 5-minute wins' },
-  { label: 'Meh', color: '#EDA463', hint: 'Momentum is low. A short timer with one task usually gets it moving.', action: 'calm', cta: 'Start a short timer' },
-  { label: 'Okay', color: '#EFC45A', hint: 'Steady. Clear the gentle nudges first. They are smaller than they look.', action: 'nudge', cta: 'Show what needs a nudge' },
-  { label: 'Good', color: '#8FCB8A', hint: 'Nice. Start the next goal while it feels easy.', action: 'next', cta: 'Start next goal' },
-  { label: 'Great', color: '#4DAE86', hint: 'A strong window. Take the hardest goal on your list.', action: 'focus', cta: 'Show open goals' },
+  { label: 'mdRough', color: '#E07A7A', hint: 'mdHint0', action: 'quick', cta: 'mdCta0' },
+  { label: 'mdMeh', color: '#EDA463', hint: 'mdHint1', action: 'calm', cta: 'mdCta1' },
+  { label: 'mdOkay', color: '#EFC45A', hint: 'mdHint2', action: 'nudge', cta: 'mdCta2' },
+  { label: 'mdGood', color: '#8FCB8A', hint: 'mdHint3', action: 'next', cta: 'mdCta3' },
+  { label: 'mdGreat', color: '#4DAE86', hint: 'mdHint4', action: 'focus', cta: 'mdCta4' },
 ];
 
 function MoodFace({ color, mood, small }: { color: string; mood: number; small?: boolean }) {
@@ -275,20 +278,23 @@ export function MoodPanel({ mood, week, onMood, onAction }: {
   mood: number | null; week: Array<{ day: number; mood: number | null }>;
   onMood: (i: number) => void; onAction: (a: MoodAction) => void;
 }) {
+  const tr = useT();
+  const lang = useLang();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
   const sel = mood !== null ? MOODS[mood] : null;
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.1 }} className="card p-4 sm:p-5 flex flex-col">
-      <p className={kicker}>Check in</p>
-      <h3 className="mt-1 text-[17px] leading-tight">How are you feeling?</h3>
+      <p className={kicker}>{tr.mdCheckIn}</p>
+      <h3 className="mt-1 text-[17px] leading-tight">{tr.mdHow}</h3>
 
       <div className="mt-4 flex items-start justify-between gap-1">
         {MOODS.map((m, i) => (
-          <motion.button key={m.label} type="button" whileTap={{ scale: 0.92 }} onClick={() => onMood(i)} title={m.label}
+          <motion.button key={m.label} type="button" whileTap={{ scale: 0.92 }} onClick={() => onMood(i)} title={L(m.label)}
             className={`flex flex-col items-center gap-1.5 cursor-pointer transition-opacity ${mood === i ? 'scale-110 opacity-100' : 'opacity-80 hover:opacity-100'}`}>
             <span className={`rounded-full p-1 transition-all ${mood === i ? 'bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]' : ''}`}>
               <MoodFace color={m.color} mood={i} />
             </span>
-            <span className={`text-[11px] font-medium ${mood === i ? 'text-[var(--ink)]' : 'text-[var(--ink3)]'}`}>{m.label}</span>
+            <span className={`text-[11px] font-medium ${mood === i ? 'text-[var(--ink)]' : 'text-[var(--ink3)]'}`}>{L(m.label)}</span>
           </motion.button>
         ))}
       </div>
@@ -296,20 +302,20 @@ export function MoodPanel({ mood, week, onMood, onAction }: {
       <div className="mt-4 min-h-[104px]">
         {sel ? (
           <motion.div key={mood} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rounded-[14px] bg-[var(--yellow-soft)] p-3.5">
-            <p className="text-[13px] font-bold leading-relaxed text-[var(--ink)]">{sel.hint}</p>
+            <p className="text-[13px] font-bold leading-relaxed text-[var(--ink)]">{L(sel.hint)}</p>
             <button type="button" onClick={() => onAction(sel.action)} className="mt-2.5 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer transition-opacity hover:opacity-90">
-              {sel.cta} →
+              {L(sel.cta)} →
             </button>
           </motion.div>
         ) : (
           <p className="rounded-[14px] bg-[var(--surface2)] p-3.5 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-            Tap a face. It is saved, and after a few days flow. shows how your mood and your wins line up.
+            {tr.mdTap}
           </p>
         )}
       </div>
 
       <div className="mt-auto pt-4">
-        <p className={kicker}>Last 7 days</p>
+        <p className={kicker}>{tr.mdLast7}</p>
         <div className="mt-2 flex items-start justify-between gap-1">
           {week.map((d, i) => (
             <div key={d.day} className="flex flex-col items-center gap-1">
@@ -318,7 +324,7 @@ export function MoodPanel({ mood, week, onMood, onAction }: {
                 {d.mood !== null && <MoodFace color={MOODS[d.mood].color} mood={d.mood} small />}
               </span>
               <span className="text-[10px] font-medium text-[var(--ink3)]">
-                {i === 6 ? 'Today' : new Date(d.day).toLocaleDateString('en-US', { weekday: 'narrow' })}
+                {i === 6 ? tr.today : new Date(d.day).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'narrow' })}
               </span>
             </div>
           ))}
@@ -332,26 +338,27 @@ export function MoodPanel({ mood, week, onMood, onAction }: {
 export function InsightsCard({ insights, wins, onGo, onReview }: {
   insights: Insight[]; wins: number; onGo: (go: 'late' | 'triage') => void; onReview: () => void;
 }) {
+  const tr = useT();
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5 flex flex-col">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <p className="eyebrow">From your own data</p>
-          <h3 className="mt-1.5 text-[22px] leading-tight">What flow. noticed</h3>
+          <p className="eyebrow">{tr.inFromData}</p>
+          <h3 className="mt-1.5 text-[22px] leading-tight">{tr.inNoticed}</h3>
         </div>
-        <button type="button" onClick={onReview} className="shrink-0 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--ink3)] hover:text-[var(--ink)]">Weekly review</button>
+        <button type="button" onClick={onReview} className="shrink-0 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--ink3)] hover:text-[var(--ink)]">{tr.wrOpen}</button>
       </div>
 
       {insights.length === 0 ? (
         <div className="mt-5">
-          <p className="text-[14px] leading-relaxed text-[var(--ink2)]">Insights appear once there is enough to see a pattern. Three things flow. will look for first:</p>
+          <p className="text-[14px] leading-relaxed text-[var(--ink2)]">{tr.inEmptyT}</p>
           <ul className="mt-3 space-y-1.5 text-[14px] text-[var(--ink2)]">
-            <li>Your best hour to get things done</li>
-            <li>How much longer things really take than you estimate</li>
-            <li>Which weekday you finish the most on</li>
+            <li>{tr.inLook1}</li>
+            <li>{tr.inLook2}</li>
+            <li>{tr.inLook3}</li>
           </ul>
           <div className="mt-5">
-            <div className="flex items-center justify-between text-[12px] text-[var(--ink3)]"><span>First insight</span><span>{Math.min(wins, 6)} of 6 wins</span></div>
+            <div className="flex items-center justify-between text-[12px] text-[var(--ink3)]"><span>{tr.inFirst}</span><span>{tr.inOfWins(Math.min(wins, 6))}</span></div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--surface3)]"><div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-500" style={{ width: `${Math.min(100, (wins / 6) * 100)}%` }} /></div>
           </div>
         </div>
@@ -377,22 +384,23 @@ export function InsightsCard({ insights, wins, onGo, onReview }: {
 
 /* ---------------- Me-Time illustrated card + Breathe launch ---------------- */
 export function MeTimeBreatheCard({ image, onBreathe, onReview }: { image: string; onBreathe: () => void; onReview: () => void }) {
+  const tr = useT();
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
       className="relative rounded-[20px] overflow-hidden min-h-[300px] flex flex-col justify-between bg-[#E8601C]">
-      <img src={image} alt="Pip meditating peacefully" className="absolute inset-0 w-full h-full object-cover object-[center_70%]" />
+      <img src={image} alt={tr.meAlt} className="absolute inset-0 w-full h-full object-cover object-[center_70%]" />
       <div className="relative p-5 bg-gradient-to-b from-black/40 via-black/15 to-transparent">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/95">#Always remember</p>
-        <p className="mt-1 text-[23px] leading-[1.1] font-semibold text-white">Make me-time<br />a priority</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/95">{tr.meRemember}</p>
+        <p className="mt-1 text-[23px] leading-[1.1] font-semibold text-white">{tr.meTitle1}<br />{tr.meTitle2}</p>
       </div>
       <div className="relative p-4 bg-gradient-to-t from-black/55 via-black/25 to-transparent flex flex-wrap gap-2">
         <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={onBreathe}
           className="inline-flex items-center gap-1.5 rounded-full bg-white text-[#2A2018] px-4 py-2 text-xs font-semibold cursor-pointer">
-          <Wind className="w-3.5 h-3.5 text-[#2BB673]" /> 1-min breather
+          <Wind className="w-3.5 h-3.5 text-[#2BB673]" /> {tr.meBreathe}
         </motion.button>
         <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={onReview}
           className="inline-flex items-center gap-1.5 rounded-full bg-white/90 text-[#2A2018] px-4 py-2 text-xs font-semibold cursor-pointer">
-          <BookOpen className="w-3.5 h-3.5 text-[#FF6B2C]" /> Weekly review
+          <BookOpen className="w-3.5 h-3.5 text-[#FF6B2C]" /> {tr.wrOpen}
         </motion.button>
       </div>
     </motion.div>
@@ -407,22 +415,24 @@ const BADGE_ICON: Record<Badge['icon'], LucideIcon> = {
 export function BadgesAndLevelCard({ progress, reviews, onReview }: {
   progress: ProgressStats; reviews: WeeklyReview[]; onReview: () => void;
 }) {
+  const tr = useT();
+  const lang = useLang();
   const unlocked = progress.badges.filter(b => b.unlocked).length;
   return (
     <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <p className="eyebrow">Flight log</p>
-          <h2 className="mt-1.5 text-[22px] leading-tight">Level {progress.level} · {progress.rank}</h2>
-          <p className="mt-1 text-[13px] text-[var(--ink3)]">Earned only from things you actually did. Nothing here is guessed.</p>
+          <p className="eyebrow">{tr.blKicker}</p>
+          <h2 className="mt-1.5 text-[22px] leading-tight">{tr.blHead(progress.level, progress.rank)}</h2>
+          <p className="mt-1 text-[13px] text-[var(--ink3)]">{tr.blEarned}</p>
         </div>
         <p className="display mono text-[28px] leading-none"><AnimatedNumber value={progress.xp} /> <span className="text-[14px] text-[var(--ink3)]">XP</span></p>
       </div>
 
       <div className="mt-5">
         <div className="flex items-center justify-between text-[12px] text-[var(--ink3)]">
-          <span>{progress.xpInLevel} / {progress.xpForNext} XP to level {progress.level + 1}</span>
-          <span>{unlocked} of {progress.badges.length} badges</span>
+          <span>{tr.blToLevel(progress.xpInLevel, progress.xpForNext, progress.level + 1)}</span>
+          <span>{tr.blBadges(unlocked, progress.badges.length)}</span>
         </div>
         <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--surface3)] ring-1 ring-[var(--line)]"><div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-500" style={{ width: `${Math.max(2, progress.pct)}%` }} /></div>
       </div>
@@ -436,11 +446,11 @@ export function BadgesAndLevelCard({ progress, reviews, onReview }: {
                 <Icon className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className={`text-[14px] ${b.unlocked ? 'font-semibold text-[var(--ink)]' : 'font-medium text-[var(--ink2)]'}`}>{b.title}</p>
-                <p className="truncate text-[12px] text-[var(--ink3)]">{b.desc}</p>
+                <p className={`text-[14px] ${b.unlocked ? 'font-semibold text-[var(--ink)]' : 'font-medium text-[var(--ink2)]'}`}>{translateGame(tr, b.title)}</p>
+                <p className="truncate text-[12px] text-[var(--ink3)]">{translateGame(tr, b.desc)}</p>
               </div>
               {!b.unlocked && <span className="mono shrink-0 text-[12px] text-[var(--ink3)]">{b.current}/{b.target}</span>}
-              {b.unlocked && <span className="shrink-0 text-[12px] font-medium text-[var(--green)]">Earned</span>}
+              {b.unlocked && <span className="shrink-0 text-[12px] font-medium text-[var(--green)]">{tr.blEarnedBadge}</span>}
             </li>
           );
         })}
@@ -448,18 +458,18 @@ export function BadgesAndLevelCard({ progress, reviews, onReview }: {
 
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--line)] pt-5">
         <div>
-          <p className="text-[14px] font-medium text-[var(--ink)]">Weekly reviews <span className="text-[var(--ink3)]">· {reviews.length} saved</span></p>
-          <p className="mt-0.5 text-[12px] text-[var(--ink3)]">Two minutes on Sunday. Helps your brain remember what went right.</p>
+          <p className="text-[14px] font-medium text-[var(--ink)]">{tr.blReviews} <span className="text-[var(--ink3)]">· {tr.blSaved(reviews.length)}</span></p>
+          <p className="mt-0.5 text-[12px] text-[var(--ink3)]">{tr.blSunday}</p>
         </div>
-        <button type="button" onClick={onReview} className="shrink-0 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--ink3)] hover:text-[var(--ink)]">New review</button>
+        <button type="button" onClick={onReview} className="shrink-0 rounded-full border border-[var(--line-strong)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--ink3)] hover:text-[var(--ink)]">{tr.blNew}</button>
       </div>
       {reviews.length > 0 && (
         <ul className="mt-3 space-y-2">
           {reviews.slice(0, 3).map(r => (
             <li key={r.id} className="rounded-[14px] bg-[var(--surface2)] px-4 py-3">
-              <p className="mono text-[11px] text-[var(--ink3)]">Week of {new Date(r.weekStart).toLocaleDateString([], { month: 'short', day: 'numeric' })} · {r.winsCount} wins · {Math.round((r.focusMinutes / 60) * 10) / 10}h focus</p>
+              <p className="mono text-[11px] text-[var(--ink3)]">{tr.blWeekLine(new Date(r.weekStart).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { month: 'short', day: 'numeric' }), r.winsCount, Math.round((r.focusMinutes / 60) * 10) / 10)}</p>
               <p className="mt-1 text-[14px] leading-snug text-[var(--ink)]">{r.wentWell}</p>
-              {r.nextFocus && <p className="mt-0.5 text-[12px] text-[var(--ink2)]">Next focus: {r.nextFocus}</p>}
+              {r.nextFocus && <p className="mt-0.5 text-[12px] text-[var(--ink2)]">{tr.blNext}{r.nextFocus}</p>}
             </li>
           ))}
         </ul>

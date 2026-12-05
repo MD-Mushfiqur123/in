@@ -65,7 +65,7 @@ import { ShareCards } from './components/ShareCards';
 import { treeStats, TREE_MINUTES, crossedMilestones, crossedGroveTiers } from './lib/grove';
 import { energyCurve, peakWindow, weekdayWins, habitCorrelations, focusStreak, switchCount, bodyDoubleEffect } from './lib/insights';
 import { ROUTINES, type Routine } from './lib/routines';
-import { strings } from './lib/i18n';
+import { strings, setLang, useT, translateRepeat, translateGame, domainLabel, energyLabel, wdShort, wdFull } from './lib/i18n';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
 import type { AiContext, PlanEntry } from './lib/ai';
@@ -87,10 +87,10 @@ const VIEWS: Array<{ id: ViewMode; label: string; icon: LucideIcon }> = [
 ];
 const ghostBtn = 'inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer transition-all hover:border-[var(--ink3)] active:scale-[0.97]';
 
-function greeting(): string {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
+const seasonKey = (m: number): 'snWinter' | 'snSpring' | 'snSummer' | 'snAutumn' =>
+  (m === 11 || m <= 1) ? 'snWinter' : m <= 4 ? 'snSpring' : m <= 7 ? 'snSummer' : 'snAutumn';
+
+
 
 function KpiCard({ label, hint, value, decimals = 0, suffix = '', trend, onClick }: {
   label: string; hint: string; value: number; decimals?: number; suffix?: string;
@@ -257,7 +257,7 @@ export function App() {
       setRaw(prev => prev.map(x => (x.id === item.id ? updated : x)));
       void db.put('items', updated);
       if (soundRef.current) playBell();
-      showToast(`Reminder: ${item.title}`);
+      showToast(t.toastReminder(item.title));
       try {
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           new Notification('flow. reminder', { body: item.title });
@@ -282,7 +282,7 @@ export function App() {
       if (nowMin < h * 60 + m || nudgedRef.current.has(key)) continue;
       nudgedRef.current.add(key);
       if (settings.sound) playBell();
-      showToast(`Anchor: ${a.title}`);
+      showToast(t.toastAnchor(a.title));
       try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('flow. anchor', { body: a.title }); } catch { /* ignore */ }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -329,7 +329,7 @@ export function App() {
   }, [items, domainFilter, energyFilter, hourFilter, selectedDay, range]);
 
   const kpis = useMemo(() => buildKpis(hourEvents, range, listItems), [hourEvents, range, listItems]);
-  const insights = useMemo(() => buildInsights(events, items, range), [events, items, range]);
+  const insights = useMemo(() => buildInsights(events, items, range, strings(settings.lang), settings.lang), [events, items, range, settings.lang]);
   const progress = useMemo(() => buildProgress(events, items, reviews, now), [events, items, reviews, now]);
   const evolutionTiers: EvolutionTier[] = useMemo(() => [
     { level: 1, name: 'Propeller Mk.I', desc: 'The little red plane that started it all.', image: heroImg },
@@ -427,6 +427,7 @@ export function App() {
 
   /* ---------- thirty-feature pack: energy, correlations, streaks, i18n ---------- */
   const t = strings(settings.lang);
+  useEffect(() => { setLang(settings.lang); }, [settings.lang]);
   const dayN = useMemo(() => (settings.firstDay ? Math.max(1, Math.floor((todayStart - startOfDay(settings.firstDay)) / DAY) + 1) : null), [settings.firstDay, todayStart]);
   const season = useMemo(() => {
     const m = new Date(now).getMonth();
@@ -460,7 +461,7 @@ export function App() {
     claimRow(`routine:${r.id}`);
     if (settings.sound) playPop();
     popReward(`+${r.steps.length * 5} XP · ${r.name} added`, '#2E9D6B');
-    showToast(`${r.name} ritual added — ${r.steps.length} pieces landed on today.`);
+    showToast(t.toastRitual(r.name, r.steps.length));
   };
   const addCustomReward = () => {
     const label = rewardDraft.trim();
@@ -473,7 +474,7 @@ export function App() {
   const redeemCustom = (id: string) => {
     const reward = settings.customRewards.find(r => r.id === id);
     if (!reward) return;
-    if (progress.xp < reward.cost) { showToast(`Not yet — ${reward.cost - progress.xp} XP to go.`); return; }
+    if (progress.xp < reward.cost) { showToast(t.toastXpToGo(reward.cost - progress.xp)); return; }
     log({ type: 'shop', ref: `custom:${reward.id}`, value: reward.cost });
     popReward(`${reward.label} 🎉`, '#EC4899');
     celebrate();
@@ -481,7 +482,7 @@ export function App() {
   };
   const removeCustomReward = (id: string) => updateSettings({ customRewards: settings.customRewards.filter(r => r.id !== id) });
   const printMonth = () => {
-    try { window.print(); } catch { showToast('Printing is blocked in this browser.'); }
+    try { window.print(); } catch { showToast(t.toastPrintBlocked); }
   };
 
   /* ---------- smart plan ---------- */
@@ -590,9 +591,9 @@ export function App() {
         steps: cur.steps.map(s => ({ ...s, id: uid(), done: false })),
       };
       saveItem(nextCopy);
-      showToast(`Win logged! Next ${REPEAT_LABEL[cur.repeat].toLowerCase()} copy scheduled.`);
+      showToast(t.toastWinRepeat(translateRepeat(t, REPEAT_LABEL[cur.repeat]).toLowerCase()));
     } else {
-      showToast(`Win logged: ${cur.title.length > 44 ? `${cur.title.slice(0, 44)}…` : cur.title}`);
+      showToast(t.toastWin(cur.title.length > 44 ? `${cur.title.slice(0, 44)}…` : cur.title));
     }
   };
   const shrinkItem = (id: string, starter: string) => {
@@ -607,7 +608,7 @@ export function App() {
     log({ type: 'shrink', itemId: id, domain: cur.domain, energy: 'Low Spoon' });
     if (settings.sound) playPop();
     popReward('+10 XP · Shrunk!', '#A855F7');
-    showToast('Shrunk to a 5-min low-spoon starter. Much kinder.');
+    showToast(t.toastShrunk);
   };
   const quickShrinkFromToday = (item: ItemView) => {
     const first = suggestMicroStarters(item.title, item.domain)[0];
@@ -616,7 +617,7 @@ export function App() {
   const setReminder = (id: string, minutesFromNow: number | null) => {
     if (minutesFromNow === null) {
       patchItem(id, { reminderAt: null });
-      showToast('Reminder cleared.');
+      showToast(t.toastReminderCleared);
       return;
     }
     try {
@@ -627,12 +628,12 @@ export function App() {
     const target = Date.now() + minutesFromNow * 60000;
     patchItem(id, { reminderAt: target });
     const clock = new Date(target).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    showToast(`Reminder set for ${clock}.`);
+    showToast(t.toastReminderSet(clock));
   };
   const scheduleHour = (id: string, hour: number | null) => {
     patchItem(id, { scheduledHour: hour });
     if (settings.sound) playPop();
-    showToast(hour === null ? 'Moved back to unscheduled.' : `Slotted for ${fmtHour(hour)}.`);
+    showToast(hour === null ? t.toastUnslotted : t.toastSlotted(fmtHour(hour)));
   };
   const convertNote = (id: string, p?: { domain: DomainSegment; energy: EnergyLevel; timeEstimateMin: number; plan: Plan }) => {
     const cur = raw.find(i => i.id === id);
@@ -640,15 +641,15 @@ export function App() {
     const plan = p?.plan ?? 'today';
     patchItem(id, { type: 'todo', status: 'Queued', dueAt: planToDue(plan, Date.now()), domain: p?.domain ?? cur.domain, energy: p?.energy ?? cur.energy, timeEstimateMin: p?.timeEstimateMin ?? 10 });
     log({ type: 'converted', itemId: id, domain: p?.domain ?? cur.domain, energy: p?.energy ?? cur.energy, itemType: 'todo' });
-    showToast(`Now a goal for ${plan}: ${cur.title.slice(0, 40)}`);
+    showToast(t.toastNowGoal(plan === 'today' ? t.todayPlan : plan === 'tomorrow' ? t.tomorrowPlan : t.somedayPlan, cur.title.slice(0, 40)));
   };
-  const fileNote = (id: string) => { patchItem(id, { status: 'Filed' }); log({ type: 'filed', itemId: id }); showToast('Kept as a note.'); };
+  const fileNote = (id: string) => { patchItem(id, { status: 'Filed' }); log({ type: 'filed', itemId: id }); showToast(t.toastKeptNote); };
   const deleteItem = (id: string) => {
     const cur = raw.find(i => i.id === id);
     if (!cur) return;
     setRaw(prev => prev.filter(i => i.id !== id));
     void db.remove('items', id);
-    showToast(`Let go: ${cur.title.slice(0, 40)}`, () => { saveItem(cur); showToast('Brought back.'); });
+    showToast(t.toastLetGo(cur.title.slice(0, 40)), () => { saveItem(cur); showToast(t.toastBroughtBack); });
   };
   const setPlan = (id: string, plan: Plan) => patchItem(id, { dueAt: planToDue(plan, Date.now()) });
   const toggleStep = (itemId: string, stepId: string) => {
@@ -666,7 +667,7 @@ export function App() {
     patchItem(id, { focusMinutesLogged: cur.focusMinutesLogged + minutes });
     log({ type: 'focus', itemId: id, value: minutes, domain: cur.domain, energy: cur.energy });
     popReward(`+${minutes * 2} XP · ${minutes}m focus`, '#3B82F6');
-    showToast(`${minutes} minute${minutes === 1 ? '' : 's'} of focus saved.`);
+    showToast(t.toastFocusSaved(minutes));
     if (afterTrees > beforeTrees) {
       const species = crossedMilestones(beforeTrees, afterTrees);
       const tiers = crossedGroveTiers(beforeTrees, afterTrees);
@@ -674,9 +675,9 @@ export function App() {
         try {
           confetti({ particleCount: 130, spread: 85, startVelocity: 42, origin: { y: 0.62 }, colors: ['#2E9D6B', '#E8601C', '#EFB73B', '#E58BB4'], disableForReducedMotion: true });
         } catch { /* confetti is decoration */ }
-        showToast(`🌱 New species unlocked: ${species[species.length - 1].name}! It will appear in your next trees.`);
+        showToast(t.toastSpecies(species[species.length - 1].name));
       }
-      if (tiers.length) showToast(`🏞️ Your grove grew into a ${tiers[tiers.length - 1].name}.`);
+      if (tiers.length) showToast(t.toastTier(tiers[tiers.length - 1].name));
     }
   };
 
@@ -707,15 +708,15 @@ export function App() {
     void db.put('anchors', next);
   };
   const freezeAnchor = (id: string) => {
-    if (tokens.available < 1) { showToast('No freeze tokens yet. They are earned with 7-day win streaks.'); return; }
+    if (tokens.available < 1) { showToast(t.toastNoFreeze); return; }
     const stat = habitData.byRef[id];
-    if (!stat || stat.last30[28]?.frozen) { showToast('Yesterday is already protected by a freeze.'); return; }
+    if (!stat || stat.last30[28]?.frozen) { showToast(t.toastAlreadyFrozen); return; }
     const yesterday = todayStart - DAY;
-    if (events.some(e => e.type === 'habit' && e.ref === id && e.at >= yesterday)) { showToast('You checked in yesterday — nothing to freeze.'); return; }
+    if (events.some(e => e.type === 'habit' && e.ref === id && e.at >= yesterday)) { showToast(t.toastCheckedYesterday); return; }
     log({ type: 'freeze', ref: id });
     if (settings.sound) playPop();
     popReward('Yesterday protected', '#5BB8FF');
-    showToast('Freeze spent. Your streak survives the missed day.');
+    showToast(t.toastFreezeSpent);
   };
 
   /* ---------- Pip AI & weekly report ---------- */
@@ -739,17 +740,17 @@ export function App() {
       applied += 1;
     }
     setAiOpen(false);
-    showToast(applied ? `Plan applied — ${applied} goal${applied === 1 ? '' : 's'} placed on your schedule.` : 'Plan could not be matched to your goals.');
+    showToast(applied ? t.toastPlanApplied(applied) : t.toastPlanFail);
   };
   const addAiSteps = (itemId: string, steps: string[]) => {
     const item = raw.find(i => i.id === itemId);
     if (!item) return;
     const existing = new Set(item.steps.map(s => s.text.toLowerCase()));
     const fresh = steps.filter(s => !existing.has(s.toLowerCase())).map(text => ({ id: uid(), text, done: false }));
-    if (!fresh.length) { showToast('Those steps are already on the task.'); return; }
+    if (!fresh.length) { showToast(t.toastStepsThere); return; }
     saveItem({ ...item, steps: [...item.steps, ...fresh], updatedAt: Date.now() });
     setAiOpen(false);
-    showToast(`${fresh.length} tiny step${fresh.length === 1 ? '' : 's'} added to the task.`);
+    showToast(t.toastStepsAdded(fresh.length));
   };
   const reportData = useMemo(() => (reportOpen ? buildReportData(events, items, anchors, health, now, progress.badges, streak, best, settings.name) : null), [reportOpen, events, items, anchors, health, now, progress.badges, streak, best, settings.name]);
 
@@ -792,7 +793,7 @@ export function App() {
     if (!ownedItems.has(item.id) || equippedItem === item.id) return;
     claimRow(`equipped:${item.id}`);
     if (settings.sound) playPop();
-    showToast(`${item.name} equipped. Looking sharp, Pip!`);
+    showToast(t.toastEquipped(item.name));
   };
   const STREAK_MILESTONES = [7, 14, 30, 50, 100];
   const prevStreakRef = useRef<number | null>(null);
@@ -811,7 +812,7 @@ export function App() {
     popReward(`🔥 ${m}-day streak!`, '#E8601C');
     celebrate();
     if (settings.sound) playWin();
-    showToast(`${m} days in a row — unreal. Your streak card is ready to download in Pip & Badges.`);
+    showToast(t.toastStreakCard(m));
     if (m === 7 || m === 30 || m === 100) setTimeout(() => setJournalAsk(m), 1200);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, streak, game]);
@@ -819,13 +820,13 @@ export function App() {
     if (restToday) {
       const ev = events.find(e => e.type === 'rest' && e.at >= todayStart);
       if (ev) { setEvents(p => p.filter(e => e.id !== ev.id)); void db.remove('events', ev.id); }
-      showToast('Rest day ended. Back in the sky!');
+      showToast(t.toastRestEnded);
       return;
     }
     log({ type: 'rest' });
     if (settings.sound) playPop();
     popReward('Streak protected', '#3B82F6');
-    showToast('Rest day saved. Your streak stays safe while you recharge.');
+    showToast(t.toastRestSaved);
   };
   const saveReview = (r: Omit<WeeklyReview, 'id' | 'createdAt'>) => {
     const rec: WeeklyReview = { ...r, id: uid(), createdAt: Date.now() };
@@ -834,7 +835,7 @@ export function App() {
     log({ type: 'review' });
     celebrate();
     popReward('+40 XP · Weekly Review!', '#FF6B2C');
-    showToast('Weekly review saved to your local flight log.');
+    showToast(t.toastReviewSaved);
   };
   const updateSettings = (patch: Partial<AppSettings>) => {
     const next = { ...settings, ...patch };
@@ -877,16 +878,16 @@ export function App() {
     const nextDraft = { ...healthDraft, [field]: value };
     saveHealth(nextSaved);
     setHealthEdit(sameHealthValues(nextDraft, nextSaved) ? null : { day: todayStart, values: nextDraft });
-    showToast(kind === 'water' ? 'Water updated.' : kind === 'move' ? 'Movement updated.' : 'Daylight updated.');
+    showToast(kind === 'water' ? t.toastWater : kind === 'move' ? t.toastMove : t.toastDaylight);
   };
 
   /* ---------- ten new things ---------- */
   const toggleStar = (id: string) => {
     const cur = raw.find(i => i.id === id);
     if (!cur) return;
-    if (!cur.starred && todaysThree.length >= 3) { showToast('Three is the magic number. Unstar one first.'); return; }
+    if (!cur.starred && todaysThree.length >= 3) { showToast(t.toastThreeMagic); return; }
     patchItem(id, { starred: cur.starred ? undefined : true });
-    if (!cur.starred) { if (settings.sound) playPop(); showToast('Added to today’s three.'); }
+    if (!cur.starred) { if (settings.sound) playPop(); showToast(t.toastAddedThree); }
   };
   const logAdhocWin = (title: string) => {
     const base = makeItem({ title, type: 'todo', domain: 'Life Admin', energy: 'Low Spoon', timeEstimateMin: 5, plan: 'today' });
@@ -899,7 +900,7 @@ export function App() {
     celebrate();
     if (settings.sound) playWin();
     popReward('+25 XP · Win logged', '#2BB673');
-    showToast(`Counted: ${title}`);
+    showToast(t.toastCounted(title));
   };
   const setAnchorReminder = (id: string, time: string | null) => {
     const a = anchors.find(x => x.id === id);
@@ -909,7 +910,7 @@ export function App() {
     void db.put('anchors', next);
     if (time) {
       try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission(); } catch { /* ignore */ }
-      showToast(`I’ll nudge you daily at ${time}.`);
+      showToast(t.toastNudge(time));
     }
   };
   const pairSound = (item: ItemView) => { setSpotlightId(item.id); setFocusOpen(true); setMoodMusic('lofi'); relax.play('lofi', 0.5); };
@@ -917,7 +918,7 @@ export function App() {
     const cur = raw.find(i => i.id === id);
     if (!cur) return;
     patchItem(id, { steps: [{ id: uid(), text, done: false }, ...cur.steps] });
-    showToast('Step one is written. Start there.');
+    showToast(t.toastStepOne);
   };
   const planTomorrow = (picked: ItemView[]) => {
     const due = planToDue('tomorrow', Date.now());
@@ -929,17 +930,17 @@ export function App() {
       void db.put('items', u);
     }
     if (settings.sound) playPop();
-    showToast(`Tomorrow’s three is set: ${picked.length} goal${picked.length === 1 ? '' : 's'}. Nothing to decide in the morning.`);
+    showToast(t.toastTomorrowSet(picked.length));
   };
   const logScreens = (minutes: number) => {
     const next = { ...savedHealth, lateScreensMin: minutes };
     saveHealth(next);
     setHealthEdit(null);
-    showToast('Saved to today’s check-in.');
+    showToast(t.toastCheckinSaved);
   };
   const exportIcs = () => {
     const n = downloadIcs(items);
-    showToast(n ? `Calendar file downloaded with ${n} goal${n === 1 ? '' : 's'}.` : 'No upcoming goals with dates to export yet.');
+    showToast(n ? t.toastIcs(n) : t.toastNoIcs);
   };
 
   /* ---------- planner actions ---------- */
@@ -955,7 +956,7 @@ export function App() {
       n += 1;
     }
     if (settings.sound) playPop();
-    showToast(n ? `Planned ${n} goal${n === 1 ? '' : 's'} onto your timeline.` : 'Nothing to place right now.');
+    showToast(n ? t.toastPlanned(n) : t.toastNothingPlace);
   };
   const clearSlots = () => {
     const slotted = raw.filter(i => typeof i.scheduledHour === 'number');
@@ -964,19 +965,19 @@ export function App() {
       setRaw(prev => prev.map(x => (x.id === updated.id ? updated : x)));
       void db.put('items', updated);
     }
-    showToast(slotted.length ? `Cleared ${slotted.length} time slot${slotted.length === 1 ? '' : 's'}.` : 'No time slots to clear.');
+    showToast(slotted.length ? t.toastClearedSlots(slotted.length) : t.toastNoSlots);
   };
-  const moveTomorrow = (id: string) => { setPlan(id, 'tomorrow'); showToast('Moved to tomorrow.'); };
+  const moveTomorrow = (id: string) => { setPlan(id, 'tomorrow'); showToast(t.toastMovedTomorrow); };
   const planForDay = (day: number) => {
     const d = new Date(day);
-    const text = (typeof window !== 'undefined' && typeof window.prompt === 'function') ? window.prompt(`Add a goal for ${d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}?`) : null;
+    const text = (typeof window !== 'undefined' && typeof window.prompt === 'function') ? window.prompt(t.toastGoalForDay(d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' }))) : null;
     if (!text || !text.trim()) return;
     const it = addItem({ title: text.trim(), type: 'todo', domain: capDomain, energy: capEnergy, timeEstimateMin: capTime, plan: 'someday' });
     const updated: SanctuaryItem = { ...it, dueAt: endOfDay(day), updatedAt: Date.now() };
     setRaw(prev => prev.map(x => (x.id === updated.id ? updated : x)));
     void db.put('items', updated);
     log({ type: 'created', itemId: updated.id, domain: updated.domain, energy: updated.energy, itemType: 'todo' });
-    showToast('Goal added to that day.');
+    showToast(t.toastGoalAddedDay);
   };
 
   /* ---------- boosters ---------- */
@@ -1000,12 +1001,12 @@ export function App() {
     log({ type: 'dumpsprint', value: count });
     celebrate();
     popReward(`+${15 + count * 3} XP · ${count} caught`, '#E9A800');
-    showToast(`${count} thought${count === 1 ? '' : 's'} safely in your inbox. Triage when ready.`);
+    showToast(t.toastInbox(count));
   };
   const claimDopamine = (what: string) => {
     log({ type: 'dopamine', ref: what });
     popReward('+8 XP · Reward chosen', '#EC4899');
-    showToast(`Enjoy: ${what}. You picked it on purpose.`);
+    showToast(t.toastEnjoy(what));
   };
   const finishTransition = (note: string) => {
     log({ type: 'transition' });
@@ -1021,7 +1022,7 @@ export function App() {
   const useFreeze = () => {
     log({ type: 'freeze' });
     popReward('Streak frozen', '#5BB8FF');
-    showToast('Today is covered. Your streak is safe.');
+    showToast(t.toastTodayCovered);
   };
   const pickFromWheel = (item: ItemView) => {
     log({ type: 'shuffle', itemId: item.id });
@@ -1047,7 +1048,7 @@ export function App() {
     }
     setSettings(s);
     setNow(ts);
-    showToast(r.example ? 'Example week loaded. Remove it any time in Settings.' : r.firstGoals.length ? 'Saved. Your goals are on the list.' : 'Saved. Add a goal whenever one appears.');
+    showToast(r.example ? t.toastExampleLoaded : r.firstGoals.length ? t.toastSavedGoals : t.toastSavedWhenever);
     if (!r.example) { setView('all'); setTourStep(0); setTourOpen(true); }
   };
   const loadExample = () => {
@@ -1065,7 +1066,7 @@ export function App() {
     void db.replace(next);
     setRaw(next.items); setEvents(next.events); setAnchors(next.anchors);
     skipLevelJump.current = true;
-    showToast('Example week loaded. Remove it any time in Settings.');
+    showToast(t.toastExampleLoaded);
   };
   const removeExample = () => {
     const exIds = new Set(raw.filter(i => i.source === 'example').map(i => i.id));
@@ -1081,7 +1082,7 @@ export function App() {
     };
     void db.replace(next);
     setRaw(next.items); setEvents(next.events); setAnchors(next.anchors);
-    showToast('Example data removed. Your own entries are untouched.');
+    showToast(t.toastExampleRemoved);
   };
   const buildBackupText = () => JSON.stringify({ app: 'flow', version: 3, exportedAt: new Date().toISOString(), items: raw, events, anchors, reviews, health, game, settings }, null, 2);
   const exportBackup = () => { setPwValue(''); setPwSheet('export'); };
@@ -1096,8 +1097,8 @@ export function App() {
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       try { localStorage.setItem('flow-last-backup', String(Date.now())); } catch { /* storage may be unavailable */ }
-      showToast('Encrypted backup downloaded. The password cannot be recovered \u2014 keep it safe.');
-    } catch { showToast('Could not create the backup in this browser.'); }
+      showToast(t.toastBackupDone);
+    } catch { showToast(t.toastBackupFail); }
   };
   const applyImportData = async (data: { items?: unknown[]; events?: unknown[]; anchors?: unknown[]; reviews?: unknown[]; health?: unknown[]; game?: unknown[]; settings?: Partial<AppSettings> }) => {
     if (!data || !Array.isArray(data.items)) throw new Error('not a flow backup');
@@ -1113,24 +1114,24 @@ export function App() {
     const s = db.snapshot;
     setRaw(s.items); setEvents(s.events); setAnchors(s.anchors); setReviews(s.reviews); setHealth(s.health); setGame(s.game); setSettings(s.settings);
     setHealthEdit(null);
-    showToast(`Imported ${s.items.length} goals and notes.`);
+    showToast(t.toastImported(s.items.length));
   };
   const importBackup = async (file: File) => {
     try {
       const text = await file.text();
       if (isEncryptedBackup(text)) { setPendingEnc(text); setPwValue(''); setPwSheet('import'); return; }
       await applyImportData(JSON.parse(text));
-    } catch { showToast('That file is not a flow backup.'); }
+    } catch { showToast(t.toastNotBackup); }
   };
   const confirmPw = async () => {
-    if (pwValue.length < 4) { showToast('Use at least 4 characters.'); return; }
+    if (pwValue.length < 4) { showToast(t.toastPwShort); return; }
     if (pwSheet === 'export') { setPwSheet(null); await downloadEncrypted(pwValue); return; }
     if (pwSheet === 'import' && pendingEnc) {
       try {
         const plain = await decryptBackupText(pendingEnc, pwValue);
         setPwSheet(null); setPendingEnc(null);
         await applyImportData(JSON.parse(plain));
-      } catch { showToast('Wrong password \u2014 the backup stays locked.'); }
+      } catch { showToast(t.toastWrongPw); }
     }
   };
   const wipe = async () => {
@@ -1139,13 +1140,13 @@ export function App() {
     setHealthEdit(null);
     setSettings({ ...DEFAULT_SETTINGS, theme: settings.theme, sound: settings.sound, reduceMotion: settings.reduceMotion });
     setSettingsOpen(false); setSelectedDay(null); setHourFilter(null); setDomainFilter('All'); setEnergyFilter('All'); setActiveTag(null); setTab('all'); setQuery('');
-    showToast('Everything erased. Fresh start.');
+    showToast(t.toastErased);
   };
 
   /* ---------- focus & capture ---------- */
   const openFocus = (item?: ItemView | null, preset?: number) => {
     const target = item ?? nextUp;
-    if (!target) { showToast('Add a goal first, then focus on it.'); focusCapture(); return; }
+    if (!target) { showToast(t.toastAddGoalFirst); focusCapture(); return; }
     setSpotlightId(target.id);
     setFocusPreset(preset ?? null);
     setFocusOpen(true);
@@ -1181,7 +1182,7 @@ export function App() {
     setCapRepeat('none');
     if (settings.sound) playPop();
     const where = plan === 'today' ? 'Added to today.' : plan === 'tomorrow' ? 'Added to tomorrow.' : 'Saved for someday.';
-    showToast(type === 'note' ? 'Parked in your inbox. Sort it later.' : capParsed.understood.length ? `${where} Understood: ${capParsed.understood.join(' · ')}.` : where);
+    showToast(type === 'note' ? t.toastParked : capParsed.understood.length ? `${where} ${t.understood} ${capParsed.understood.join(' · ')}.` : where);
   };
 
   /* ---------- keyboard shortcuts ---------- */
@@ -1246,7 +1247,7 @@ export function App() {
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]">
         <div className="pop text-center">
           <span className="mx-auto flex w-14 h-14 items-center justify-center rounded-[14px] bg-[var(--ink)] text-[var(--bg)] text-2xl font-semibold">f<span className="text-[var(--accent)]">.</span></span>
-          <p className="mt-4 text-sm font-medium text-[var(--ink2)]">Opening your flow…</p>
+          <p className="mt-4 text-sm font-medium text-[var(--ink2)]">{t.openingFlow}</p>
         </div>
       </div>
     );
@@ -1262,7 +1263,7 @@ export function App() {
 
   const hasActivity = hourEvents.some(e => e.type === 'completed' || e.type === 'created' || e.type === 'focus');
   const hasRangeActivity = segEvents.length > 0;
-  const dateLabel = new Date(now).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  const dateLabel = new Date(now).toLocaleDateString(settings.lang === 'ru' ? 'ru-RU' : [], { weekday: 'long', month: 'long', day: 'numeric' });
   const remainingMin = todayOpen.reduce((a, v) => a + v.timeEstimateMin, 0);
   const hasFilters = domainFilter !== 'All' || energyFilter !== 'All' || hourFilter !== null || selectedDay !== null || activeTag !== null;
   const resetFilters = () => { setDomainFilter('All'); setEnergyFilter('All'); setHourFilter(null); setSelectedDay(null); setActiveTag(null); };
@@ -1319,12 +1320,12 @@ export function App() {
           <HeroHeader
             image={craft.image}
             craft={craft.name}
-            greeting={`${greeting()}${settings.name ? `, ${settings.name}` : ''}!`}
+            greeting={`${(h => h < 12 ? t.grMorning : h < 18 ? t.grAfternoon : t.grEvening)(new Date(now).getHours())}${settings.name ? `, ${settings.name}` : ''}!`}
             subtitle={[
               t.goalsLeftToday(todayOpen.length),
-              streak > 0 ? `${streak}-day streak` : null,
+              streak > 0 ? t.hsStreak(streak) : null,
               dayN ? t.dayOfJourney(dayN) : null,
-              `${season.name} ${season.emoji}`,
+              `${t[seasonKey(new Date(now).getMonth())]} ${season.emoji}`,
             ].filter(Boolean).join(' · ')}
             remainingCount={todayOpen.length}
             remainingMin={remainingMin}
@@ -1401,7 +1402,7 @@ export function App() {
                 inboxCount={inboxNotes.length} onTriage={() => setTriageOpen(true)} dateLabel={dateLabel}
               />
               <AnchorsCard anchors={anchors} doneIds={anchorData.doneToday} streaks={anchorData.streaks} onToggle={toggleAnchor} onAdd={addAnchor} onRemove={removeAnchor} onRemind={setAnchorReminder} />
-              <MoodPanel mood={mood} week={weekMood} onMood={i => { log({ type: 'mood', value: i }); if (settings.sound) playPop(); popReward('+5 XP · Checked in', '#E9A800'); }} onAction={onMoodAction} />
+              <MoodPanel mood={mood} week={weekMood} onMood={i => { log({ type: 'mood', value: i }); if (settings.sound) playPop(); popReward(t.rewardCheckin, '#E9A800'); }} onAction={onMoodAction} />
             </div>
           )}
 
@@ -1455,10 +1456,10 @@ export function App() {
           {/* Quick capture: one line for the thought, a quiet line beneath for the options */}
           {(view === 'all' || view === 'today' || view === 'schedule') && (
             <form onSubmit={submitCapture} data-tour="capture" className="card pop p-4 sm:p-5">
-              <label htmlFor="capture-input" className="eyebrow">Add something</label>
+              <label htmlFor="capture-input" className="eyebrow">{t.addSomething}</label>
               <div className="mt-2 flex items-center gap-3">
                 <input id="capture-input" value={capTitle} onChange={e => setCapTitle(e.target.value)}
-                  placeholder={capType === 'todo' ? 'Try “Email Sam tomorrow 10m !high #work”' : 'Park a thought. Sort it later.'}
+                  placeholder={capType === 'todo' ? t.capPhTodo : t.capPhNote}
                   className="display min-w-0 flex-1 bg-transparent text-[17px] leading-tight text-[var(--ink)] outline-none placeholder:text-[var(--ink3)]" />
                 {voice.supported && (
                   <button type="button" onClick={voice.toggle} aria-label={voice.listening ? 'Stop listening' : 'Voice capture'} title={voice.listening ? 'Stop' : 'Speak instead of typing'}
@@ -1468,26 +1469,26 @@ export function App() {
                 )}
                 <button type="submit" disabled={!capTitle.trim()}
                   className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[14px] font-medium text-white cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35">
-                  Add <CornerDownLeft className="hidden h-3.5 w-3.5 sm:block" />
+                  {t.add} <CornerDownLeft className="hidden h-3.5 w-3.5 sm:block" />
                 </button>
               </div>
               {capParsed.understood.length > 0 && (
                 <p className="fade mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink3)]" aria-live="polite">
-                  Understood:
+                  {t.understood}
                   {capParsed.understood.map(u => <span key={u} className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink2)]">{u}</span>)}
                 </p>
               )}
               <div className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-2 border-t border-[var(--line)] pt-4">
-                <Seg options={[{ value: 'todo', label: 'Goal' }, { value: 'note', label: 'Note' }]} value={capType} onChange={setCapType} ariaLabel="Type" />
+                <Seg options={[{ value: 'todo', label: t.segGoal }, { value: 'note', label: t.segNote }]} value={capType} onChange={setCapType} ariaLabel="Type" />
                 {capType === 'todo' && (
                   <>
-                    <Seg options={[{ value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }, { value: 'someday', label: 'Someday' }]} value={capPlan} onChange={setCapPlan} ariaLabel="When" />
-                    <Select ariaLabel="Repeat" value={capRepeat} onChange={v => setCapRepeat(v as RepeatFreq)} options={REPEATS.map(r => ({ value: r, label: r === 'none' ? 'Once' : REPEAT_LABEL[r] }))} />
+                    <Seg options={[{ value: 'today', label: t.todayPlan }, { value: 'tomorrow', label: t.tomorrowPlan }, { value: 'someday', label: t.somedayPlan }]} value={capPlan} onChange={setCapPlan} ariaLabel="When" />
+                    <Select ariaLabel="Repeat" value={capRepeat} onChange={v => setCapRepeat(v as RepeatFreq)} options={REPEATS.map(r => ({ value: r, label: r === 'none' ? t.once : translateRepeat(t, REPEAT_LABEL[r]) }))} />
                   </>
                 )}
-                <Select ariaLabel="Area" value={capDomain} onChange={v => setCapDomain(v as DomainSegment)} options={DOMAINS.map(d => ({ value: d, label: d }))} />
-                <Select ariaLabel="Energy" value={capEnergy} onChange={v => setCapEnergy(v as EnergyLevel)} options={ENERGIES.map(en => ({ value: en, label: en }))} />
-                <Select ariaLabel="Minutes" value={String(capTime)} onChange={v => setCapTime(Number(v))} options={[5, 10, 15, 25, 45].map(m => ({ value: String(m), label: `${m} min` }))} mono />
+                <Select ariaLabel="Area" value={capDomain} onChange={v => setCapDomain(v as DomainSegment)} options={DOMAINS.map(d => ({ value: d, label: domainLabel(t, d) }))} />
+                <Select ariaLabel="Energy" value={capEnergy} onChange={v => setCapEnergy(v as EnergyLevel)} options={ENERGIES.map(en => ({ value: en, label: energyLabel(t, en) }))} />
+                <Select ariaLabel="Minutes" value={String(capTime)} onChange={v => setCapTime(Number(v))} options={[5, 10, 15, 25, 45].map(m => ({ value: String(m), label: `${m} ${t.minShort}` }))} mono />
               </div>
             </form>
           )}
@@ -1510,8 +1511,8 @@ export function App() {
                 <DayTimeline items={items} now={now} isDark={isDark} onSchedule={scheduleHour} onFocus={item => openFocus(item)} onComplete={toggleComplete} />
               ) : (
                 <div className="card p-5">
-                  <p className="eyebrow">Open timeline</p>
-                  <h3 className="mt-1 text-[17px] font-semibold">Today's hours</h3>
+                  <p className="eyebrow">{t.openTimeline}</p>
+                  <h3 className="mt-1 text-[17px] font-semibold">{t.todaysHours}</h3>
                   <DayTimeline items={items} now={now} isDark={isDark} onSchedule={scheduleHour} onFocus={item => openFocus(item)} onComplete={toggleComplete} />
                 </div>
               )}
@@ -1521,7 +1522,7 @@ export function App() {
           {showCalendar && (
             <>
               <div className="flex justify-end -mb-2">
-                <button type="button" onClick={printMonth} className={ghostBtn}><Printer className="w-4 h-4" /> Print this month</button>
+                <button type="button" onClick={printMonth} className={ghostBtn}><Printer className="w-4 h-4" /> {t.printMonth}</button>
               </div>
               <CalendarPanel
                 weeks={calWeeks}
@@ -1561,7 +1562,7 @@ export function App() {
                 onSave={() => {
                   saveHealth(healthDraft);
                   setHealthEdit(null);
-                  showToast(Object.values(healthDraft).every(value => value === null) ? 'Check-in cleared.' : 'Check-in saved.');
+                  showToast(Object.values(healthDraft).every(value => value === null) ? t.toastCheckinCleared : t.toastCheckinSaved);
                 }}
                 onLogQuick={quickLog}
               />
@@ -1573,8 +1574,8 @@ export function App() {
               )}
               {correlations.length > 0 && (
                 <section className="card p-5" aria-label="Habits that pay">
-                  <p className="eyebrow !text-[var(--green)]">Habits that pay</p>
-                  <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">Wins the day after each habit, from your own logs.</p>
+                  <p className="eyebrow !text-[var(--green)]">{t.habitsPay}</p>
+                  <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">{t.habitsPaySub}</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
                     {correlations.map(c => {
                       const lift = c.onAvg - c.offAvg;
@@ -1622,12 +1623,12 @@ export function App() {
                           <Zap className="h-3.5 w-3.5" /> {t.justTwoMinutes}
                         </motion.button>
                       </div>
-                      <p className="mt-2 text-[11px] font-bold text-[var(--ink3)]">Tip: the ⛶ inside focus is zen mode. Every 30 minutes plants a grove tree.</p>
+                      <p className="mt-2 text-[11px] font-bold text-[var(--ink3)]">{t.zenTip}</p>
                     </>
                   ) : (
                     <>
-                      <p className="mt-3 text-[13px] font-medium text-[var(--ink2)]">No goal is waiting right now. Add one and the ring is ready.</p>
-                      <button type="button" onClick={focusCapture} className={`${ghostBtn} mt-4 self-start`}>Add a goal</button>
+                      <p className="mt-3 text-[13px] font-medium text-[var(--ink2)]">{t.noGoalWaiting}</p>
+                      <button type="button" onClick={focusCapture} className={`${ghostBtn} mt-4 self-start`}>{t.addAGoal}</button>
                     </>
                   )}
                   <div className="mt-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-5">
@@ -1654,13 +1655,13 @@ export function App() {
                   </div>
                 </section>
                 <section className="card p-5" aria-label="Focus this week">
-                  <p className="eyebrow">Focus this week</p>
-                  <h3 className="mt-1 text-[17px] font-semibold tracking-tight">When you sat down</h3>
+                  <p className="eyebrow">{t.focusThisWeek}</p>
+                  <h3 className="mt-1 text-[17px] font-semibold tracking-tight">{t.whenYouSat}</h3>
                   {focusWeekMin === 0 ? (
                     <div className="mt-6 flex flex-1 flex-col items-center justify-center pb-6 text-center">
                       <svg width="180" height="52" viewBox="0 0 180 52" aria-hidden className="text-[var(--surface3)]"><path d="M4 38 C 34 38, 44 22, 68 24 S 110 40, 136 18 S 164 10, 176 14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 9" /></svg>
-                      <p className="mt-4 text-[14px] font-medium text-[var(--ink2)]">No sessions this week yet.</p>
-                      <p className="mt-1 max-w-[30ch] text-[13px] leading-snug text-[var(--ink3)]">Run one focus session and your week appears here, day by day.</p>
+                      <p className="mt-4 text-[14px] font-medium text-[var(--ink2)]">{t.noSessionsWeek}</p>
+                      <p className="mt-1 max-w-[30ch] text-[13px] leading-snug text-[var(--ink3)]">{t.runOneSession}</p>
                     </div>
                   ) : (
                   <div className="mt-4 flex h-[140px] items-end gap-2">
@@ -1673,7 +1674,7 @@ export function App() {
                           <span className="mono text-[10px] font-bold text-[var(--ink3)]">{d.mins > 0 ? `${d.mins}m` : ''}</span>
                           <div className={`w-full rounded-t-[6px] transition-[height] duration-500 ${isToday ? 'bg-[var(--accent)]' : 'bg-[var(--green)]/60'}`} style={{ height: `${h}%` }} />
                           <span className={`text-[9.5px] font-bold ${isToday ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>
-                            {new Date(d.day).toLocaleDateString([], { weekday: 'short' })}
+                            {new Date(d.day).toLocaleDateString(settings.lang === 'ru' ? 'ru-RU' : [], { weekday: 'short' })}
                           </span>
                         </div>
                       );
@@ -1698,11 +1699,11 @@ export function App() {
                 <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(o => !o)}
                   className="flex min-w-0 flex-1 items-center gap-2.5 cursor-pointer text-left">
                   <SlidersHorizontal className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-                  <span className="eyebrow shrink-0">Filters</span>
+                  <span className="eyebrow shrink-0">{t.filters}</span>
                   <span className="min-w-0 truncate text-[12px] font-semibold text-[var(--ink2)]">
                     {selectedDay !== null ? range.label : DATE_RANGE_LABELS[dateRange].short}
-                    {' · '}{domainFilter === 'All' ? 'All areas' : domainFilter}
-                    {' · '}{energyFilter === 'All' ? 'Any energy' : energyFilter}
+                    {' · '}{domainFilter === 'All' ? t.allAreas : domainFilter}
+                    {' · '}{energyFilter === 'All' ? t.anyEnergy : energyFilter}
                     {hourFilter !== null ? ` · ${hourLabel}` : ''}{activeTag !== null ? ` · #${activeTag}` : ''}
                   </span>
                   <motion.span animate={{ rotate: filtersOpen ? 180 : 0 }} transition={MOMENTUM} className="shrink-0 text-[var(--ink3)]">
@@ -1711,22 +1712,22 @@ export function App() {
                 </button>
                 {hasFilters && (
                   <button type="button" onClick={resetFilters} className="shrink-0 inline-flex items-center gap-1 px-2 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer">
-                    <RotateCcw className="w-3.5 h-3.5" /> Reset
+                    <RotateCcw className="w-3.5 h-3.5" /> {t.resetF}
                   </button>
                 )}
               </div>
               {filtersOpen && (
                 <div className="mt-3 flex flex-col gap-2.5 border-t border-[var(--line)] pt-3">
                   <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                    <span className="shrink-0 mr-1 eyebrow">When</span>
+                    <span className="shrink-0 mr-1 eyebrow">{t.whenF}</span>
                     {RANGES.map(r => (
                       <Chip key={r} active={selectedDay === null && dateRange === r} onClick={() => { setDateRange(r); setSelectedDay(null); }}>{DATE_RANGE_LABELS[r].short}</Chip>
                     ))}
                     {selectedDay !== null && <Chip active onClick={() => setSelectedDay(null)}>{range.label} ✕</Chip>}
                   </div>
                   <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                    <span className="shrink-0 mr-1 eyebrow">Area</span>
-                    <Chip active={domainFilter === 'All'} onClick={() => setDomainFilter('All')}>All</Chip>
+                    <span className="shrink-0 mr-1 eyebrow">{t.area}</span>
+                    <Chip active={domainFilter === 'All'} onClick={() => setDomainFilter('All')}>{t.allF}</Chip>
                     {DOMAINS.map(d => (
                       <Chip key={d} active={domainFilter === d} onClick={() => setDomainFilter(domainFilter === d ? 'All' : d)}>
                         <span className="h-2 w-2 rounded-full" style={{ background: domainColor(d, isDark) }} />{d}
@@ -1734,12 +1735,12 @@ export function App() {
                     ))}
                   </div>
                   <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                    <span className="shrink-0 mr-1 eyebrow">Energy</span>
-                    <Chip active={energyFilter === 'All'} onClick={() => setEnergyFilter('All')}>Any</Chip>
+                    <span className="shrink-0 mr-1 eyebrow">{t.energy}</span>
+                    <Chip active={energyFilter === 'All'} onClick={() => setEnergyFilter('All')}>{t.anyF}</Chip>
                     {ENERGIES.map(en => (
                       <Chip key={en} active={energyFilter === en} onClick={() => setEnergyFilter(energyFilter === en ? 'All' : en)}><EnergyDots energy={en} />{en}</Chip>
                     ))}
-                    {hourFilter !== null && <Chip active onClick={() => setHourFilter(null)}>Time block {hourLabel} ✕</Chip>}
+                    {hourFilter !== null && <Chip active onClick={() => setHourFilter(null)}>{t.timeBlock} {hourLabel} ✕</Chip>}
                     {activeTag !== null && <Chip active onClick={() => setActiveTag(null)}>#{activeTag} ✕</Chip>}
                   </div>
                 </div>
@@ -1751,13 +1752,13 @@ export function App() {
           {showAnalytics && (
             <>
               <div className="flex justify-end -mb-2">
-                <button type="button" onClick={() => setReportOpen(true)} className={ghostBtn}><BarChart3 className="w-4 h-4" /> Weekly report (PDF)</button>
+                <button type="button" onClick={() => setReportOpen(true)} className={ghostBtn}><BarChart3 className="w-4 h-4" /> {t.weeklyReport}</button>
               </div>
               <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-start" aria-label="Summary">
-                <KpiCard label="Goals finished" hint={kpis.done ? 'in this range' : 'Your first finished goal shows up here.'} value={kpis.done} trend={kpis.doneT} onClick={() => goList('todo')} />
-                <KpiCard label="Notes captured" hint={kpis.notes ? `${kpis.inbox} still waiting to be sorted` : 'Park a thought and it will be counted here.'} value={kpis.notes} trend={kpis.notesT} onClick={() => goList('inbox')} />
-                <KpiCard label="Focus time" hint={kpis.focusHours ? 'in focus and body-double sessions' : 'Start a timer in focus mode to log time.'} value={kpis.focusHours} decimals={1} suffix="h" trend={kpis.focusT} onClick={() => goList('quick_wins')} />
-                <KpiCard label="Needs a nudge" hint={kpis.waiting ? 'untouched for three days or waiting in your inbox' : 'Nothing is piling up.'} value={kpis.waiting} trend={{ up: kpis.waiting === 0, label: kpis.waiting ? 'waiting on you' : 'all clear', has: true }} onClick={() => goList('nudge')} />
+                <KpiCard label={t.kpiGoals} hint={kpis.done ? t.kpiDoneHint1 : t.kpiDoneHint2} value={kpis.done} trend={kpis.doneT} onClick={() => goList('todo')} />
+                <KpiCard label={t.kpiNotes} hint={kpis.notes ? t.kpiNotesHint1(kpis.inbox) : t.kpiNotesHint2} value={kpis.notes} trend={kpis.notesT} onClick={() => goList('inbox')} />
+                <KpiCard label={t.kpiFocus} hint={kpis.focusHours ? t.kpiFocusHint1 : t.kpiFocusHint2} value={kpis.focusHours} decimals={1} suffix="h" trend={kpis.focusT} onClick={() => goList('quick_wins')} />
+                <KpiCard label={t.kpiNudge} hint={kpis.waiting ? t.kpiNudgeHint1 : t.kpiNudgeHint2} value={kpis.waiting} trend={{ up: kpis.waiting === 0, label: kpis.waiting ? t.waitingOnYou : t.allClear, has: true }} onClick={() => goList('nudge')} />
               </section>
 
               <div className="grid gap-4 sm:gap-5 lg:grid-cols-3 items-stretch">
@@ -1765,16 +1766,16 @@ export function App() {
                   {hasActivity ? (
                     <MomentumChart data={series} periodLabel={range.label} />
                   ) : (
-                    <EmptyChart kicker={range.label} title="Your chart starts with your first win" body="Finish a goal, capture a note or sit a focus timer, and this line draws itself from what you actually did.">
-                      {raw.length === 0 && <button type="button" onClick={loadExample} className={emptyBtn}>Load an example week</button>}
-                      <button type="button" onClick={focusCapture} className={emptyBtn}>Add a goal</button>
+                    <EmptyChart kicker={range.label} title={t.chartStartT} body={t.chartStartB}>
+                      {raw.length === 0 && <button type="button" onClick={loadExample} className={emptyBtn}>{t.loadExampleWeek}</button>}
+                      <button type="button" onClick={focusCapture} className={emptyBtn}>{t.addAGoal}</button>
                     </EmptyChart>
                   )}
                 </div>
                 {listItems.length > 0 ? (
                   <DomainDonut items={listItems} activeDomain={domainFilter} onSelectDomain={setDomainFilter} activeEnergy={energyFilter} onSelectEnergy={setEnergyFilter} isDark={isDark} />
                 ) : (
-                  <EmptyChart kicker="Where it went" title="Nothing to measure yet" body="Add a few goals or notes and this shows how they spread across areas and energy levels." />
+                  <EmptyChart kicker={t.whereItWent} title={t.nothingMeasure} body={t.nothingMeasureB} />
                 )}
               </div>
 
@@ -1782,7 +1783,7 @@ export function App() {
                 {hasRangeActivity ? (
                   <HourBars slots={hourly} selectedHour={hourFilter} onSelectHour={setHourFilter} />
                 ) : (
-                  <EmptyChart kicker="Time, made visible" title="No hours logged yet" body="Once you finish goals at different times of day, your best hours show up here." />
+                  <EmptyChart kicker={t.timeVisible} title={t.noHoursYet} body={t.noHoursB} />
                 )}
                 <InsightsCard insights={insights} wins={totalWins} onGo={go => (go === 'triage' ? setTriageOpen(true) : goList('today'))} onReview={() => setReviewOpen(true)} />
               </div>
@@ -1798,11 +1799,11 @@ export function App() {
                     </div>
                     {peak ? (
                       <p className="mt-3 rounded-[14px] bg-[var(--accent-soft)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--accent)]">
-                        {t.bestWindow(peak.label)} — {Math.round(peak.mins / 60 * 10) / 10}h focused there. Guard it fiercely.
+                        {t.bestWindow(peak.label)} {t.focusThere(Math.round(peak.mins / 60 * 10) / 10)}
                       </p>
                     ) : (
                       <p className="mt-3 rounded-[14px] bg-[var(--surface2)] px-3.5 py-2.5 text-[13px] font-bold text-[var(--ink2)]">
-                        Sit a few focus timers and your best hours will surface here.
+                        {t.sitFewTimers}
                       </p>
                     )}
                     <div className="mt-4 flex h-[120px] items-end gap-1.5">
@@ -1821,11 +1822,11 @@ export function App() {
                   </section>
                   <section className="card p-5" aria-label="Best day">
                     <p className="eyebrow !text-[var(--accent)]">{t.bestDay}</p>
-                    <p className="display mono mt-2 text-[28px] font-extrabold leading-none text-[var(--ink)]">{bestDay && bestDay.total > 0 ? bestDay.name : '—'}</p>
+                    <p className="display mono mt-2 text-[28px] font-extrabold leading-none text-[var(--ink)]">{bestDay && bestDay.total > 0 ? wdFull(settings.lang, bestDay.day) : '—'}</p>
                     <p className="mt-2 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
                       {bestDay && bestDay.total > 0
-                        ? `Your wins cluster on ${bestDay.name}s — ${bestDay.avg} per day on average over the last six weeks.`
-                        : 'Finish wins on different days and your rhythm will show up here.'}
+                        ? t.bestDayCluster(wdFull(settings.lang, bestDay.day), bestDay.avg)
+                        : t.bestDayHint}
                     </p>
                     <div className="mt-4 space-y-1.5">
                       {weekDays.map(d => {
@@ -1834,7 +1835,7 @@ export function App() {
                         const isBest = bestDay !== undefined && d.day === bestDay.day && d.total > 0;
                         return (
                           <div key={d.day} className="flex items-center gap-2">
-                            <span className={`w-9 shrink-0 text-[11px] font-bold ${isBest ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>{d.name.slice(0, 3)}</span>
+                            <span className={`w-9 shrink-0 text-[11px] font-bold ${isBest ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>{wdShort(settings.lang, d.day)}</span>
                             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--surface2)]">
                               <div className={`h-full rounded-full ${isBest ? 'bg-[var(--accent)]' : 'bg-[var(--green)]/60'}`} style={{ width: `${w}%` }} />
                             </div>
@@ -1845,7 +1846,7 @@ export function App() {
                     </div>
                     {bodyDouble.days > 0 && (
                       <p className="mt-4 rounded-[14px] bg-[var(--blue-soft)] px-3.5 py-2.5 text-[12px] font-bold leading-relaxed text-[var(--blue)]">
-                        With a body double you average {bodyDouble.onAvg} wins/day vs {bodyDouble.offAvg} alone — working together pays.
+                        {t.bodyDoubleNote(bodyDouble.onAvg, bodyDouble.offAvg)}
                       </p>
                     )}
                   </section>
@@ -1873,29 +1874,29 @@ export function App() {
                   <img src={pipMood.id === 'asleep' ? sleepImg : wavingImg} alt="Pip" className="h-20 w-20 shrink-0 rounded-[16px] object-cover" />
                   <div className="min-w-0">
                     <p className="text-[15px] font-semibold leading-snug text-[var(--ink)]">{pipMood.line}</p>
-                    <p className="mono mt-1 text-[11px] font-bold text-[var(--ink3)]">{pipMood.id === 'asleep' ? 'Bedtime mode · 11 PM – 6 AM' : `Streak ${streak} · Level ${progress.level} · ${progress.rank}`}</p>
+                    <p className="mono mt-1 text-[11px] font-bold text-[var(--ink3)]">{pipMood.id === 'asleep' ? t.bedtimeMode : t.streakLevel(streak, progress.level, translateGame(t, progress.rank))}</p>
                   </div>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-3">
                   <div className="rounded-[14px] bg-[var(--surface2)] p-3">
                     <p className="display mono text-[22px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={winsThisWeek} /></p>
-                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">wins this week</p>
+                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">{t.winsThisWeek}</p>
                   </div>
                   <div className="rounded-[14px] bg-[var(--surface2)] p-3">
                     <p className="display mono text-[22px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round((focusMinThisWeek / 60) * 10) / 10} decimals={1} suffix="h" /></p>
-                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">of focus</p>
+                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">{t.ofFocus}</p>
                   </div>
                   <div className="rounded-[14px] bg-[var(--surface2)] p-3">
                     <p className="display mono text-[22px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={treeStats(events, now).trees} /></p>
-                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">trees planted</p>
+                    <p className="mt-1 text-[11px] font-extrabold text-[var(--ink)]">{t.treesPlanted}</p>
                   </div>
                 </div>
               </section>
               <section className="card p-5" aria-label="Custom rewards">
                 <p className="eyebrow !text-[var(--accent)]">{t.customRewards}</p>
-                <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">Spend 200 XP on something you actually want. You earned it.</p>
+                <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">{t.spend200}</p>
                 {settings.customRewards.length === 0 && (
-                  <p className="mt-3 rounded-[14px] bg-[var(--surface2)] p-3 text-[12.5px] leading-relaxed font-medium text-[var(--ink2)]">No rewards yet. Add one below — hit a streak, spend it guilt-free.</p>
+                  <p className="mt-3 rounded-[14px] bg-[var(--surface2)] p-3 text-[12.5px] leading-relaxed font-medium text-[var(--ink2)]">{t.noRewardsYet}</p>
                 )}
                 {settings.customRewards.length > 0 && (
                   <ul className="mt-3 space-y-2">
@@ -1906,7 +1907,7 @@ export function App() {
                         <span className="mono text-[11px] font-bold text-[var(--ink3)]">{r.cost} XP</span>
                         <button type="button" onClick={() => redeemCustom(r.id)} disabled={progress.xp < r.cost}
                           className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35">
-                          Redeem
+                          {t.redeem}
                         </button>
                         <button type="button" onClick={() => removeCustomReward(r.id)} aria-label="Remove reward" className="text-[var(--ink3)] hover:text-[var(--red)] cursor-pointer"><X className="w-4 h-4" /></button>
                       </li>
@@ -1914,7 +1915,7 @@ export function App() {
                   </ul>
                 )}
                 <form onSubmit={e => { e.preventDefault(); addCustomReward(); }} className="mt-3 flex items-center gap-2">
-                  <input value={rewardDraft} onChange={e => setRewardDraft(e.target.value)} maxLength={40} placeholder="e.g. One episode, guilt-free · 200 XP"
+                  <input value={rewardDraft} onChange={e => setRewardDraft(e.target.value)} maxLength={40} placeholder={t.rewardPh}
                     className="min-w-0 flex-1 rounded-full bg-[var(--surface2)] px-4 py-2.5 text-sm font-medium outline-none placeholder:font-bold placeholder:text-[var(--ink3)]" />
                   <button type="submit" disabled={!rewardDraft.trim()}
                     className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--ink)] px-4 text-[13px] font-semibold text-[var(--bg)] cursor-pointer transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-35">
@@ -1932,7 +1933,7 @@ export function App() {
           {showPip && (
             <ShareCards events={events} now={now} streak={streak} best={best} level={progress.level}
               rank={progress.rank} name={settings.name}
-              onDownload={what => showToast(what === 'streak' ? 'Streak card saved — go show it off!' : 'Recap card saved — go show it off!')} />
+              onDownload={what => showToast(what === 'streak' ? t.toastStreakSaved : t.toastRecapSaved)} />
           )}
 
           {/* Gamification 2.0: weekly challenges, quest chains, Pip shop */}
@@ -1954,11 +1955,11 @@ export function App() {
               <div className="flex items-center gap-3">
                 <span className="w-10 h-10 rounded-full bg-[var(--blue-soft)] text-[var(--blue)] flex items-center justify-center"><Repeat className="w-5 h-5" /></span>
                 <div>
-                  <p className="text-sm font-semibold">Repeating goals</p>
-                  <p className="text-xs font-bold text-[var(--ink2)]">Set Daily, Weekdays, or Weekly on any goal — completing it automatically schedules the next one.</p>
+                  <p className="text-sm font-semibold">{t.repeatingGoals}</p>
+                  <p className="text-xs font-bold text-[var(--ink2)]">{t.repeatingSub}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => { setView('all'); goList('repeating'); }} className={ghostBtn}>View repeating goals →</button>
+              <button type="button" onClick={() => { setView('all'); goList('repeating'); }} className={ghostBtn}>{t.viewRepeating}</button>
             </div>
           )}
 
@@ -1981,16 +1982,16 @@ export function App() {
           </AnimatePresence>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-4 text-xs font-bold text-[var(--ink3)]">
-            <span><b className="text-[var(--ink2)]">flow.</b> — free forever, built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range · press <b>?</b> for all</span>
+            <span><b className="text-[var(--ink2)]">flow.</b> {t.footerShortcuts}</span>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mono">Saved on this device · {raw.length} items · {events.length} events · {health.length} health days</span>
-              <label className={`${ghostBtn} cursor-pointer`}>Import backup
+              <span className="mono">{t.savedOnFooter(raw.length, events.length, health.length)}</span>
+              <label className={`${ghostBtn} cursor-pointer`}>{t.importBackup}
                 <input type="file" accept="application/json,.json" className="hidden"
                   onChange={e => { const f = e.target.files?.[0]; if (f) void importBackup(f); e.currentTarget.value = ''; }} />
               </label>
-              <button type="button" onClick={exportBackup} className={ghostBtn}>Export backup</button>
-              <button type="button" onClick={() => startTour()} className={ghostBtn}><BookOpen className="w-4 h-4" /> Take the tour</button>
-              <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Open settings" className={ghostBtn}><Settings className="w-4 h-4" /> Settings</button>
+              <button type="button" onClick={exportBackup} className={ghostBtn}>{t.exportBackup}</button>
+              <button type="button" onClick={() => startTour()} className={ghostBtn}><BookOpen className="w-4 h-4" /> {t.takeTour}</button>
+              <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Open settings" className={ghostBtn}><Settings className="w-4 h-4" /> {t.settings}</button>
             </div>
           </footer>
         </main>
@@ -2021,7 +2022,7 @@ export function App() {
               <span className="text-sm font-medium truncate">{toast.msg}</span>
               {toast.undo && (
                 <button type="button" onClick={toast.undo} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold cursor-pointer hover:bg-white/25">
-                  <RotateCcw className="w-3.5 h-3.5" /> Undo
+                  <RotateCcw className="w-3.5 h-3.5" /> {t.undo}
                 </button>
               )}
               <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer"><X className="w-4 h-4" /></button>
@@ -2053,7 +2054,7 @@ export function App() {
 
         <BreatheModal
           open={breatheOpen} sound={settings.sound} onClose={() => setBreatheOpen(false)}
-          onComplete={() => { log({ type: 'breathe' }); popReward('+12 XP · Calm reset', '#2BB673'); showToast('Nice breather! Saved to your self-care log.'); }}
+          onComplete={() => { log({ type: 'breathe' }); popReward(t.rewardCalm, '#2BB673'); showToast(t.toastBreather); }}
         />
 
         <WeeklyReviewModal
@@ -2069,21 +2070,21 @@ export function App() {
           onToggleRest={toggleRestDay} onToggleDark={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
           onSettings={() => setSettingsOpen(true)}
           extra={[
-            { id: 'bd', label: 'Body double with Pip', hint: 'W', run: () => openBooster('bodydouble') },
-            { id: 'ds', label: 'Brain-dump sprint (60s)', hint: 'D', run: () => openBooster('dump') },
-            { id: 'sp', label: 'Spin the wheel: pick for me', hint: 'S', run: () => openBooster('shuffle') },
-            { id: 'dm', label: 'Open the dopamine menu', hint: 'Reward', run: () => openBooster('dopamine') },
-            { id: 'tr', label: 'Switch gears (3-step transition)', hint: 'Calm', run: () => openBooster('transition') },
-            { id: 'fz', label: `Streak freeze (${tokens.available} ready)`, hint: 'Safe', run: () => openBooster('freeze') },
-            { id: 'tour', label: 'Take the guided tour', hint: 'Guide', run: () => startTour() },
-            { id: 'wind', label: 'Plan tomorrow’s three (wind down)', hint: 'Evening', run: openWindDown },
-            { id: 'ics', label: `Export ${upcoming} upcoming goal${upcoming === 1 ? '' : 's'} to calendar (.ics)`, hint: 'Calendar', run: exportIcs },
-            { id: 'ai', label: 'Open Pip AI (plan my day, break down a task)', hint: 'Pip AI', run: () => setAiOpen(true) },
-            { id: 'rp', label: 'Weekly report (save as PDF)', hint: 'Report', run: () => setReportOpen(true) },
-            { id: 'budget', label: 'Show goals that fit in 15 minutes', hint: 'Now', run: () => { setTimeBudget(15); goList('todo'); } },
-            { id: 'two', label: 'Just 2 minutes — micro focus start', hint: '2m', run: () => openFocus(nextUp, 2) },
-            { id: 'routine', label: 'Add the Morning Launch ritual (3 pieces)', hint: 'Ritual', run: () => applyRoutine(ROUTINES[0]) },
-            { id: 'keys', label: 'Keyboard shortcuts', hint: '?', run: () => setShortcutsOpen(true) },
+            { id: 'bd', label: t.cmdBodyDouble, hint: 'W', run: () => openBooster('bodydouble') },
+            { id: 'ds', label: t.cmdDump, hint: 'D', run: () => openBooster('dump') },
+            { id: 'sp', label: t.cmdSpin, hint: 'S', run: () => openBooster('shuffle') },
+            { id: 'dm', label: t.cmdMenu, hint: 'Reward', run: () => openBooster('dopamine') },
+            { id: 'tr', label: t.cmdGears, hint: 'Calm', run: () => openBooster('transition') },
+            { id: 'fz', label: t.cmdFreeze(tokens.available), hint: 'Safe', run: () => openBooster('freeze') },
+            { id: 'tour', label: t.cmdTour, hint: 'Guide', run: () => startTour() },
+            { id: 'wind', label: t.cmdWind, hint: 'Evening', run: openWindDown },
+            { id: 'ics', label: t.cmdIcs(upcoming), hint: 'Calendar', run: exportIcs },
+            { id: 'ai', label: t.cmdAi, hint: 'Pip AI', run: () => setAiOpen(true) },
+            { id: 'rp', label: t.cmdReport, hint: 'Report', run: () => setReportOpen(true) },
+            { id: 'budget', label: t.cmdBudget, hint: 'Now', run: () => { setTimeBudget(15); goList('todo'); } },
+            { id: 'two', label: t.cmdTwo, hint: '2m', run: () => openFocus(nextUp, 2) },
+            { id: 'routine', label: t.cmdRoutine, hint: 'Ritual', run: () => applyRoutine(ROUTINES[0]) },
+            { id: 'keys', label: t.cmdKeys, hint: '?', run: () => setShortcutsOpen(true) },
           ]}
         />
 
@@ -2110,14 +2111,14 @@ export function App() {
         {coachFor && (
           <CoachModal key={coachFor.id} item={coachFor} onClose={() => setCoachFor(null)}
             onShrink={shrinkItem} onAddStep={addFirstStep} onPairSound={pairSound} onFocus={item => openFocus(item)}
-            onRemind={(id, m) => setReminder(id, m)} onSomeday={id => { setPlan(id, 'someday'); showToast('Moved to someday. No guilt attached.'); }} onDelete={deleteItem} />
+            onRemind={(id, m) => setReminder(id, m)} onSomeday={id => { setPlan(id, 'someday'); showToast(t.toastSomeday); }} onDelete={deleteItem} />
         )}
         <WindDownModal open={windDownOpen} isDark={isDark} openTodos={openTodos} lateScreens={savedHealth.lateScreensMin ?? 0}
           onClose={() => setWindDownOpen(false)} onPick={planTomorrow} onLogScreens={logScreens}
           onRelax={() => { setWindDownOpen(false); setMoodMusic('sleep'); relax.play('sleep', 0.5); setMusicOpen(true); }} />
         {tourOpen && (
           <Tour stepIndex={tourStep} onStep={setTourStep} onClose={closeTour} quiet={settings.reduceMotion}
-            focusLabel={nextUp ? 'Try focus' : 'Add a goal'}
+            focusLabel={nextUp ? t.tryFocus : t.addAGoal}
             onTryFocus={() => {
               returnToGuide.current = false;
               setTourOpen(false);
@@ -2141,30 +2142,30 @@ export function App() {
 
         <Sheet open={pwSheet !== null} onClose={() => { setPwSheet(null); setPendingEnc(null); }} label="Backup password">
           <div className="p-6">
-            <p className="eyebrow !text-[var(--accent)]">Encrypted backup</p>
+            <p className="eyebrow !text-[var(--accent)]">{t.encryptedBackup}</p>
             <h3 className="display mt-1 text-[19px] font-semibold tracking-tight">
-              {pwSheet === 'export' ? 'Lock your backup with a password' : 'This backup is password-locked'}
+              {pwSheet === 'export' ? t.pwLockTitle : t.pwUnlockTitle}
             </h3>
             <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-[var(--ink2)]">
               {pwSheet === 'export'
-                ? 'Everything is encrypted with AES-256 before it leaves this device. Without the password the file cannot be read or edited — so progress in it cannot be faked. There is no password recovery.'
-                : 'Enter the password this backup was exported with. A wrong password keeps it locked.'}
+                ? t.pwExportBody
+                : t.pwImportBody}
             </p>
             <form onSubmit={e => { e.preventDefault(); void confirmPw(); }} className="mt-4">
               <div className="flex items-center gap-2 rounded-[14px] bg-[var(--surface2)] px-3.5 ring-1 ring-[var(--line)] focus-within:ring-[var(--accent)]">
                 <Lock className="h-4 w-4 shrink-0 text-[var(--ink3)]" />
                 <input
                   type="password" value={pwValue} onChange={e => setPwValue(e.target.value)}
-                  placeholder={pwSheet === 'export' ? 'Choose a password (min 4 characters)' : 'Backup password'}
+                  placeholder={pwSheet === 'export' ? t.pwPhExport : t.pwPhImport}
                   autoFocus className="w-full bg-transparent py-3 text-[14px] font-semibold text-[var(--ink)] outline-none placeholder:font-medium placeholder:text-[var(--ink3)]"
                 />
               </div>
               <div className="mt-4 flex items-center justify-end gap-2">
                 <button type="button" onClick={() => { setPwSheet(null); setPendingEnc(null); }}
-                  className="rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--ink2)] cursor-pointer transition-colors hover:text-[var(--ink)]">Cancel</button>
+                  className="rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--ink2)] cursor-pointer transition-colors hover:text-[var(--ink)]">{t.cancel}</button>
                 <button type="submit" disabled={pwValue.length < 4}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
-                  <Lock className="h-3.5 w-3.5" /> {pwSheet === 'export' ? 'Download encrypted backup' : 'Unlock & import'}
+                  <Lock className="h-3.5 w-3.5" /> {pwSheet === 'export' ? t.downloadBackup : t.unlockImport}
                 </button>
               </div>
             </form>
@@ -2188,6 +2189,7 @@ function FindingCard({ label, title, body }: { label: string; title: string; bod
 function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
   open: boolean; onToggle: () => void; mood: string; onMood: (id: MoodId) => void; onVolume: (v: number) => void; showTrigger: boolean;
 }) {
+  const t = useT();
   const [vol, setVol] = useState(0.5);
   const [cat, setCat] = useState<MoodCategory>('focus');
   const [timerMin, setTimerMin] = useState<0 | 10 | 30 | 60>(0);
@@ -2209,7 +2211,7 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
       <button type="button" data-tour="relax" onClick={onToggle} aria-expanded={open} aria-label={open ? 'Close music' : 'Play relaxing music'}
         className="fixed right-4 bottom-5 sm:right-6 sm:bottom-6 z-40 inline-flex h-12 items-center gap-2.5 rounded-full bg-[var(--surface)] border border-[var(--line-strong)] pl-3 pr-4 text-[var(--ink)] cursor-pointer transition-colors hover:border-[var(--ink3)] shadow-[var(--shadow-float)]">
         {active ? <Equalizer /> : <Music className="h-4 w-4 text-[var(--ink2)]" />}
-        <span className="text-[13px] font-medium">{active ? active.name : 'Relax'}</span>
+        <span className="text-[13px] font-medium">{active ? active.name : t.relaxTitle}</span>
       </button>
       )}
 
@@ -2219,13 +2221,13 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
             className="fixed right-4 bottom-20 sm:right-6 sm:bottom-[84px] z-40 w-[min(92vw,380px)] rounded-[20px] sheet p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="eyebrow">Relax</p>
-                <p className="mt-1 text-[18px] leading-tight">{active ? active.name : 'Nothing playing'}</p>
-                <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink3)]">{active ? active.sub : 'Generated live. No files, never the same twice.'}</p>
+                <p className="eyebrow">{t.relaxTitle}</p>
+                <p className="mt-1 text-[18px] leading-tight">{active ? active.name : t.nothingPlaying}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink3)]">{active ? active.sub : t.generatedLive}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {active && (
-                  <button type="button" onClick={() => onMood('off')} className="rounded-full border border-[var(--line-strong)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--ink3)]">Stop</button>
+                  <button type="button" onClick={() => onMood('off')} className="rounded-full border border-[var(--line-strong)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--ink3)]">{t.stop}</button>
                 )}
                 {!showTrigger && <button type="button" onClick={onToggle} aria-label="Dismiss music panel" className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[var(--ink2)] hover:bg-[var(--surface2)]"><X size={15} /></button>}
               </div>
@@ -2236,7 +2238,7 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
               <motion.div key={cat} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="relative mt-3 h-24 overflow-hidden rounded-[14px] bg-[var(--sky-soft)]">
                 <img src={cat === 'focus' ? focusImg : cat === 'calm' ? calmImg : sleepImg} alt="" className="h-full w-full object-cover" style={{ objectPosition: cat === 'focus' ? 'center 46%' : 'center 50%' }} />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(20,21,22,0.6)] to-transparent px-3 pb-2 pt-7 text-[12px] font-medium text-white">
-                  {cat === 'focus' ? 'Music to work beside' : cat === 'calm' ? 'Slow the day down' : 'Drift off gently'}
+                  {cat === 'focus' ? t.musicWork : cat === 'calm' ? t.musicCalm : t.musicSleep}
                 </div>
               </motion.div>
             </AnimatePresence>
@@ -2263,11 +2265,11 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
 
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
               <div className="flex items-center gap-2">
-                <span className="text-[12px] text-[var(--ink3)]">Sleep timer</span>
+                <span className="text-[12px] text-[var(--ink3)]">{t.sleepTimer}</span>
                 {([0, 10, 30, 60] as const).map(m => (
                   <button key={m} type="button" onClick={() => setTimer(m)} aria-pressed={timerMin === m}
                     className={`h-7 rounded-full px-2.5 text-[12px] cursor-pointer transition-colors ${timerMin === m ? 'bg-[var(--ink)] text-[var(--bg)]' : 'text-[var(--ink2)] hover:bg-[var(--surface2)]'}`}>
-                    {m === 0 ? 'Off' : `${m}m`}
+                    {m === 0 ? t.off : `${m}m`}
                   </button>
                 ))}
               </div>

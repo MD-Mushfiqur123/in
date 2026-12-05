@@ -1,4 +1,4 @@
-// Real analytics. Every number here is computed from the user's own saved events
+import type { Strings } from './i18n';
 // (created, completed, focus sessions, mood check-ins, anchors, rest days, reviews).
 import {
   ActivityEvent, CalendarCell, DATE_RANGE_LABELS, DATE_RANGE_MAX_DAYS, DateRange, DAY, DomainSegment, EnergyLevel, HOUR,
@@ -519,7 +519,7 @@ export function buildProgress(events: ActivityEvent[], views: ItemView[], review
 }
 
 /* ---------- insights: plain-language findings, only when the data supports them ---------- */
-export function buildInsights(events: ActivityEvent[], views: ItemView[], range: Range): Insight[] {
+export function buildInsights(events: ActivityEvent[], views: ItemView[], range: Range, t?: Strings, lang: 'en' | 'ru' = 'en'): Insight[] {
   const out: Insight[] = [];
   const inR = events.filter(e => inRange(e.at, range));
   const done = inR.filter(e => e.type === 'completed');
@@ -528,9 +528,9 @@ export function buildInsights(events: ActivityEvent[], views: ItemView[], range:
   if (late.length > 0) {
     out.push({
       kind: 'late',
-      title: late.length === 1 ? '1 goal is past its day' : `${late.length} goals are past their day`,
-      body: 'Not a failure, just a plan that was too big. Move them to tomorrow, or shrink them.',
-      action: { label: 'Show them', go: 'late' },
+      title: t ? t.inLate(late.length) : (late.length === 1 ? '1 goal is past its day' : `${late.length} goals are past their day`),
+      body: t ? t.inLateBody : 'Not a failure, just a plan that was too big. Move them to tomorrow, or shrink them.',
+      action: { label: t ? t.inShowThem : 'Show them', go: 'late' },
     });
   }
 
@@ -538,9 +538,9 @@ export function buildInsights(events: ActivityEvent[], views: ItemView[], range:
   if (inbox.length >= 3) {
     out.push({
       kind: 'inbox',
-      title: `${inbox.length} thoughts are waiting in your inbox`,
-      body: 'Two minutes of triage clears it: one note at a time, three buttons.',
-      action: { label: 'Triage now', go: 'triage' },
+      title: t ? t.inInbox(inbox.length) : `${inbox.length} thoughts are waiting in your inbox`,
+      body: t ? t.inInboxBody : 'Two minutes of triage clears it: one note at a time, three buttons.',
+      action: { label: t ? t.inTriage : 'Triage now', go: 'triage' },
     });
   }
 
@@ -548,9 +548,9 @@ export function buildInsights(events: ActivityEvent[], views: ItemView[], range:
   if (measured.length >= 4) {
     const ratio = measured.reduce((a, v) => a + v.focusMinutesLogged, 0) / measured.reduce((a, v) => a + v.timeEstimateMin, 0);
     if (ratio >= 1.25) {
-      out.push({ kind: 'estimate', title: `Things take you about ${ratio.toFixed(1)}× longer than you guess`, body: 'That is time blindness, not laziness. When you plan, add half again.' });
+      out.push({ kind: 'estimate', title: t ? t.inEstUp(ratio.toFixed(1)) : `Things take you about ${ratio.toFixed(1)}× longer than you guess`, body: t ? t.inEstUpBody : 'That is time blindness, not laziness. When you plan, add half again.' });
     } else if (ratio <= 0.8) {
-      out.push({ kind: 'estimate', title: `You finish faster than you plan, by about ${Math.round((1 - ratio) * 100)}%`, body: 'Your estimates are safely generous. Keep planning that way.' });
+      out.push({ kind: 'estimate', title: t ? t.inEstDown(String(Math.round((1 - ratio) * 100))) : `You finish faster than you plan, by about ${Math.round((1 - ratio) * 100)}%`, body: t ? t.inEstDownBody : 'Your estimates are safely generous. Keep planning that way.' });
     }
   }
 
@@ -563,8 +563,8 @@ export function buildInsights(events: ActivityEvent[], views: ItemView[], range:
     const [hour, n] = [...byHour.entries()].sort((a, b) => b[1] - a[1])[0];
     out.push({
       kind: 'peak',
-      title: `You finish the most around ${fmtHour(hour)}`,
-      body: `${Math.round((n / done.length) * 100)}% of your wins in this period land in that hour. Put the hardest goal there and guard it.`,
+      title: t ? t.inPeak(lang === 'ru' ? `${hour}:00` : fmtHour(hour)) : `You finish the most around ${fmtHour(hour)}`,
+      body: t ? t.inPeakBody(String(Math.round((n / done.length) * 100))) : `${Math.round((n / done.length) * 100)}% of your wins in this period land in that hour. Put the hardest goal there and guard it.`,
     });
   }
 
@@ -575,32 +575,32 @@ export function buildInsights(events: ActivityEvent[], views: ItemView[], range:
       byDow.set(w, (byDow.get(w) ?? 0) + 1);
     }
     const [w] = [...byDow.entries()].sort((a, b) => b[1] - a[1])[0];
-    const name = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w];
-    out.push({ kind: 'weekday', title: `${name}s are your strongest day`, body: `More wins land on a ${name} than on any other day. Schedule the hard thing then.` });
+    const name = lang === 'ru' ? ['\u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435', '\u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a', '\u0432\u0442\u043e\u0440\u043d\u0438\u043a', '\u0441\u0440\u0435\u0434\u0430', '\u0447\u0435\u0442\u0432\u0435\u0440\u0433', '\u043f\u044f\u0442\u043d\u0438\u0446\u0430', '\u0441\u0443\u0431\u0431\u043e\u0442\u0430'][w] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w];
+    out.push({ kind: 'weekday', title: t ? t.inWeekday(name) : `${name}s are your strongest day`, body: t ? t.inWeekdayBody(name) : `More wins land on a ${name} than on any other day. Schedule the hard thing then.` });
   }
 
   const added = inR.filter(e => e.type === 'created' && e.itemType === 'todo').length;
   if (range.days >= 7 && added + done.length >= 8) {
     out.push({
       kind: 'close',
-      title: `You added ${added} goals and finished ${done.length}`,
+      title: t ? t.inAdded(added, done.length) : `You added ${added} goals and finished ${done.length}`,
       body: done.length >= added
-        ? 'You are clearing faster than you are adding, so the list is shrinking.'
-        : 'Finishing about as many as you add keeps the list from snowballing.',
+        ? (t ? t.inAddedBody1 : 'You are clearing faster than you are adding, so the list is shrinking.')
+        : (t ? t.inAddedBody2 : 'Finishing about as many as you add keeps the list from snowballing.'),
     });
   }
 
   const sessions = inR.filter(e => e.type === 'focus' && (e.value ?? 0) > 0);
   if (sessions.length >= 3) {
     const avg = Math.round(sessions.reduce((a, e) => a + (e.value ?? 0), 0) / sessions.length);
-    out.push({ kind: 'focus', title: `Your focus sweet spot is about ${avg} minutes`, body: `That is your average session across ${sessions.length} sits. Start the timer there.` });
+    out.push({ kind: 'focus', title: t ? t.inFocus(avg) : `Your focus sweet spot is about ${avg} minutes`, body: t ? t.inFocusBody(sessions.length) : `That is your average session across ${sessions.length} sits. Start the timer there.` });
   }
 
   if (done.length >= 8) {
     const e = top(done.map(x => x.energy));
     const n = done.filter(x => x.energy === e).length;
     if (e && n / done.length >= 0.5) {
-      out.push({ kind: 'energy', title: `${Math.round((n / done.length) * 100)}% of your wins are ${e.toLowerCase()} tasks`, body: 'Lead with easy wins to spark momentum, then take one bigger thing.' });
+      out.push({ kind: 'energy', title: t ? t.inEnergy(String(Math.round((n / done.length) * 100)), e.toLowerCase()) : `${Math.round((n / done.length) * 100)}% of your wins are ${e.toLowerCase()} tasks`, body: t ? t.inEnergyBody : 'Lead with easy wins to spark momentum, then take one bigger thing.' });
     }
   }
 
@@ -617,7 +617,7 @@ export function buildInsights(events: ActivityEvent[], views: ItemView[], range:
     if (m >= 3) { hi += w; hiN += 1; } else if (m <= 1) { lo += w; loN += 1; }
   });
   if (hiN >= 3 && loN >= 2 && hi / hiN > lo / loN && lo > 0) {
-    out.push({ kind: 'mood', title: `On good days you finish ${(hi / hiN / (lo / loN)).toFixed(1)}× more`, body: 'Checking in helps you see it coming. Keep tapping a face each day.' });
+    out.push({ kind: 'mood', title: t ? t.inMood((hi / hiN / (lo / loN)).toFixed(1)) : `On good days you finish ${(hi / hiN / (lo / loN)).toFixed(1)}× more`, body: t ? t.inMoodBody : 'Checking in helps you see it coming. Keep tapping a face each day.' });
   }
 
   return out.slice(0, 4);
@@ -751,7 +751,7 @@ export interface TimeTruthSummary {
   suggestion: string | null;
 }
 
-export function timeTruth(items: SanctuaryItem[]): TimeTruthSummary {
+export function timeTruth(items: SanctuaryItem[], t?: Strings): TimeTruthSummary {
   const rows: TimeTruthRow[] = [];
   let unknownCount = 0;
   for (const it of items) {
@@ -772,23 +772,23 @@ export function timeTruth(items: SanctuaryItem[]): TimeTruthSummary {
 
   let message: string;
   if (medianRatio === null) {
-    message = 'Finish a few goals with the focus timer running, and this will show how your time estimates compare with reality.';
+    message = t ? t.tlEmpty : 'Finish a few goals with the focus timer running, and this will show how your time estimates compare with reality.';
   } else if (medianRatio >= 2.5) {
-    message = `Your goals usually take about ${Math.round(medianRatio)}× longer than the guess. That is an ADHD classic, not a flaw.`;
+    message = t ? t.tlMsg25(String(Math.round(medianRatio))) : `Your goals usually take about ${Math.round(medianRatio)}× longer than the guess. That is an ADHD classic, not a flaw.`;
   } else if (medianRatio >= 1.5) {
-    message = `Goals take around ${Math.round(medianRatio * 10) / 10}× your estimate on average. Knowing this is already an edge.`;
+    message = t ? t.tlMsg15(String(Math.round(medianRatio * 10) / 10)) : `Goals take around ${Math.round(medianRatio * 10) / 10}× your estimate on average. Knowing this is already an edge.`;
   } else if (medianRatio >= 0.8) {
-    message = 'Your estimates are close to reality. Your inner clock is well calibrated.';
+    message = t ? t.tlMsgOk : 'Your estimates are close to reality. Your inner clock is well calibrated.';
   } else {
-    message = 'You finish faster than you estimate. You can trust your speed a little more.';
+    message = t ? t.tlMsgFast : 'You finish faster than you estimate. You can trust your speed a little more.';
   }
 
   let suggestion: string | null = null;
   if (medianRatio !== null && rows.length >= 3) {
     const avgEstimate = Math.round(rows.reduce((s, r) => s + r.estimate, 0) / rows.length);
     suggestion = medianRatio > 1.2
-      ? `Next time a goal feels like a ${avgEstimate} min job, book ${Math.round(avgEstimate * medianRatio)} min instead.`
-      : 'Keep booking tasks the same way. Your estimates are working.';
+      ? (t ? t.tlSug(avgEstimate, Math.round(avgEstimate * medianRatio)) : `Next time a goal feels like a ${avgEstimate} min job, book ${Math.round(avgEstimate * medianRatio)} min instead.`)
+      : (t ? t.tlSugOk : 'Keep booking tasks the same way. Your estimates are working.');
   }
   return { rows: rows.slice(0, 6), unknownCount, medianRatio: medianRatio === null ? null : Math.round(medianRatio * 10) / 10, message, suggestion };
 }
