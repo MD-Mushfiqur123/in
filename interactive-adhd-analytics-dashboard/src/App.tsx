@@ -32,7 +32,7 @@ import {
   restByDay, restDays, startOfWeek, streakFromDays, winDays, freezeTokens,
   buildCalendar, healthSeries, sleepFinding, waterFinding,
 } from './lib/analytics';
-import { CHALLENGES, QUEST_CHAINS, SHOP_ITEMS, weekEventsOf, weekKey, type ChallengeDef, type QuestChain, type ShopItem } from './lib/game';
+import { CHALLENGES, QUEST_CHAINS, SHOP_ITEMS, passKey, weekEventsOf, weekKey, type ChallengeDef, type QuestChain, type ShopItem } from './lib/game';
 import { paddingFactor, planDay } from './lib/planner';
 import { relax, MOOD_LIST, MOOD_CATEGORIES, type MoodId, type MoodCategory } from './lib/music';
 import { makeExample } from './lib/example';
@@ -61,6 +61,7 @@ import { ForestTab } from './components/ForestTab';
 import { Sheet } from './components/Sheet';
 import { QuoteCard } from './components/QuoteCard';
 import { RecentSessions } from './components/RecentSessions';
+import { GrovePassCard, MysteryEggCard, MatrixCard, DistractionCard, YearWrappedCard } from './components/GroveExtras';
 import { ShareCards } from './components/ShareCards';
 import { treeStats, TREE_MINUTES, crossedMilestones, crossedGroveTiers } from './lib/grove';
 import { energyCurve, peakWindow, weekdayWins, habitCorrelations, focusStreak, switchCount, bodyDoubleEffect } from './lib/insights';
@@ -167,6 +168,10 @@ export function App() {
   const [pwSheet, setPwSheet] = useState<null | 'export' | 'import'>(null);
   const [pwValue, setPwValue] = useState('');
   const [pendingEnc, setPendingEnc] = useState<string | null>(null);
+  const [installEvt, setInstallEvt] = useState<{ prompt: () => Promise<void> } | null>(null);
+  const [swWaiting, setSwWaiting] = useState(false);
+  const [pwaDismissed, setPwaDismissed] = useState(false);
+  const [backupLog, setBackupLog] = useState<Array<{ at: number; kind: string; enc: boolean }>>([]);
   const [breatheOpen, setBreatheOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -401,6 +406,11 @@ export function App() {
   const frozenToday = useMemo(() => events.some(e => e.type === 'freeze' && !e.ref && e.at >= todayStart), [events, todayStart]);
   const habitData = useMemo(() => habitStats(events, anchors.filter(a => !a.archived), now), [events, anchors, now]);
   const claimedGame = useMemo(() => new Set(game.map(g => g.id)), [game]);
+  const doctor = useMemo(() => {
+    const ids = new Set(raw.map(i => i.id));
+    const orphans = events.filter(e => e.itemId && !ids.has(e.itemId));
+    return { orphans: orphans.length, orphanIds: orphans.map(o => o.id), items: raw.length, events: events.length };
+  }, [raw, events]);
   const ownedItems = useMemo(() => new Set(game.filter(g => g.id.startsWith('item:')).map(g => g.id.slice(5))), [game]);
   const equippedItem = useMemo(() => {
     const rows = game.filter(g => g.id.startsWith('equipped:')).sort((a, b) => b.claimedAt - a.claimedAt);
@@ -440,6 +450,33 @@ export function App() {
   const bestDay = useMemo(() => weekDays.reduce((b, d) => (d.avg > b.avg ? d : b), weekDays[0]), [weekDays]);
   const correlations = useMemo(() => habitCorrelations(events, health), [events, health]);
   const focusStreakN = useMemo(() => focusStreak(events, now), [events, now]);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => { e.preventDefault(); setInstallEvt(e as unknown as { prompt: () => Promise<void> }); };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then(r => { if (r?.waiting) setSwWaiting(true); }).catch(() => { /* no sw */ });
+    }
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+
+  useEffect(() => {
+    const map: Record<AppSettings['accent'], [string, string, string]> = {
+      sunset: ['#E8601C', '#C94E12', '#FBE7DA'],
+      ocean: ['#2F6FE4', '#1F53B8', '#DCE7FB'],
+      forest: ['#2E9D6B', '#227A52', '#DFF3E8'],
+      violet: ['#8B5CF6', '#7243DB', '#EDE6FD'],
+    };
+    const [a, d, soft] = map[settings.accent];
+    const root = document.documentElement;
+    root.style.setProperty('--accent', a);
+    root.style.setProperty('--accent-deep', d);
+    root.style.setProperty('--accent-soft', isDark ? `color-mix(in srgb, ${a} 16%, transparent)` : soft);
+  }, [settings.accent, isDark]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('readable', settings.readableFont);
+  }, [settings.readableFont]);
   const switchesToday = useMemo(() => switchCount(events, now), [events, now]);
   const bodyDouble = useMemo(() => bodyDoubleEffect(events, now), [events, now]);
   const hourNow = new Date(now).getHours();
@@ -679,6 +716,11 @@ export function App() {
     }
   };
 
+  const logDistraction = (itemId: string) => {
+    const cur = raw.find(i => i.id === itemId);
+    log({ type: 'distraction', itemId, domain: cur?.domain, energy: cur?.energy, itemType: cur?.type });
+  };
+
   /* ---------- anchors, rest day, review, mood, settings ---------- */
   const addAnchor = (title: string) => {
     const a: Anchor = { id: uid(), title, color: ANCHOR_COLORS[anchors.length % ANCHOR_COLORS.length], createdAt: Date.now() };
@@ -781,6 +823,7 @@ export function App() {
   };
   const buyItem = (item: ShopItem) => {
     if (ownedItems.has(item.id) || progress.xp < item.price) return;
+    if (item.needQuest && !claimedGame.has(`quest:${item.needQuest}`)) return;
     claimRow(`item:${item.id}`);
     claimRow(`equipped:${item.id}`);
     log({ type: 'shop', ref: item.id, value: item.price });
@@ -792,6 +835,32 @@ export function App() {
     claimRow(`equipped:${item.id}`);
     if (settings.sound) playPop();
     showToast(`${item.name} equipped. Looking sharp, Pip!`);
+  };
+  const lockedShopItems = useMemo(() => new Set(SHOP_ITEMS.filter(i => i.needQuest && !claimedGame.has(`quest:${i.needQuest}`)).map(i => i.id)), [claimedGame]);
+  const claimPassTier = (tierIdx: number, reward: number, label: string) => {
+    const id = `pass:${passKey(now)}:${tierIdx}`;
+    if (claimedGame.has(id)) return;
+    claimRow(id);
+    log({ type: 'challenge', ref: `grove-pass-${tierIdx}`, value: reward });
+    popReward(`+${reward} XP \u00b7 Grove Pass ${label}!`, '#2E9D6B');
+    celebrate();
+    if (settings.sound) playWin();
+  };
+  const eggId = `egg:${weekKey(now)}`;
+  const claimEgg = () => {
+    if (claimedGame.has(eggId)) return;
+    claimRow(eggId);
+    log({ type: 'challenge', ref: 'mystery-egg', value: 60 });
+    popReward('\ud83d\udc23 Something hatched!', '#FFC531');
+    celebrate();
+    if (settings.sound) playWin();
+  };
+  const fixDoctor = () => {
+    if (!doctor.orphans) return;
+    const ids = new Set(raw.map(i => i.id));
+    setEvents(p => p.filter(e => !e.itemId || ids.has(e.itemId)));
+    for (const id of doctor.orphanIds) void db.remove('events', id);
+    showToast(`Cleaned up ${doctor.orphans} stray event${doctor.orphans === 1 ? '' : 's'}.`);
   };
   const STREAK_MILESTONES = [7, 14, 30, 50, 100];
   const prevStreakRef = useRef<number | null>(null);
@@ -1083,6 +1152,17 @@ export function App() {
     showToast('Example data removed. Your own entries are untouched.');
   };
   const buildBackupText = () => JSON.stringify({ app: 'flow', version: 3, exportedAt: new Date().toISOString(), items: raw, events, anchors, reviews, health, game, settings }, null, 2);
+  const readBackupLog = () => {
+    try { setBackupLog(JSON.parse(localStorage.getItem('flow-backup-history') ?? '[]')); } catch { setBackupLog([]); }
+  };
+  useEffect(() => { if (settingsOpen) readBackupLog(); }, [settingsOpen]);
+  const recordBackup = (kind: 'export' | 'import', enc: boolean) => {
+    try {
+      const list: Array<{ at: number; kind: string; enc: boolean }> = JSON.parse(localStorage.getItem('flow-backup-history') ?? '[]');
+      list.unshift({ at: Date.now(), kind, enc });
+      localStorage.setItem('flow-backup-history', JSON.stringify(list.slice(0, 10)));
+    } catch { /* storage may be unavailable */ }
+  };
   const exportBackup = () => { setPwValue(''); setPwSheet('export'); };
   const downloadEncrypted = async (password: string) => {
     try {
@@ -1094,7 +1174,7 @@ export function App() {
       a.download = `flow-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
-      try { localStorage.setItem('flow-last-backup', String(Date.now())); } catch { /* storage may be unavailable */ }
+      try { localStorage.setItem('flow-last-backup', String(Date.now())); recordBackup('export', true); } catch { /* storage may be unavailable */ }
       showToast('Encrypted backup downloaded. The password cannot be recovered \u2014 keep it safe.');
     } catch { showToast('Could not create the backup in this browser.'); }
   };
@@ -1118,6 +1198,7 @@ export function App() {
     try {
       const text = await file.text();
       if (isEncryptedBackup(text)) { setPendingEnc(text); setPwValue(''); setPwSheet('import'); return; }
+      recordBackup('import', false);
       await applyImportData(JSON.parse(text));
     } catch { showToast('That file is not a flow backup.'); }
   };
@@ -1128,10 +1209,27 @@ export function App() {
       try {
         const plain = await decryptBackupText(pendingEnc, pwValue);
         setPwSheet(null); setPendingEnc(null);
+        recordBackup('import', true);
         await applyImportData(JSON.parse(plain));
       } catch { showToast('Wrong password \u2014 the backup stays locked.'); }
     }
   };
+  const exportCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      ['id', 'title', 'type', 'status', 'domain', 'energy', 'estimate_min', 'focus_min', 'created_at'],
+      ...raw.map(i => [i.id, i.title, i.type, i.status, i.domain, i.energy, i.timeEstimateMin, i.focusMinutesLogged ?? 0, new Date(i.createdAt).toISOString()]),
+    ];
+    const csv = rows.map(r => r.map(esc).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `flow-data-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('Spreadsheet-friendly CSV downloaded.');
+  };
+
   const wipe = async () => {
     await db.wipe();
     setRaw([]); setEvents([]); setAnchors([]); setReviews([]); setHealth([]); setGame([]);
@@ -1678,7 +1776,9 @@ export function App() {
           )}
 
           {showForest && (
-            <ForestTab events={events} now={now} seasonEmoji={season.emoji} onPlant={plantTree} onShop={() => setView('pip')} />
+            <ForestTab events={events} now={now} islandName={settings.islandName}
+              onRename={n => { updateSettings({ islandName: n }); if (n) showToast(`Island named \u201c${n}\u201d.`); }}
+              streak={focusStreakN} onPlant={plantTree} onShop={() => setView('pip')} />
           )}
 
           {/* Live Date / Area / Energy filters */}
@@ -1756,6 +1856,12 @@ export function App() {
                 )}
                 <InsightsCard insights={insights} wins={totalWins} onGo={go => (go === 'triage' ? setTriageOpen(true) : goList('today'))} onReview={() => setReviewOpen(true)} />
               </div>
+
+              <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
+                <MatrixCard events={events} />
+                <DistractionCard events={events} now={now} />
+              </div>
+              <YearWrappedCard events={events} now={now} />
 
               <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
                 <section className="card p-5" aria-label="Energy curve">
@@ -1911,7 +2017,13 @@ export function App() {
             </div>
           )}
           {showPip && (
-            <PipShopCard items={SHOP_ITEMS} xp={progress.xp} ownedIds={ownedItems} equippedId={equippedItem}
+            <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
+              <GrovePassCard events={events} now={now} claimed={claimedGame} onClaim={claimPassTier} />
+              <MysteryEggCard streak={focusStreakN} claimed={claimedGame.has(eggId)} onClaim={claimEgg} now={now} />
+            </div>
+          )}
+          {showPip && (
+            <PipShopCard items={SHOP_ITEMS} xp={progress.xp} ownedIds={ownedItems} equippedId={equippedItem} lockedIds={lockedShopItems}
               onBuy={buyItem} onEquip={equipItem} />
           )}
 
@@ -1946,6 +2058,21 @@ export function App() {
           )}
           </motion.div>
 
+          {(installEvt || swWaiting) && settings.onboarded && !pwaDismissed && (
+            <div className="fixed bottom-4 left-4 z-40 flex items-center gap-3 rounded-full bg-[var(--ink)] py-2.5 pl-5 pr-2.5 text-white shadow-xl">
+              <span className="text-xs font-semibold">{swWaiting ? 'A fresh version of flow is ready.' : 'Install flow as an app \u2014 it works offline.'}</span>
+              <button type="button"
+                onClick={() => {
+                  if (swWaiting) navigator.serviceWorker.controller?.postMessage({ type: 'SKIP_WAITING' });
+                  else { void installEvt?.prompt(); setInstallEvt(null); }
+                }}
+                className="rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer transition-opacity hover:opacity-90">
+                {swWaiting ? 'Reload' : 'Install'}
+              </button>
+              <button type="button" aria-label="Dismiss" onClick={() => setPwaDismissed(true)}
+                className="grid h-6 w-6 place-items-center rounded-full bg-white/15 cursor-pointer hover:bg-white/25">{'\u00d7'}</button>
+            </div>
+          )}
           <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 pb-4 text-xs font-bold text-[var(--ink3)]">
             <span><b className="text-[var(--ink2)]">flow.</b> — free forever, built for ADHD brains. Shortcuts: ⌘K · N new · / search · F focus · B breathe · D dump sprint · S spin · W body double · T theme · 1–4 range · press <b>?</b> for all</span>
             <div className="flex flex-wrap items-center gap-2">
@@ -2001,7 +2128,7 @@ export function App() {
             <FocusModal
               key={nextUp.id} item={nextUp} hasNext={hasNext} sound={settings.sound} breaks={settings.focusBreaks} bells={settings.focusBells} presetMins={focusPreset ?? undefined} sessionsToday={sessionsToday} onBreak={() => setBreatheOpen(true)}
               onClose={() => setFocusOpen(false)} onComplete={toggleComplete} onNext={cycleNext}
-              onSession={logSession} onToggleStep={toggleStep} onShrink={shrinkItem}
+              onSession={logSession} onToggleStep={toggleStep} onShrink={shrinkItem} onDistraction={logDistraction}
               onPark={title => { addItem({ title, type: 'note', domain: 'Quick Capture', energy: 'Low Spoon', timeEstimateMin: 2, plan: 'someday' }); }}
             />
           )}
@@ -2102,6 +2229,8 @@ export function App() {
           open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onUpdate={updateSettings} stats={stats}
           onExport={exportBackup} onImport={importBackup} onRemoveExample={removeExample} onWipe={wipe}
           onExportIcs={exportIcs} upcomingCount={upcoming}
+          onExportCsv={exportCsv} doctor={doctor} onFixData={fixDoctor} backupLog={backupLog}
+          buddy={{ name: settings.name, streak: focusStreakN, trees: Math.floor(treeStats(events, now).minutes / TREE_MINUTES) }}
         />
 
         <Sheet open={pwSheet !== null} onClose={() => { setPwSheet(null); setPendingEnc(null); }} label="Backup password">

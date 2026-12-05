@@ -126,7 +126,24 @@ export interface ShopItem {
   desc: string;
   price: number;
   img: string;
+  /** Only buyable once this quest chain is complete */
+  needQuest?: string;
 }
+
+export interface PassTier { min: number; reward: number; label: string }
+
+/** Grove Pass: a monthly focus-minute ladder. Every month starts fresh. */
+export const GROVE_PASS: PassTier[] = [
+  { min: 120, reward: 100, label: 'Campfire' },
+  { min: 300, reward: 150, label: 'Canopy' },
+  { min: 600, reward: 220, label: 'Ridgeline' },
+  { min: 1200, reward: 350, label: 'Summit' },
+];
+
+export const passKey = (now: number): string => {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
 
 export const DEFAULT_PIP_IMG = wavingImg;
 
@@ -134,6 +151,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'pip-wizard', name: 'Sky Wizard', desc: 'A star-spun hat for days that need a little magic.', price: 400, img: wizardImg },
   { id: 'pip-headphones', name: 'Lofi Co-Pilot', desc: 'Headphones on, world off. For long calm focus runs.', price: 550, img: headphonesImg },
   { id: 'pip-party', name: 'Win Party', desc: 'Confetti-ready Pip for celebrating the small wins.', price: 300, img: partyImg },
+  { id: 'pip-deep', name: 'Deep Diver', desc: 'Earned only by finishing the Storm Weatherer quest chain.', price: 700, img: wizardImg, needQuest: 'storm-weatherer' },
 ];
 
 export const weekKey = (now: number): string => String(startOfWeek(now));
