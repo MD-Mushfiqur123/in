@@ -5,6 +5,7 @@ import flight from '../assets/images/hero-plane.jpg';
 import desk from '../assets/images/pip-focus.webp';
 import calm from '../assets/images/pip-quiet.webp';
 import './intro.css';
+import { useT } from '../lib/i18n';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const CARDS = [
@@ -21,6 +22,7 @@ const CARDS = [
 export function Intro({ onDone, quiet }: { onDone: () => void; quiet: boolean }) {
   const reduced = !!useReducedMotion();
   const still = quiet || reduced;
+  const tr = useT();
 
   useEffect(() => {
     const t = window.setTimeout(onDone, still ? 900 : 2700);
@@ -103,11 +105,11 @@ export function Intro({ onDone, quiet }: { onDone: () => void; quiet: boolean })
           animate={{ opacity: 1, y: 0 }}
           transition={still ? { duration: 0 } : { duration: 0.6, delay: 1, ease: 'easeOut' }}
         >
-          notes and goals for busy brains
+          {tr.inTagline}
         </motion.p>
       </div>
 
-      <p className="intro-hint">Tap anywhere to skip</p>
+      <p className="intro-hint">{tr.inTap}</p>
       <button
         type="button"
         className="intro-skip"
@@ -116,7 +118,7 @@ export function Intro({ onDone, quiet }: { onDone: () => void; quiet: boolean })
           onDone();
         }}
       >
-        Skip
+        {tr.inSkip}
       </button>
     </motion.div>
   );

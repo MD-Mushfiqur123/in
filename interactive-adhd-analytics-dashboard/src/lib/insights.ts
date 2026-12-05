@@ -149,18 +149,19 @@ export type FocusRangeMode = 'day' | 'week' | 'month' | 'year';
 
 export interface FocusRangeBar { key: string; label: string; min: number }
 
-export function focusRange(events: ActivityEvent[], now: number, mode: FocusRangeMode): {
+export function focusRange(events: ActivityEvent[], now: number, mode: FocusRangeMode, lang: 'en' | 'ru' = 'en'): {
   totalMin: number; bars: FocusRangeBar[]; best: string | null;
 } {
+  const loc = lang === 'ru' ? 'ru-RU' : [];
   const focus = events.filter(e => e.type === 'focus' || e.type === 'bodydouble');
   const today = startOfDay(now);
   if (mode === 'day') {
     const mins = new Array<number>(24).fill(0);
     for (const e of focus) if (e.at >= today) mins[new Date(e.at).getHours()] += e.value ?? 0;
     const bars: FocusRangeBar[] = [];
-    for (let h = 5; h <= 23; h++) bars.push({ key: `h${h}`, label: fmtHour12(h), min: mins[h] });
+    for (let h = 5; h <= 23; h++) bars.push({ key: `h${h}`, label: lang === 'ru' ? `${h}:00` : fmtHour12(h), min: mins[h] });
     const top = bars.reduce((a, b) => (b.min > a.min ? b : a), bars[0]);
-    return { totalMin: mins.reduce((a, b) => a + b, 0), bars, best: top && top.min > 0 ? `${top.label} hour` : null };
+    return { totalMin: mins.reduce((a, b) => a + b, 0), bars, best: top && top.min > 0 ? top.label : null };
   }
   if (mode === 'year') {
     const buckets = new Map<number, number>();
@@ -175,8 +176,8 @@ export function focusRange(events: ActivityEvent[], now: number, mode: FocusRang
       const d = new Date(nd.getFullYear(), nd.getMonth() - i, 1);
       const key = d.getFullYear() * 12 + d.getMonth();
       const min = buckets.get(key) ?? 0;
-      bars.push({ key: `m${key}`, label: d.toLocaleDateString([], { month: 'short' }), min });
-      const full = d.toLocaleDateString([], { month: 'long', year: 'numeric' });
+      bars.push({ key: `m${key}`, label: d.toLocaleDateString(loc, { month: 'short' }), min });
+      const full = d.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
       if (!top || min > top.min) top = { label: full, min };
     }
     return { totalMin: bars.reduce((a, b) => a + b.min, 0), bars, best: top && top.min > 0 ? top.label : null };
@@ -193,10 +194,10 @@ export function focusRange(events: ActivityEvent[], now: number, mode: FocusRang
   for (let i = 0; i < days; i++) {
     const d = since + i * DAY;
     const dt = new Date(d);
-    const label = mode === 'week' ? dt.toLocaleDateString([], { weekday: 'short' }) : String(dt.getDate());
+    const label = mode === 'week' ? dt.toLocaleDateString(loc, { weekday: 'short' }) : String(dt.getDate());
     const min = totals.get(d) ?? 0;
     bars.push({ key: `d${d}`, label, min });
-    const full = mode === 'week' ? label : `${dt.toLocaleDateString([], { month: 'short' })} ${label}`;
+    const full = mode === 'week' ? label : `${dt.toLocaleDateString(loc, { month: 'short' })} ${label}`;
     if (!top || min > top.min) top = { label: full, min };
   }
   return {

@@ -9,6 +9,7 @@ import { SPRING, useVoiceCapture } from './Motion';
 import { Sheet } from './Sheet';
 import { IconCircle } from './Pieces';
 import { playBell, playPop, playWin } from '../lib/sound';
+import { useT, translateGame } from '../lib/i18n';
 
 const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer transition-all hover:opacity-90 active:scale-95';
 const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-all hover:border-[var(--ink3)] hover:text-[var(--ink)] active:scale-95';
@@ -23,21 +24,22 @@ export type BoosterId = 'bodydouble' | 'dump' | 'shuffle' | 'dopamine' | 'transi
 export function BoosterBar({ onOpen, freezeAvailable, hyperfocusMin }: {
   onOpen: (id: BoosterId) => void; freezeAvailable: number; hyperfocusMin: number;
 }) {
+  const t = useT();
   const items: Array<{ id: BoosterId; label: string; sub: string }> = [
-    { id: 'bodydouble', label: 'Body double', sub: 'Sit and work beside Pip' },
-    { id: 'dump', label: 'Brain-dump sprint', sub: 'Sixty seconds, everything out' },
-    { id: 'shuffle', label: 'Pick for me', sub: 'Let a wheel choose the next goal' },
-    { id: 'dopamine', label: 'Dopamine menu', sub: 'Choose a reward on purpose' },
-    { id: 'transition', label: 'Switch gears', sub: 'A three-step task change' },
-    { id: 'freeze', label: 'Streak freeze', sub: freezeAvailable ? `${freezeAvailable} token${freezeAvailable === 1 ? '' : 's'} ready` : 'Earned at a 7-day streak' },
+    { id: 'bodydouble', label: t.bsBody, sub: t.bsBodySub },
+    { id: 'dump', label: t.bDump, sub: t.bsDumpSub },
+    { id: 'shuffle', label: t.bsShuffle, sub: t.bsShuffleSub },
+    { id: 'dopamine', label: t.bsMenu, sub: t.bsMenuSub },
+    { id: 'transition', label: t.bsGears, sub: t.bsGearsSub },
+    { id: 'freeze', label: t.bFreeze, sub: freezeAvailable ? t.tokensReady(freezeAvailable) : t.tokensStreak },
   ];
   return (
     <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} aria-label="ADHD boosters">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="text-[18px] leading-tight">When a list is not enough</h2>
+        <h2 className="text-[18px] leading-tight">{t.listNotEnough}</h2>
         {hyperfocusMin >= 90 && (
           <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent)]">
-            <Shield className="h-4 w-4" /> {Math.round(hyperfocusMin)} minutes deep. Water, stretch?
+            <Shield className="h-4 w-4" /> {t.deepWater(Math.round(hyperfocusMin))}
           </span>
         )}
       </div>
@@ -60,20 +62,13 @@ export function BoosterBar({ onOpen, freezeAvailable, hyperfocusMin }: {
 }
 
 /* =============================== 2. Body double =============================== */
-const PIP_LINES = [
-  'I am right here, working too.',
-  'No need to talk. Just stay.',
-  'Half done is still done.',
-  'Stuck? Do the ugliest version.',
-  'Sip water. I will wait.',
-  'You are allowed to go slowly.',
-  'One more minute together.',
-];
+const PIP_LINES = ['pipLine0', 'pipLine1', 'pipLine2', 'pipLine3', 'pipLine4', 'pipLine5', 'pipLine6'] as const;
 
 export function BodyDoubleModal({ open, item, sound, onClose, onSession, onComplete }: {
   open: boolean; item: ItemView | null; sound: boolean; onClose: () => void;
   onSession: (minutes: number) => void; onComplete: (id: string) => void;
 }) {
+  const t = useT();
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
   const [line, setLine] = useState(0);
@@ -83,13 +78,13 @@ export function BodyDoubleModal({ open, item, sound, onClose, onSession, onCompl
   useEffect(() => { if (!open) { setElapsed(0); setRunning(false); logged.current = 0; } }, [open]);
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => setElapsed(e => e + 1), 1000);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setElapsed(e => e + 1), 1000);
+    return () => clearInterval(iv);
   }, [running]);
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => setLine(l => (l + 1) % PIP_LINES.length), 20000);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setLine(l => (l + 1) % PIP_LINES.length), 20000);
+    return () => clearInterval(iv);
   }, [running]);
 
   const flush = () => {
@@ -104,11 +99,11 @@ export function BodyDoubleModal({ open, item, sound, onClose, onSession, onCompl
     <Sheet open={open} onClose={leave} label="Dialog">
           <div className={`${pad} `}>
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--blue)]"><Users className="w-4 h-4" /> Body doubling</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--blue)]"><Users className="w-4 h-4" /> {t.bodyDoubling}</span>
               <button type="button" onClick={leave} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <h2 className="mt-3 text-[28px] leading-[1.05]">Work beside someone, quietly</h2>
-            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">Many ADHD brains start faster when someone else is simply present. Pip stays on screen while you work. Minutes are saved to your goal.</p>
+            <h2 className="mt-3 text-[28px] leading-[1.05]">{t.bdTitle}</h2>
+            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.bdSub}</p>
 
             {item && (
               <div className="mt-4 flex items-center gap-3 rounded-[14px] bg-[var(--surface2)] p-3">
@@ -136,7 +131,7 @@ export function BodyDoubleModal({ open, item, sound, onClose, onSession, onCompl
               </motion.div>
               <AnimatePresence mode="wait">
                 <motion.div key={line} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute right-4 top-4 max-w-[200px] rounded-[14px] bg-white/95 px-3 py-2 shadow">
-                  <p className="text-[12px] font-medium text-[#2A2018]">{running ? PIP_LINES[line] : 'Press start and I will sit with you.'}</p>
+                  <p className="text-[12px] font-medium text-[#2A2018]">{running ? t[PIP_LINES[line]] as string : t.bdPressStart}</p>
                 </motion.div>
               </AnimatePresence>
               <div className="absolute left-1/2 -translate-x-1/2 bottom-4 mono text-[28px] font-semibold text-white">{mm}:{ss}</div>
@@ -144,14 +139,14 @@ export function BodyDoubleModal({ open, item, sound, onClose, onSession, onCompl
 
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => { setRunning(r => !r); if (!running && sound) playPop(); }} className={primary}>
-                {running ? 'Pause' : <><Play className="w-4 h-4 fill-current" /> Start sitting together</>}
+                {running ? t.pause : <><Play className="w-4 h-4 fill-current" /> {t.bdStart}</>}
               </button>
               {item && elapsed >= 60 && (
                 <button type="button" onClick={() => { flush(); onComplete(item.id); if (sound) playWin(); onClose(); }} className={`${ghost} text-[var(--green)]`}>
-                  <Check className="w-4 h-4" /> Done, that's a win
+                  <Check className="w-4 h-4" /> {t.bdDone}
                 </button>
               )}
-              <span className="text-[11px] font-bold text-[var(--ink3)]">Saves every full minute.</span>
+              <span className="text-[11px] font-bold text-[var(--ink3)]">{t.bdSaves}</span>
             </div>
           </div>
         </Sheet>
@@ -162,27 +157,28 @@ export function BodyDoubleModal({ open, item, sound, onClose, onSession, onCompl
 export function DumpSprintModal({ open, onClose, onAdd, onFinish }: {
   open: boolean; onClose: () => void; onAdd: (title: string) => void; onFinish: (count: number) => void;
 }) {
+  const tr = useT();
   const [left, setLeft] = useState(60);
   const [running, setRunning] = useState(false);
   const [text, setText] = useState('');
   const [caught, setCaught] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const voice = useVoiceCapture(t => setText(t));
+  const voice = useVoiceCapture(v => setText(v));
   useEsc(open, onClose);
 
   useEffect(() => { if (open) { setLeft(60); setRunning(false); setText(''); setCaught([]); } }, [open]);
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => setLeft(l => Math.max(0, l - 1)), 1000);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setLeft(l => Math.max(0, l - 1)), 1000);
+    return () => clearInterval(iv);
   }, [running]);
   useEffect(() => { if (left === 0 && running) { setRunning(false); playBell(); } }, [left, running]);
 
   const add = () => {
-    const t = text.trim();
-    if (!t) return;
-    onAdd(t);
-    setCaught(c => [t, ...c]);
+    const val = text.trim();
+    if (!val) return;
+    onAdd(val);
+    setCaught(c => [val, ...c]);
     setText('');
     playPop();
     inputRef.current?.focus();
@@ -193,11 +189,11 @@ export function DumpSprintModal({ open, onClose, onAdd, onFinish }: {
     <Sheet open={open} onClose={done} label="Dialog">
           <div className={`${pad} `}>
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#B07A00]"><Zap className="w-4 h-4" /> Brain-dump sprint</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#B07A00]"><Zap className="w-4 h-4" /> {tr.bDump}</span>
               <button type="button" onClick={done} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <h2 className="mt-3 text-[28px] leading-[1.05]">Sixty seconds. Everything out.</h2>
-            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">No sorting, no judging. Type or speak each thought, press Enter, repeat. Everything lands in your inbox to triage later.</p>
+            <h2 className="mt-3 text-[28px] leading-[1.05]">{tr.dumpTitle}</h2>
+            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{tr.dumpSub}</p>
 
             <div className="mt-5 flex items-center gap-4">
               <div className="relative w-20 h-20 shrink-0">
@@ -210,7 +206,7 @@ export function DumpSprintModal({ open, onClose, onAdd, onFinish }: {
               </div>
               <div className="flex-1">
                 <p className="display mono text-[34px] leading-none">{caught.length}</p>
-                <p className="text-xs font-bold text-[var(--ink3)]">thoughts caught</p>
+                <p className="text-xs font-bold text-[var(--ink3)]">{tr.thoughtsCaught}</p>
               </div>
               {!running && left === 60 && (
                 <button type="button" onClick={() => { setRunning(true); setTimeout(() => inputRef.current?.focus(), 50); }} className={primary}><Play className="w-4 h-4 fill-current" /> Go</button>
@@ -218,14 +214,14 @@ export function DumpSprintModal({ open, onClose, onAdd, onFinish }: {
             </div>
 
             <form className="mt-4 flex items-center gap-1.5 rounded-full bg-[var(--surface2)] p-1.5 pl-4" onSubmit={e => { e.preventDefault(); add(); }}>
-              <input ref={inputRef} value={text} onChange={e => setText(e.target.value)} placeholder={running ? 'Next thought…' : 'Press Go to start the clock'} maxLength={160}
+              <input ref={inputRef} value={text} onChange={e => setText(e.target.value)} placeholder={running ? tr.dumpPhRun : tr.dumpPhStart} maxLength={160}
                 className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-[var(--ink3)]" />
               {voice.supported && (
                 <button type="button" onClick={voice.toggle} aria-label="Speak" className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center cursor-pointer ${voice.listening ? 'bg-[var(--red)] text-white mic-pulse' : 'bg-[var(--surface)] text-[var(--ink2)]'}`}>
                   {voice.listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
                 </button>
               )}
-              <button type="submit" disabled={!text.trim()} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[var(--ink)] text-[var(--bg)] px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40"><Plus className="w-3.5 h-3.5" /> Catch</button>
+              <button type="submit" disabled={!text.trim()} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[var(--ink)] text-[var(--bg)] px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40"><Plus className="w-3.5 h-3.5" /> {tr.catchIt}</button>
             </form>
 
             <div className="mt-3 flex flex-wrap gap-1.5 min-h-[28px]">
@@ -239,7 +235,7 @@ export function DumpSprintModal({ open, onClose, onAdd, onFinish }: {
 
             {(left === 0 || caught.length > 0) && (
               <button type="button" onClick={done} className={`${primary} mt-4 w-full`}>
-                <Check className="w-4 h-4" /> {caught.length ? `Save ${caught.length} to inbox (+${15 + caught.length * 3} XP)` : 'Close'}
+                <Check className="w-4 h-4" /> {caught.length ? tr.dumpSave(caught.length, 15 + caught.length * 3) : tr.close}
               </button>
             )}
           </div>
@@ -253,6 +249,7 @@ const WHEEL_COLORS = ['#FF6B6B', '#5BB8FF', '#FFC531', '#8BD17C', '#B79CFF', '#F
 export function ShuffleModal({ open, pool, onClose, onPick }: {
   open: boolean; pool: ItemView[]; onClose: () => void; onPick: (item: ItemView) => void;
 }) {
+  const t = useT();
   const [spinning, setSpinning] = useState(false);
   const [angle, setAngle] = useState(0);
   const [picked, setPicked] = useState<ItemView | null>(null);
@@ -280,14 +277,14 @@ export function ShuffleModal({ open, pool, onClose, onPick }: {
     <Sheet open={open} onClose={onClose} label="Dialog">
           <div className={`${pad} text-center`}>
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#A855F7]"><Dices className="w-4 h-4" /> Decision fatigue killer</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#A855F7]"><Dices className="w-4 h-4" /> {t.decisionFatigue}</span>
               <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <h2 className="mt-3 text-[28px] leading-[1.05]">Let the wheel choose</h2>
-            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">Choosing is the hard part. Whatever lands, you only have to start it for five minutes.</p>
+            <h2 className="mt-3 text-[28px] leading-[1.05]">{t.wheelTitle}</h2>
+            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.wheelSub}</p>
 
             {slices.length === 0 ? (
-              <p className="mt-6 rounded-[14px] bg-[var(--surface2)] p-5 text-sm font-medium">No open goals to spin. Add one first.</p>
+              <p className="mt-6 rounded-[14px] bg-[var(--surface2)] p-5 text-sm font-medium">{t.wheelEmpty}</p>
             ) : (
               <>
                 <div className="relative mx-auto mt-6 w-[240px] h-[240px]">
@@ -316,16 +313,16 @@ export function ShuffleModal({ open, pool, onClose, onPick }: {
                 <AnimatePresence mode="wait">
                   {picked ? (
                     <motion.div key="picked" initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="mt-5 rounded-[14px] bg-[var(--accent-soft)] p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">The wheel says</p>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">{t.wheelSays}</p>
                       <p className="mt-1 text-[18px] font-semibold">{picked.title}</p>
                       <div className="mt-3 flex justify-center gap-2">
-                        <button type="button" onClick={() => { onPick(picked); onClose(); }} className={primary}><Play className="w-4 h-4 fill-current" /> Start 5 minutes</button>
-                        <button type="button" onClick={spin} className={ghost}>Spin again</button>
+                        <button type="button" onClick={() => { onPick(picked); onClose(); }} className={primary}><Play className="w-4 h-4 fill-current" /> {t.wheelStart}</button>
+                        <button type="button" onClick={spin} className={ghost}>{t.spinAgain}</button>
                       </div>
                     </motion.div>
                   ) : (
                     <motion.button key="spin" type="button" onClick={spin} disabled={spinning} whileTap={{ scale: 0.95 }} className={`${primary} mt-5 disabled:opacity-60`}>
-                      {spinning ? 'Spinning…' : <><Dices className="w-4 h-4" /> Spin</>}
+                      {spinning ? t.spinning : <><Dices className="w-4 h-4" /> {t.spin}</>}
                     </motion.button>
                   )}
                 </AnimatePresence>
@@ -338,15 +335,17 @@ export function ShuffleModal({ open, pool, onClose, onPick }: {
 
 /* =============================== 5. Dopamine menu =============================== */
 const MENU: Array<{ course: string; sub: string; color: string; items: string[] }> = [
-  { course: 'Starters', sub: '2-minute hits, zero guilt', color: '#FFC531', items: ['One favourite song', 'Stretch like a cat', 'Step outside for sky', 'Cold water on wrists', 'Text someone a'] },
-  { course: 'Mains', sub: '15-30 minutes, earned', color: '#FF9A4D', items: ['A walk with a podcast', 'One episode, no second', 'Doodle or journal page', 'Cook something simple', 'Call a friend'] },
-  { course: 'Sides', sub: 'Pair with boring tasks', color: '#5BB8FF', items: ['Music while cleaning', 'Body double while emailing', 'Snack while filing', 'Fidget during calls'] },
-  { course: 'Desserts', sub: 'Rare and special', color: '#EC4899', items: ['Long bath', 'Buy the book', 'A proper day off', 'Game night'] },
+  { course: 'menuC0', sub: 'menuS0', color: '#FFC531', items: ['menuI0', 'menuI1', 'menuI2', 'menuI3', 'menuI4'] },
+  { course: 'menuC1', sub: 'menuS1', color: '#FF9A4D', items: ['menuI5', 'menuI6', 'menuI7', 'menuI8', 'menuI9'] },
+  { course: 'menuC2', sub: 'menuS2', color: '#5BB8FF', items: ['menuI10', 'menuI11', 'menuI12', 'menuI13'] },
+  { course: 'menuC3', sub: 'menuS3', color: '#EC4899', items: ['menuI14', 'menuI15', 'menuI16', 'menuI17'] },
 ];
 
 export function DopamineMenuModal({ open, winsToday, onClose, onClaim }: {
   open: boolean; winsToday: number; onClose: () => void; onClaim: (what: string) => void;
 }) {
+  const t = useT();
+  const L = (k: string) => String((t as unknown as Record<string, string>)[k] ?? k);
   const [course, setCourse] = useState(0);
   useEsc(open, onClose);
   const cur = MENU[course];
@@ -356,22 +355,22 @@ export function DopamineMenuModal({ open, winsToday, onClose, onClaim }: {
     <Sheet open={open} onClose={onClose} label="Dialog">
           <div className={`${pad} `}>
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#EC4899]"><Gift className="w-4 h-4" /> Dopamine menu</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#EC4899]"><Gift className="w-4 h-4" /> {t.bsMenu}</span>
               <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <h2 className="mt-3 text-[28px] leading-[1.05]">Choose a reward on purpose</h2>
-            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">ADHD brains chase stimulation anyway. Picking it deliberately beats doom-scrolling into it. Mains and up unlock after your first win today.</p>
+            <h2 className="mt-3 text-[28px] leading-[1.05]">{t.bsMenuSubTitle}</h2>
+            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.menuIntro}</p>
 
             <div className="mt-4 flex gap-1.5 overflow-x-auto no-scrollbar">
               {MENU.map((m, i) => (
                 <button key={m.course} type="button" onClick={() => setCourse(i)}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition-all ${course === i ? 'text-white' : 'bg-[var(--surface2)] text-[var(--ink2)]'}`}
                   style={course === i ? { background: m.color } : undefined}>
-                  {m.course}
+                  {L(m.course)}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs font-bold text-[var(--ink3)]">{cur.sub}</p>
+            <p className="mt-2 text-xs font-bold text-[var(--ink3)]">{L(cur.sub)}</p>
 
             <motion.div key={course} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="mt-3 grid gap-2 sm:grid-cols-2">
               {cur.items.map((it, i) => (
@@ -379,14 +378,14 @@ export function DopamineMenuModal({ open, winsToday, onClose, onClaim }: {
                   initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: i * 0.04 }}
                   onClick={() => { onClaim(it); playPop(); onClose(); }}
                   className="flex items-center justify-between gap-2 rounded-[14px] border border-[var(--line)] bg-[var(--surface)] px-3.5 py-3 text-left text-sm font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 hover:border-[var(--ink3)]">
-                  <span>{it}</span>
+                  <span>{L(it)}</span>
                   <ArrowRight className="w-4 h-4 text-[var(--ink3)]" />
                 </motion.button>
               ))}
             </motion.div>
             {locked && (
               <p className="mt-3 rounded-[14px] bg-[var(--yellow-soft)] px-3.5 py-2.5 text-xs font-medium text-[#8A5E00] dark:text-[#FFD166]">
-                Finish one goal today to unlock {cur.course.toLowerCase()}. Starters are always open.
+                {t.menuLocked(L(cur.course))}
               </p>
             )}
           </div>
@@ -396,14 +395,15 @@ export function DopamineMenuModal({ open, winsToday, onClose, onClaim }: {
 
 /* =============================== 6. Transition helper =============================== */
 const TRANSITION_STEPS = [
-  { title: 'Close the loop', body: 'Write one line: where you stopped and the very next move. Future-you will thank you.', sec: 40, icon: Check },
-  { title: 'Reset the body', body: 'Stand up. Shoulders down. Three slow breaths. Sip water.', sec: 30, icon: Coffee },
-  { title: 'Open the next door', body: 'Open only what the next task needs. Nothing else. Then start the smallest step.', sec: 30, icon: ArrowRight },
+  { title: 'trT0', body: 'trB0', sec: 40, icon: Check },
+  { title: 'trT1', body: 'trB1', sec: 30, icon: Coffee },
+  { title: 'trT2', body: 'trB2', sec: 30, icon: ArrowRight },
 ];
 
 export function TransitionModal({ open, from, to, onClose, onDone }: {
   open: boolean; from: ItemView | null; to: ItemView | null; onClose: () => void; onDone: (note: string) => void;
 }) {
+  const tr = useT();
   const [step, setStep] = useState(0);
   const [left, setLeft] = useState(TRANSITION_STEPS[0].sec);
   const [note, setNote] = useState('');
@@ -412,8 +412,8 @@ export function TransitionModal({ open, from, to, onClose, onDone }: {
   useEffect(() => { if (open) { setStep(0); setLeft(TRANSITION_STEPS[0].sec); setNote(''); } }, [open]);
   useEffect(() => {
     if (!open) return;
-    const t = setInterval(() => setLeft(l => Math.max(0, l - 1)), 1000);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setLeft(l => Math.max(0, l - 1)), 1000);
+    return () => clearInterval(iv);
   }, [open, step]);
 
   const next = () => {
@@ -427,13 +427,13 @@ export function TransitionModal({ open, from, to, onClose, onDone }: {
     <Sheet open={open} onClose={onClose} label="Dialog">
           <div className={`${pad} `}>
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--green)]"><Hourglass className="w-4 h-4" /> Switching gears · {step + 1}/3</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--green)]"><Hourglass className="w-4 h-4" /> {tr.gearsStep(step + 1)}</span>
               <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[var(--ink2)]">
-              <span className="truncate max-w-[40%]">{from ? from.title : 'What you were doing'}</span>
+              <span className="truncate max-w-[40%]">{from ? from.title : tr.wasDoing}</span>
               <ArrowRight className="w-4 h-4 shrink-0 text-[var(--accent)]" />
-              <span className="truncate max-w-[40%]">{to ? to.title : 'What comes next'}</span>
+              <span className="truncate max-w-[40%]">{to ? to.title : tr.comesNext}</span>
             </div>
 
             <div className="mt-4 flex gap-1.5">
@@ -444,19 +444,19 @@ export function TransitionModal({ open, from, to, onClose, onDone }: {
               <div className="flex items-start gap-3">
                 <span className="w-11 h-11 shrink-0 rounded-[14px] bg-[var(--green)] text-white flex items-center justify-center"><Icon className="w-5 h-5" /></span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[18px] font-semibold leading-tight">{cur.title}</p>
-                  <p className="mt-1 text-sm font-bold leading-relaxed text-[var(--ink2)]">{cur.body}</p>
+                  <p className="text-[18px] font-semibold leading-tight">{(tr as unknown as Record<string, string>)[cur.title]}</p>
+                  <p className="mt-1 text-sm font-bold leading-relaxed text-[var(--ink2)]">{(tr as unknown as Record<string, string>)[cur.body]}</p>
                 </div>
                 <span className="mono text-[22px] font-semibold text-[var(--green)]">{left}</span>
               </div>
               {step === 0 && (
-                <input autoFocus value={note} onChange={e => setNote(e.target.value)} placeholder="Stopped at… next move is…" maxLength={200}
+                <input autoFocus value={note} onChange={e => setNote(e.target.value)} placeholder={tr.transitionPh} maxLength={200}
                   className="mt-4 w-full rounded-[14px] bg-[var(--surface)] border-2 border-transparent focus:border-[var(--green)]/50 px-4 py-3 text-sm font-medium outline-none" />
               )}
             </motion.div>
 
             <button type="button" onClick={next} className={`${primary} mt-5 w-full`}>
-              {step < 2 ? 'Next step' : <><Check className="w-4 h-4" /> Switched. Begin.</>}
+              {step < 2 ? tr.nextStep : <><Check className="w-4 h-4" /> {tr.switchedBegin}</>}
             </button>
           </div>
         </Sheet>
@@ -468,30 +468,31 @@ export function FreezeModal({ open, tokens, streak, usedToday, onClose, onUse }:
   open: boolean; tokens: { earned: number; used: number; available: number }; streak: number; usedToday: boolean;
   onClose: () => void; onUse: () => void;
 }) {
+  const t = useT();
   useEsc(open, onClose);
   return (
     <Sheet open={open} onClose={onClose} label="Dialog">
           <div className={`${pad} text-center`}>
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sky-deep)]"><Snowflake className="w-4 h-4" /> Streak freeze</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sky-deep)]"><Snowflake className="w-4 h-4" /> {t.bFreeze}</span>
               <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <motion.div animate={{ rotate: [0, 8, -8, 0] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }} className="mx-auto mt-5 w-20 h-20 rounded-full bg-[var(--blue-soft)] flex items-center justify-center">
               <Snowflake className="w-10 h-10 text-[var(--sky-deep)]" />
             </motion.div>
-            <h2 className="mt-4 text-[28px] leading-[1.05]">Protect today without guilt</h2>
-            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">You earn one freeze token for every 7-day best streak (max 5). Using one keeps your {streak}-day flame alive on a day you cannot show up.</p>
+            <h2 className="mt-4 text-[28px] leading-[1.05]">{t.freezeBig}</h2>
+            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.freezeBody(streak)}</p>
             <div className="mt-5 grid grid-cols-3 gap-2">
-              <div className="rounded-[14px] bg-[var(--surface2)] p-3"><p className="mono text-[22px] font-semibold">{tokens.earned}</p><p className="eyebrow">earned</p></div>
-              <div className="rounded-[14px] bg-[var(--surface2)] p-3"><p className="mono text-[22px] font-semibold">{tokens.used}</p><p className="eyebrow">used</p></div>
-              <div className="rounded-[14px] bg-[var(--blue-soft)] p-3"><p className="mono text-[22px] font-semibold text-[var(--sky-deep)]">{tokens.available}</p><p className="eyebrow">ready</p></div>
+              <div className="rounded-[14px] bg-[var(--surface2)] p-3"><p className="mono text-[22px] font-semibold">{tokens.earned}</p><p className="eyebrow">{t.earned}</p></div>
+              <div className="rounded-[14px] bg-[var(--surface2)] p-3"><p className="mono text-[22px] font-semibold">{tokens.used}</p><p className="eyebrow">{t.used}</p></div>
+              <div className="rounded-[14px] bg-[var(--blue-soft)] p-3"><p className="mono text-[22px] font-semibold text-[var(--sky-deep)]">{tokens.available}</p><p className="eyebrow">{t.ready}</p></div>
             </div>
             {usedToday ? (
-              <p className="mt-4 rounded-[14px] bg-[var(--green-soft)] p-3 text-sm font-semibold text-[var(--green)]">Today is already frozen. Rest easy.</p>
+              <p className="mt-4 rounded-[14px] bg-[var(--green-soft)] p-3 text-sm font-semibold text-[var(--green)]">{t.frozenAlready}</p>
             ) : tokens.available > 0 ? (
-              <button type="button" onClick={() => { onUse(); playPop(); onClose(); }} className={`${primary} mt-5 w-full`}><Snowflake className="w-4 h-4" /> Use a token for today</button>
+              <button type="button" onClick={() => { onUse(); playPop(); onClose(); }} className={`${primary} mt-5 w-full`}><Snowflake className="w-4 h-4" /> {t.useToken}</button>
             ) : (
-              <p className="mt-4 rounded-[14px] bg-[var(--surface2)] p-3 text-xs font-bold text-[var(--ink2)]">No tokens yet. A 7-day streak earns your first. Rest days also protect your flame for free.</p>
+              <p className="mt-4 rounded-[14px] bg-[var(--surface2)] p-3 text-xs font-bold text-[var(--ink2)]">{t.noTokensYet}</p>
             )}
           </div>
         </Sheet>
@@ -500,6 +501,7 @@ export function FreezeModal({ open, tokens, streak, usedToday, onClose, onUse }:
 
 /* =============================== 8. Level-up celebration =============================== */
 export function LevelUpOverlay({ level, rank, onClose }: { level: number | null; rank: string; onClose: () => void }) {
+  const t = useT();
   useEffect(() => {
     if (level === null) return;
     const t = setTimeout(onClose, 4200);
@@ -519,10 +521,10 @@ export function LevelUpOverlay({ level, rank, onClose }: { level: number | null;
             <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 1.6, repeat: Infinity }} className="mx-auto w-20 h-20 rounded-full bg-white/20 flex items-center justify-center">
               <Flame className="w-10 h-10" />
             </motion.div>
-            <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.2em] text-white/90">Level up</p>
+            <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.2em] text-white/90">{t.levelUp}</p>
             <p className="mono text-[56px] font-semibold leading-none">{level}</p>
-            <p className="mt-1 text-[18px] font-semibold">{rank}</p>
-            <p className="mt-2 text-sm font-medium text-white/90">Earned from real wins, real focus, real rest. Pip is proud.</p>
+            <p className="mt-1 text-[18px] font-semibold">{translateGame(t, rank)}</p>
+            <p className="mt-2 text-sm font-medium text-white/90">{t.levelUpSub}</p>
           </motion.div>
         </motion.div>
       )}
@@ -532,6 +534,7 @@ export function LevelUpOverlay({ level, rank, onClose }: { level: number | null;
 
 /* =============================== 9. Pip flies across on a win =============================== */
 export function PipFlyby({ trigger }: { trigger: number }) {
+  const t = useT();
   return (
     <AnimatePresence>
       {trigger > 0 && (
@@ -545,7 +548,7 @@ export function PipFlyby({ trigger }: { trigger: number }) {
             <span className="absolute left-5 top-7 w-2 h-1.5 rounded-sm bg-[#FF9A4D]" />
             <span className="absolute -right-1 top-1 w-5 h-5 rounded-full bg-[#FF5A5F] -rotate-12" />
           </span>
-          <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#2A2018] shadow">Win!</span>
+          <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#2A2018] shadow">{t.win}</span>
         </motion.div>
       )}
     </AnimatePresence>

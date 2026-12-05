@@ -6,31 +6,42 @@ import {
   Star, LifeBuoy,
 } from 'lucide-react';
 import {
-  EnergyLevel, ItemView, Plan, REPEATS, REPEAT_LABEL, RepeatFreq, SanctuaryItem,
+  EnergyLevel, ItemView, Plan, REPEATS, RepeatFreq, SanctuaryItem,
   endOfDay, suggestMicroStarters, tagColor,
 } from '../data/adhdData';
 import { fmtHour } from '../lib/analytics';
 import { uid } from '../db/db';
 import { EnergyDots, IconCircle, domainColor } from './Pieces';
 import { TimeBudget } from './Features';
+import { useT, domainLabel, energyLabel, translateDue, translateRepeat, translateMicro, translateAge } from '../lib/i18n';
 
 export type TaskTab = 'all' | 'today' | 'three' | 'todo' | 'inbox' | 'note' | 'quick_wins' | 'nudge' | 'repeating';
 type SortId = 'smart' | 'newest' | 'title' | 'area' | 'energy' | 'time';
 
 const ENERGY_RANK: Record<EnergyLevel, number> = { 'Low Spoon': 1, 'Medium Flow': 2, 'High Focus': 3 };
-const TABS: Array<{ id: TaskTab; label: string }> = [
-  { id: 'all', label: 'All' }, { id: 'today', label: 'Today' }, { id: 'three', label: 'Three' }, { id: 'todo', label: 'Goals' },
-  { id: 'repeating', label: 'Repeating' }, { id: 'inbox', label: 'Inbox' },
-  { id: 'note', label: 'Notes' }, { id: 'quick_wins', label: 'Quick wins' }, { id: 'nudge', label: 'Needs a nudge' },
+const TABS: Array<{ id: TaskTab; key: string }> = [
+  { id: 'all', key: 'tabAll' }, { id: 'today', key: 'tabToday' }, { id: 'three', key: 'tabThree' }, { id: 'todo', key: 'tabGoals' },
+  { id: 'repeating', key: 'tabRepeating' }, { id: 'inbox', key: 'tabInbox' },
+  { id: 'note', key: 'tabNotes' }, { id: 'quick_wins', key: 'tabQuickWins' }, { id: 'nudge', key: 'tabNudge' },
 ];
-const SORTS: Array<{ id: SortId; label: string }> = [
-  { id: 'smart', label: 'Smart' }, { id: 'newest', label: 'Newest' }, { id: 'title', label: 'Title' },
-  { id: 'area', label: 'Area' }, { id: 'energy', label: 'Energy' }, { id: 'time', label: 'Time' },
+const SORTS: Array<{ id: SortId; key: string }> = [
+  { id: 'smart', key: 'sortSmart' }, { id: 'newest', key: 'sortNewest' }, { id: 'title', key: 'sortTitle' },
+  { id: 'area', key: 'sortArea' }, { id: 'energy', key: 'sortEnergy' }, { id: 'time', key: 'sortTime' },
 ];
-const PLANS: Array<{ id: Plan; label: string }> = [{ id: 'today', label: 'Today' }, { id: 'tomorrow', label: 'Tomorrow' }, { id: 'someday', label: 'Someday' }];
+const PLANS: Array<{ id: Plan; key: string }> = [{ id: 'today', key: 'todayPlan' }, { id: 'tomorrow', key: 'tomorrowPlan' }, { id: 'someday', key: 'somedayPlan' }];
 const SCHEDULE_HOURS = Array.from({ length: 15 }, (_, i) => i + 8);
 const label = 'eyebrow';
 const inline = 'mt-1 w-full rounded-[10px] border-2 border-transparent bg-[var(--surface)] px-3 py-2 text-sm font-medium outline-none transition-all focus:border-[var(--accent)]/50';
+
+function ShrinkStarter({ starter, onPick }: { starter: string; onPick: () => void }) {
+  const t = useT();
+  return (
+    <button type="button" onClick={onPick}
+      className="rounded-full bg-[var(--surface)] border border-[#A855F7]/30 px-3.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[#A855F7] hover:text-white cursor-pointer transition-colors text-left">
+      {translateMicro(t, starter)}
+    </button>
+  );
+}
 
 function rank(v: ItemView, eod: number): number {
   if (v.status === 'Completed') return 6;
@@ -75,6 +86,7 @@ export function TaskList({
   const [limit, setLimit] = useState(10);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [tagDraft, setTagDraft] = useState<Record<string, string>>({});
+  const t = useT();
 
   useEffect(() => { setLimit(10); }, [tab, query, activeTag, timeBudget]);
 
@@ -135,21 +147,21 @@ export function TaskList({
     <div id="list" className="card pop scroll-mt-6 p-4 sm:p-5">
       <div data-tour="list" className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className={label}>Your goals and notes</p>
+          <p className={label}>{t.tlYourGoals}</p>
           <h3 className="mt-1 text-[17px] leading-tight">
-            Everything in one place <span className="mono text-sm font-bold text-[var(--ink3)]">{rows.length}</span>
+            {t.tlEverything} <span className="mono text-sm font-bold text-[var(--ink3)]">{rows.length}</span>
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {inboxCount > 0 && (
             <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onTriage}
               className="inline-flex items-center gap-1.5 rounded-full bg-[var(--yellow)] px-3.5 h-10 text-xs font-semibold text-[#3A2A20] cursor-pointer">
-              <Inbox className="w-4 h-4" /> Triage inbox · {inboxCount}
+              <Inbox className="w-4 h-4" /> {t.triage} · {inboxCount}
             </motion.button>
           )}
           <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-[var(--ink3)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input id="task-search" value={query} onChange={e => onQuery(e.target.value)} placeholder="Search goals, notes, #tags"
+            <input id="task-search" value={query} onChange={e => onQuery(e.target.value)} placeholder={t.tlSearch}
               className="w-full rounded-full bg-[var(--surface2)] border-2 border-transparent focus:border-[var(--accent)]/50 focus:bg-[var(--surface)] pl-10 pr-9 h-10 text-sm font-medium outline-none transition-all placeholder:text-[var(--ink3)] placeholder:font-bold" />
             {query && (
               <button type="button" onClick={() => onQuery('')} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">
@@ -162,14 +174,14 @@ export function TaskList({
 
       {/* Tabs */}
       <div className="mt-4 flex gap-1 overflow-x-auto no-scrollbar border-b border-[var(--line)]">
-        {TABS.map(t => (
-          <button key={t.id} type="button" onClick={() => onTab(t.id)}
-            className={`relative px-3.5 py-2.5 text-sm font-medium whitespace-nowrap cursor-pointer transition-colors ${tab === t.id ? 'text-[var(--ink)]' : 'text-[var(--ink3)] hover:text-[var(--ink2)]'}`}>
-            {t.label}
-            {(t.id === 'inbox' || t.id === 'nudge' || t.id === 'today' || t.id === 'repeating' || t.id === 'three') && (tabCounts[t.id] ?? 0) > 0 && (
-              <span className="mono ml-1.5 rounded-full bg-[var(--surface2)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink2)]">{tabCounts[t.id]}</span>
+        {TABS.map(t2 => (
+          <button key={t2.id} type="button" onClick={() => onTab(t2.id)}
+            className={`relative px-3.5 py-2.5 text-sm font-medium whitespace-nowrap cursor-pointer transition-colors ${tab === t2.id ? 'text-[var(--ink)]' : 'text-[var(--ink3)] hover:text-[var(--ink2)]'}`}>
+            {t[t2.key as keyof typeof t] as string}
+            {(t2.id === 'inbox' || t2.id === 'nudge' || t2.id === 'today' || t2.id === 'repeating' || t2.id === 'three') && (tabCounts[t2.id] ?? 0) > 0 && (
+              <span className="mono ml-1.5 rounded-full bg-[var(--surface2)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink2)]">{tabCounts[t2.id]}</span>
             )}
-            {tab === t.id && (
+            {tab === t2.id && (
               <motion.span layoutId="task-tab-underline" transition={{ type: 'spring', duration: 0.28, bounce: 0 }} className="absolute left-3 right-3 -bottom-px h-[2px] bg-[var(--accent)]" />
             )}
           </button>
@@ -180,13 +192,13 @@ export function TaskList({
 
       {/* Sort & Tags bar */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className={label}>Sort</span>
+        <span className={label}>{t.sort}</span>
         {SORTS.map(s => {
           const on = sort === s.id;
           return (
             <button key={s.id} type="button" onClick={() => pickSort(s.id)} aria-pressed={on}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium cursor-pointer transition-all ${on ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'bg-[var(--surface2)] text-[var(--ink2)] hover:text-[var(--ink)]'}`}>
-              {s.label}
+              {t[s.key as keyof typeof t] as string}
               {on ? (dir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : <ArrowUpDown className="w-3 h-3 opacity-50" />}
             </button>
           );
@@ -195,7 +207,7 @@ export function TaskList({
 
       {allTags.length > 0 && (
         <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className={`${label} inline-flex items-center gap-1 shrink-0`}><Tag className="w-3 h-3" /> Tags</span>
+          <span className={`${label} inline-flex items-center gap-1 shrink-0`}><Tag className="w-3 h-3" /> {t.tags}</span>
           {activeTag && (
             <button type="button" onClick={() => onTag(null)} className="shrink-0 rounded-full bg-[var(--ink)] text-[var(--bg)] px-2.5 py-1 text-xs font-semibold cursor-pointer">
               #{activeTag} ✕
@@ -212,8 +224,8 @@ export function TaskList({
 
       {rows.length === 0 ? (
         <div className="mt-4 rounded-[14px] bg-[var(--surface2)] py-14 px-6 text-center">
-          <p className="text-base font-semibold">{tab === 'inbox' ? 'Inbox zero. Every thought is sorted.' : 'Nothing here. That is allowed.'}</p>
-          <p className="mt-1 text-sm font-bold text-[var(--ink2)]">Add a goal in the box above, or change a filter.</p>
+          <p className="text-base font-semibold">{tab === 'inbox' ? t.tlInboxZero : t.tlNothingHere}</p>
+          <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.tlEmptyHint}</p>
         </div>
       ) : (
         <div className="mt-4 space-y-2.5">
@@ -246,17 +258,17 @@ export function TaskList({
                       </button>
                       {item.snippet && <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)] line-clamp-2">{item.snippet}</p>}
                       <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs font-medium">
-                        <span className="inline-flex items-center gap-1.5 text-[var(--ink2)]"><EnergyDots energy={item.energy} />{item.energy}</span>
+                        <span className="inline-flex items-center gap-1.5 text-[var(--ink2)]"><EnergyDots energy={item.energy} />{energyLabel(t, item.energy)}</span>
                         <span className="mono rounded-full bg-[var(--surface2)] px-2 py-0.5 text-[var(--ink2)]">{item.timeEstimateMin}m</span>
-                        <span style={{ color: domainColor(item.domain, isDark) }}>{item.domain}</span>
+                        <span style={{ color: domainColor(item.domain, isDark) }}>{domainLabel(t, item.domain)}</span>
                         {item.dueLabel && (
                           <span className={`rounded-full px-2 py-0.5 ${item.late ? 'bg-[var(--red-soft)] text-[var(--red)]' : item.plan === 'today' ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'bg-[var(--blue-soft)] text-[var(--blue)]'}`}>
-                            {item.dueLabel}
+                            {translateDue(t, item.dueLabel)}
                           </span>
                         )}
                         {item.repeat && item.repeat !== 'none' && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--blue-soft)] px-2 py-0.5 text-[var(--blue)]">
-                            <Repeat className="w-3 h-3" /> {REPEAT_LABEL[item.repeat]}
+                            <Repeat className="w-3 h-3" /> {translateRepeat(t, item.repeat)}
                           </span>
                         )}
                         {typeof item.scheduledHour === 'number' && !done && (
@@ -276,12 +288,12 @@ export function TaskList({
                             #{t}
                           </button>
                         ))}
-                        {item.stale && !done && <span className="rounded-full bg-[var(--yellow-soft)] px-2 py-0.5 text-[#8A5E00] dark:text-[#FFD166]">Needs a nudge</span>}
-                        {done && <span className="text-[var(--green)]">Done</span>}
-                        {item.status === 'Filed' && <span className="text-[var(--ink3)]">Kept as note</span>}
-                        {doneSteps > 0 && <span className="mono text-[var(--ink3)]">{doneSteps}/{item.steps.length} steps</span>}
+                        {item.stale && !done && <span className="rounded-full bg-[var(--yellow-soft)] px-2 py-0.5 text-[#8A5E00] dark:text-[#FFD166]">{t.tabNudge}</span>}
+                        {done && <span className="text-[var(--green)]">{t.done}</span>}
+                        {item.status === 'Filed' && <span className="text-[var(--ink3)]">{t.tlKeptAsNote}</span>}
+                        {doneSteps > 0 && <span className="mono text-[var(--ink3)]">{t.stepsOf(doneSteps, item.steps.length)}</span>}
                         <button type="button" onClick={toggle} className="ml-auto inline-flex items-center gap-1 text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">
-                          {open ? 'Hide details' : item.steps.length ? 'Edit steps' : 'Break it down'} <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+                          {open ? t.tlHide : item.steps.length ? t.tlEditSteps : t.tlBreakDown} <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
                         </button>
                       </div>
                     </div>
@@ -307,7 +319,7 @@ export function TaskList({
                           </motion.button>
                           <motion.button type="button" whileTap={{ scale: 0.92 }} data-testid="focus" onClick={() => onFocus(item)} title="Focus on this one thing"
                             className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] text-white px-3.5 h-10 text-[13px] font-semibold cursor-pointer">
-                            <Play className="w-3.5 h-3.5 fill-current" /> Focus
+                            <Play className="w-3.5 h-3.5 fill-current" /> {t.focus}
                           </motion.button>
                         </>
                       )}
@@ -319,7 +331,7 @@ export function TaskList({
                       ) : item.status === 'Brain Dump' ? (
                         <button type="button" onClick={() => onConvert(item.id)} title="Turn this thought into a goal for today"
                           className="h-10 shrink-0 rounded-full bg-[var(--yellow)] px-3.5 text-xs font-semibold text-[#3A2A20] cursor-pointer active:scale-95">
-                          Make it a goal
+                          {t.makeGoal}
                         </button>
                       ) : null}
                       <button type="button" onClick={() => onDelete(item.id)} aria-label="Delete" title="Delete (you can undo)"
@@ -339,17 +351,14 @@ export function TaskList({
                         <div className="mt-3.5 rounded-[14px] bg-[#A855F7]/10 border border-[#A855F7]/25 p-4">
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A855F7] flex items-center gap-1.5">
-                              <Wand2 className="w-3.5 h-3.5" /> Shrink it — pick a tiny 2-minute door in
+                              <Wand2 className="w-3.5 h-3.5" /> {t.tlShrinkIt}
                             </p>
-                            <button type="button" onClick={() => setShrinkId(null)} className="text-xs font-medium text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">Close</button>
+                            <button type="button" onClick={() => setShrinkId(null)} className="text-xs font-medium text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">{t.close}</button>
                           </div>
-                          <p className="mt-1 text-xs font-bold text-[var(--ink2)]">Sets estimate to 5m, Low Spoon energy, and adds your pick as Step 1 (+10 XP).</p>
+                          <p className="mt-1 text-xs font-bold text-[var(--ink2)]">{t.tlShrinkHint}</p>
                           <div className="mt-3 flex flex-wrap gap-2">
                             {suggestMicroStarters(item.title, item.domain).map((starter, idx) => (
-                              <button key={idx} type="button" onClick={() => { onShrink(item.id, starter); setShrinkId(null); setOpenId(item.id); }}
-                                className="rounded-full bg-[var(--surface)] border border-[#A855F7]/30 px-3.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[#A855F7] hover:text-white cursor-pointer transition-colors text-left">
-                                {starter}
-                              </button>
+                              <ShrinkStarter key={idx} starter={starter} onPick={() => { onShrink(item.id, starter); setShrinkId(null); setOpenId(item.id); }} />
                             ))}
                           </div>
                         </div>
@@ -367,15 +376,15 @@ export function TaskList({
                         <div className="mt-4 rounded-[14px] bg-[var(--surface2)] p-4 grid gap-4">
                           <div className="grid gap-3 sm:grid-cols-2">
                             <label className="block min-w-0">
-                              <span className={label}>{item.type === 'todo' ? 'Goal' : 'Note'} name</span>
+                              <span className={label}>{item.type === 'todo' ? t.tlGoalName : t.tlNoteName}</span>
                               <input key={`${item.id}-t`} defaultValue={item.title} maxLength={160}
                                 onBlur={e => { const v = e.target.value.trim(); if (v && v !== item.title) onPatch(item.id, { title: v }); }}
                                 onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                                 className={inline} />
                             </label>
                             <label className="block min-w-0">
-                              <span className={label}>Details (optional)</span>
-                              <input key={`${item.id}-s`} defaultValue={item.snippet} maxLength={600} placeholder="Why it matters, or where to start"
+                              <span className={label}>{t.tlDetails}</span>
+                              <input key={`${item.id}-s`} defaultValue={item.snippet} maxLength={600} placeholder={t.tlDetailsPh}
                                 onBlur={e => { const v = e.target.value.trim(); if (v !== item.snippet) onPatch(item.id, { snippet: v }); }}
                                 className={inline} />
                             </label>
@@ -383,7 +392,7 @@ export function TaskList({
 
                           {/* Small steps */}
                           <div>
-                            <span className={label}>Small steps</span>
+                            <span className={label}>{t.tlSmallSteps}</span>
                             <div className="mt-2 flex flex-wrap gap-2">
                               {item.steps.map(s => (
                                 <span key={s.id} className={`inline-flex items-center gap-1.5 rounded-full border bg-[var(--surface)] py-1 pl-1 pr-2.5 text-xs font-medium ${s.done ? 'border-transparent bg-[var(--green-soft)] text-[var(--green)]' : 'border-[var(--line)]'}`}>
@@ -397,7 +406,7 @@ export function TaskList({
                                   </button>
                                 </span>
                               ))}
-                              {item.steps.length === 0 && <span className="text-xs font-bold text-[var(--ink3)]">No steps yet. The smaller, the better.</span>}
+                              {item.steps.length === 0 && <span className="text-xs font-bold text-[var(--ink3)]">{t.tlNoSteps}</span>}
                             </div>
                             <form className="mt-3 flex items-center gap-2 rounded-full bg-[var(--surface)] p-1.5 pl-4"
                               onSubmit={e => {
@@ -407,17 +416,17 @@ export function TaskList({
                                 onPatch(item.id, { steps: [...item.steps, { id: uid(), text: t, done: false }] });
                                 setDraft(dr => ({ ...dr, [item.id]: '' }));
                               }}>
-                              <input value={d} onChange={e => setDraft(dr => ({ ...dr, [item.id]: e.target.value }))} placeholder="Add a small step" maxLength={160}
+                              <input value={d} onChange={e => setDraft(dr => ({ ...dr, [item.id]: e.target.value }))} placeholder={t.tlAddStepPh} maxLength={160}
                                 className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-[var(--ink3)]" />
                               <button type="submit" disabled={!d.trim()} className="shrink-0 rounded-full bg-[var(--ink)] text-[var(--bg)] px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-                                Add step
+                                {t.tlAddStep}
                               </button>
                             </form>
                           </div>
 
                           {/* Tags */}
                           <div>
-                            <span className={label}>Tags</span>
+                            <span className={label}>{t.tags}</span>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                               {(item.tags ?? []).map(t => (
                                 <span key={t} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${tagColor(t)}20`, color: tagColor(t) }}>
@@ -438,7 +447,7 @@ export function TaskList({
                                 }}>
                                 <input value={td} onChange={e => setTagDraft(p => ({ ...p, [item.id]: e.target.value }))} placeholder="+ add tag"
                                   className="w-24 bg-transparent text-xs font-bold outline-none placeholder:text-[var(--ink3)]" />
-                                <button type="submit" disabled={!td.trim()} className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-semibold cursor-pointer disabled:opacity-40">Add</button>
+                                <button type="submit" disabled={!td.trim()} className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-semibold cursor-pointer disabled:opacity-40">{t.add}</button>
                               </form>
                             </div>
                           </div>
@@ -451,49 +460,49 @@ export function TaskList({
                                 {PLANS.map(p => (
                                   <button key={p.id} type="button" onClick={() => onPlan(item.id, p.id)} aria-pressed={item.plan === p.id}
                                     className={`rounded-full border-2 px-3 py-1 text-xs font-medium cursor-pointer transition-all ${item.plan === p.id ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink2)] hover:border-[var(--ink3)]'}`}>
-                                    {p.label}
+                                    {t[p.key as keyof typeof t] as string}
                                   </button>
                                 ))}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className={label}>Repeat</span>
+                                <span className={label}>{t.tlRepeat}</span>
                                 {REPEATS.map(r => {
                                   const curRep: RepeatFreq = item.repeat ?? 'none';
                                   return (
                                     <button key={r} type="button" onClick={() => onPatch(item.id, { repeat: r === 'none' ? undefined : r })}
                                       className={`rounded-full border-2 px-2.5 py-1 text-xs font-medium cursor-pointer transition-all ${curRep === r ? 'border-[var(--blue)] bg-[var(--blue-soft)] text-[var(--ink)]' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink2)]'}`}>
-                                      {REPEAT_LABEL[r]}
+                                      {r === 'none' ? t.tlNoRepeat : translateRepeat(t, r)}
                                     </button>
                                   );
                                 })}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className={label}>Time slot</span>
+                                <span className={label}>{t.tlTimeSlot}</span>
                                 <select
                                   aria-label="Schedule hour"
                                   value={typeof item.scheduledHour === 'number' ? String(item.scheduledHour) : ''}
                                   onChange={e => onPatch(item.id, { scheduledHour: e.target.value === '' ? null : Number(e.target.value) })}
                                   className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-3 py-1 text-xs font-medium outline-none cursor-pointer"
                                 >
-                                  <option value="">Unscheduled</option>
+                                  <option value="">{t.tlUnscheduled}</option>
                                   {SCHEDULE_HOURS.map(h => <option key={h} value={h}>{fmtHour(h)}</option>)}
                                 </select>
                               </div>
 
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className={label}>Remind</span>
+                                <span className={label}>{t.tlRemind}</span>
                                 {[15, 60].map(m => (
                                   <button key={m} type="button" onClick={() => onRemind(item.id, m)}
                                     className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-2.5 py-1 text-xs font-medium text-[var(--ink2)] hover:border-[var(--accent)] cursor-pointer">
-                                    In {m === 60 ? '1h' : `${m}m`}
+                                    {t.tlIn(m === 60 ? '1h' : `${m}m`)}
                                   </button>
                                 ))}
                                 {hasReminder && (
                                   <button type="button" onClick={() => onRemind(item.id, null)}
                                     className="rounded-full bg-[var(--red-soft)] text-[var(--red)] px-2.5 py-1 text-xs font-semibold cursor-pointer">
-                                    Clear
+                                    {t.clear}
                                   </button>
                                 )}
                               </div>
@@ -501,7 +510,7 @@ export function TaskList({
                           )}
 
                           <p className="mono text-[11px] font-bold text-[var(--ink3)]">
-                            Captured {item.createdAtLabel}{item.focusMinutesLogged > 0 ? ` · ${item.focusMinutesLogged}m focused so far` : ''}
+                            {t.captured} {translateAge(t, item.createdAtLabel)}{item.focusMinutesLogged > 0 ? ` · ${t.tlFocusedSoFar(item.focusMinutesLogged)}` : ''}
                           </p>
                         </div>
                       </motion.div>
@@ -517,7 +526,7 @@ export function TaskList({
       {rows.length > visible.length && (
         <div className="mt-4 text-center">
           <button type="button" onClick={() => setLimit(l => l + 10)} className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-2.5 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-all hover:border-[var(--ink3)] hover:text-[var(--ink)]">
-            Show {Math.min(10, rows.length - visible.length)} more ({rows.length - visible.length} hidden)
+            {t.tlShowMore(Math.min(10, rows.length - visible.length), rows.length - visible.length)}
           </button>
         </div>
       )}

@@ -3,6 +3,7 @@ import { Printer, X } from 'lucide-react';
 import { Anchor, HealthLog, ItemView, ActivityEvent, DAY } from '../data/adhdData';
 import { habitStats, startOfWeek } from '../lib/analytics';
 import { EXIT, SPRING } from './Motion';
+import { useT, translateGame } from '../lib/i18n';
 
 const DAY_MS = DAY;
 
@@ -62,29 +63,31 @@ export function buildReportData(events: ActivityEvent[], items: ItemView[], anch
 const fmtDay = (ts: number) => new Date(ts).toLocaleDateString([], { month: 'long', day: 'numeric' });
 
 export function WeeklyReport({ data, onClose }: { data: ReportData; onClose: () => void }) {
+  const tr = useT();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
   if (!data) return null;
   const moodAvg = data.moods.length ? data.moods.reduce((s, m) => s + m, 0) / data.moods.length : null;
-  const MOOD_LABELS = ['Rough', 'Meh', 'Okay', 'Good', 'Great'];
+  const MOOD_LABELS = ['mdRough', 'mdMeh', 'mdOkay', 'mdGood', 'mdGreat'];
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: EXIT }}
       className="fixed inset-0 z-50 overflow-y-auto bg-[rgba(34,27,22,0.42)] p-4 sm:p-8 print:static print:bg-none print:p-0" onClick={onClose}>
       <div className="mx-auto max-w-[720px]">
         <div className="mb-3 flex justify-end gap-2 print:hidden">
-          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-4 py-2 text-[13px] font-semibold text-[var(--bg)] cursor-pointer hover:opacity-90"><Printer className="h-4 w-4" /> Save as PDF</button>
+          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-4 py-2 text-[13px] font-semibold text-[var(--bg)] cursor-pointer hover:opacity-90"><Printer className="h-4 w-4" /> {tr.wrPdf}</button>
           <button type="button" onClick={onClose} aria-label="Close report" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink2)] cursor-pointer"><X className="h-4 w-4" /></button>
         </div>
         <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, transition: EXIT }} transition={SPRING} onClick={e => e.stopPropagation()}
           className="print-area rounded-[24px] bg-[var(--bg)] p-6 sm:p-10 shadow-xl print:rounded-none print:shadow-none">
-          <p className="eyebrow">flow. weekly report</p>
-          <h2 className="mt-2 text-[30px] leading-tight">Week of {fmtDay(data.weekStart)}</h2>
-          <p className="mt-1 text-[13px] font-bold text-[var(--ink3)]">Made from your own logged data · {data.name ? `for ${data.name}` : 'private on this device'}</p>
+          <p className="eyebrow">{tr.wrKicker}</p>
+          <h2 className="mt-2 text-[30px] leading-tight">{tr.wrWeekOf} {fmtDay(data.weekStart)}</h2>
+          <p className="mt-1 text-[13px] font-bold text-[var(--ink3)]">{tr.wrMade} · {data.name ? tr.wrFor(data.name) : tr.wrPrivate}</p>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'Wins finished', value: String(data.wins) },
-              { label: 'Focus time', value: `${(data.focusMin / 60).toFixed(1)}h` },
-              { label: 'Notes captured', value: String(data.notes) },
-              { label: 'Anchor check-ins', value: String(data.anchorCheckins) },
+              { label: tr.wrWinsF, value: String(data.wins) },
+              { label: tr.chFocusTime, value: `${(data.focusMin / 60).toFixed(1)}h` },
+              { label: tr.chNotesCaptured, value: String(data.notes) },
+              { label: tr.wrCheckins, value: String(data.anchorCheckins) },
             ].map(k => (
               <div key={k.label} className="rounded-[16px] bg-[var(--surface2)] p-4">
                 <p className="mono text-[24px] font-semibold leading-none">{k.value}</p>
@@ -95,27 +98,27 @@ export function WeeklyReport({ data, onClose }: { data: ReportData; onClose: () 
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <div className="rounded-[16px] bg-[var(--surface2)] p-4">
-              <p className="text-[13px] font-semibold">Rhythm</p>
+              <p className="text-[13px] font-semibold">{tr.wrRhythm}</p>
               <ul className="mt-2 space-y-1 text-[12px] font-bold text-[var(--ink2)]">
-                <li>Current win streak: <b>{data.streak} day{data.streak === 1 ? '' : 's'}</b></li>
-                <li>Best streak so far: <b>{data.bestStreak} days</b></li>
-                {data.bestHabit && <li>Strongest habit: <b>{data.bestHabit.title}</b> · {data.bestHabit.streak}d</li>}
-                {moodAvg !== null && <li>Average mood: <b>{MOOD_LABELS[Math.max(0, Math.min(4, Math.round(moodAvg)))]}</b></li>}
+                <li>{tr.wrStreakCur} <b>{tr.wrDays(data.streak)}</b></li>
+                <li>{tr.wrBestStreak} <b>{tr.wrDays(data.bestStreak)}</b></li>
+                {data.bestHabit && <li>{tr.wrStrongest} <b>{data.bestHabit.title}</b> · {data.bestHabit.streak}d</li>}
+                {moodAvg !== null && <li>{tr.wrAvgMood} <b>{L(MOOD_LABELS[Math.max(0, Math.min(4, Math.round(moodAvg)))])}</b></li>}
               </ul>
             </div>
             <div className="rounded-[16px] bg-[var(--surface2)] p-4">
-              <p className="text-[13px] font-semibold">Health averages this week</p>
+              <p className="text-[13px] font-semibold">{tr.wrHealthAvg}</p>
               <ul className="mt-2 space-y-1 text-[12px] font-bold text-[var(--ink2)]">
-                <li>Water: <b>{data.waterAvg !== null ? `${data.waterAvg.toFixed(1)} glasses/day` : 'not logged'}</b></li>
-                <li>Sleep: <b>{data.sleepAvg !== null ? `${data.sleepAvg.toFixed(1)} h/night` : 'not logged'}</b></li>
-                <li>Movement: <b>{data.moveAvg !== null ? `${Math.round(data.moveAvg)} min/day` : 'not logged'}</b></li>
+                <li>{tr.hpWater}: <b>{data.waterAvg !== null ? `${data.waterAvg.toFixed(1)} ${tr.wrGlassDay}` : tr.hpNotLogged}</b></li>
+                <li>{tr.hpSleep}: <b>{data.sleepAvg !== null ? `${data.sleepAvg.toFixed(1)} ${tr.wrHNight}` : tr.hpNotLogged}</b></li>
+                <li>{tr.hpMove}: <b>{data.moveAvg !== null ? `${Math.round(data.moveAvg)} ${tr.wrMinDay}` : tr.hpNotLogged}</b></li>
               </ul>
             </div>
           </div>
 
           {data.topWins.length > 0 && (
             <div className="mt-6">
-              <p className="text-[13px] font-semibold">Wins you shipped</p>
+              <p className="text-[13px] font-semibold">{tr.wrShipped}</p>
               <ul className="mt-2 space-y-1">
                 {data.topWins.map((t, i) => <li key={i} className="text-[13px] font-medium text-[var(--ink2)]">✓ {t}</li>)}
               </ul>
@@ -123,16 +126,16 @@ export function WeeklyReport({ data, onClose }: { data: ReportData; onClose: () 
           )}
 
           <div className="mt-6">
-            <p className="text-[13px] font-semibold">Badges</p>
+            <p className="text-[13px] font-semibold">{tr.wrBadges}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {data.badges.map(b => (
-                <span key={b.title} className={`rounded-full px-3 py-1 text-[11px] font-bold ${b.unlocked ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'bg-[var(--surface2)] text-[var(--ink3)]'}`}>{b.unlocked ? '★' : '☆'} {b.title}</span>
+                <span key={b.title} className={`rounded-full px-3 py-1 text-[11px] font-bold ${b.unlocked ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'bg-[var(--surface2)] text-[var(--ink3)]'}`}>{b.unlocked ? '★' : '☆'} {translateGame(tr, b.title)}</span>
               ))}
             </div>
           </div>
 
           <p className="mt-8 border-t border-[var(--line)] pt-4 text-[11px] font-bold text-[var(--ink3)]">
-            Generated locally by flow. — nothing left your device. Take the wins seriously, the misses kindly.
+            {tr.wrFooter}
           </p>
         </motion.div>
       </div>

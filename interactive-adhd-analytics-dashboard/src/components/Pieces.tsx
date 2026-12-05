@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { DOMAIN_META, DomainSegment, EnergyLevel } from '../data/adhdData';
 import { AnimatedNumber, SPRING, SOFT_SPRING, EXIT } from './Motion';
+import { useT, translateGame } from '../lib/i18n';
 
 export const DOMAIN_ICON: Record<DomainSegment, LucideIcon> = {
   Work: Briefcase,
@@ -198,14 +199,7 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
   );
 }
 
-const CHEERS = [
-  'Tiny steps still move the plane forward!',
-  'Forgot why you opened this? Look at #1 below.',
-  'Done imperfectly beats stuck on perfect.',
-  'Drink a sip of water — Pip approves.',
-  'Overwhelmed? Hit “Shrink it” on any goal.',
-  'Rest is fuel, not laziness.',
-];
+const CHEERS = ['hsCheer0', 'hsCheer1', 'hsCheer2', 'hsCheer3', 'hsCheer4', 'hsCheer5'];
 
 /* ---------------- Hero header ---------------- */
 /*
@@ -224,26 +218,28 @@ export function HeroHeader({
 }) {
   const [cheerIdx, setCheerIdx] = useState<number | null>(null);
   const [hearts, setHearts] = useState<number[]>([]);
+  const tr = useT();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
 
   const pct = Math.min(100, todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0);
   const landing = new Date(Date.now() + remainingMin * 60000);
   const landingClock = landing.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const h = Math.floor(remainingMin / 60), m = remainingMin % 60;
   const landingLabel = restToday
-    ? 'Rest day. Streak protected.'
+    ? tr.hsRest
     : remainingCount === 0
-      ? 'Landed. Nothing left for today.'
-      : `Landing in ${h ? `${h}h ` : ''}${m}m, around ${landingClock}`;
+      ? tr.hsLanded
+      : tr.hsLanding(h, m, landingClock);
 
   const defaultMsg = restToday
-    ? 'Rest day. Your streak is safe while you recharge.'
+    ? tr.hsRestSafe
     : todayDone >= todayTotal && todayTotal > 0
-      ? 'Daily goal reached. Anything else is a bonus.'
+      ? tr.hsGoalReached
       : remainingCount === 0
-        ? 'Clear skies. Add one small goal whenever you like.'
-        : 'Pick one small thing. Tap me if you want a nudge.';
+        ? tr.hsClear
+        : tr.hsPick;
 
-  const pipSays = cheerIdx !== null ? CHEERS[cheerIdx] : defaultMsg;
+  const pipSays = cheerIdx !== null ? L(CHEERS[cheerIdx]) : defaultMsg;
 
   const boopPip = () => {
     setCheerIdx(prev => (prev === null ? 0 : (prev + 1) % CHEERS.length));
@@ -278,11 +274,11 @@ export function HeroHeader({
       </div>
 
       <div className="md:absolute md:right-7 md:top-7 relative z-10 flex items-center justify-end gap-1.5 px-6 pt-5 sm:px-8 md:p-0">
-        <button type="button" onClick={onCommand} className={`${iconBtn} w-auto px-3 gap-1.5 text-[12px] font-medium`} title="Quick actions (⌘K)"><Command className="w-3.5 h-3.5" /><span className="hidden sm:inline">K</span></button>
+        <button type="button" onClick={onCommand} className={`${iconBtn} w-auto px-3 gap-1.5 text-[12px] font-medium`} title={tr.hsQuick}><Command className="w-3.5 h-3.5" /><span className="hidden sm:inline">K</span></button>
         <button type="button" onClick={onAi} className={iconBtn} title="Pip AI" aria-label="Open Pip AI"><Sparkles className="w-[17px] h-[17px]" /></button>
-        <button type="button" onClick={onBreathe} className={iconBtn} title="Breathe (B)"><Wind className="w-[18px] h-[18px]" /></button>
-        <button type="button" onClick={onToggleDark} className={iconBtn} title="Theme (T)">{isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}</button>
-        <button type="button" onClick={onSettings} className={iconBtn} title="Settings" aria-label="Header settings"><Settings className="w-[17px] h-[17px]" /></button>
+        <button type="button" onClick={onBreathe} className={iconBtn} title={tr.hsBreathe}><Wind className="w-[18px] h-[18px]" /></button>
+        <button type="button" onClick={onToggleDark} className={iconBtn} title={tr.hsTheme}>{isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}</button>
+        <button type="button" onClick={onSettings} className={iconBtn} title={tr.hsSettings} aria-label="Header settings"><Settings className="w-[17px] h-[17px]" /></button>
       </div>
       <div className="relative grid gap-6 p-5 pt-3 sm:p-6 sm:pt-4 md:grid-cols-[1fr_0.8fr] md:p-7">
         <div className="min-w-0">
@@ -290,7 +286,7 @@ export function HeroHeader({
           <div className="flex items-center justify-between gap-3">
             <button type="button" onClick={onBadges} className="inline-flex items-center gap-2 rounded-full bg-white/85 pl-1.5 pr-3.5 py-1.5 text-left cursor-pointer transition-colors hover:bg-white">
               <span className="w-8 h-8 rounded-full overflow-hidden" style={{ backgroundImage: `url(${image})`, backgroundSize: '700%', backgroundPosition: '78.5% 33%' }} />
-              <span className="text-[13px] font-medium text-[#221B16]">Lv. {level} · {rank} · {craft}</span>
+              <span className="text-[13px] font-medium text-[#221B16]">Lv. {level} · {translateGame(tr, rank)} · {translateGame(tr, craft)}</span>
             </button>
           </div>
 
@@ -317,7 +313,7 @@ export function HeroHeader({
                 <Plane className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />{landingLabel}
               </p>
               <p className="mono text-[13px] font-medium text-[#0F2440]/85">
-                <AnimatedNumber value={todayDone} /> / {todayTotal} today{remainingCount === 0 ? '' : ` · ${remainingCount} to go`}
+                <AnimatedNumber value={todayDone} /> / {todayTotal} {tr.hsToday}{remainingCount === 0 ? '' : ` · ${tr.hsToGo(remainingCount)}`}
               </p>
             </div>
             <div className="relative mt-2.5 h-2.5 rounded-full bg-white/45">
@@ -330,9 +326,9 @@ export function HeroHeader({
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button type="button" onClick={onCalm} className="inline-flex items-center gap-2 rounded-full bg-[#0F2440] px-4 py-2.5 text-[13px] font-medium text-white cursor-pointer transition-opacity hover:opacity-90">
-                <ShieldCheck className="h-4 w-4" /> Focus on one thing
+                <ShieldCheck className="h-4 w-4" /> {tr.hsFocusOne}
               </button>
-              {restToday && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-2 text-[12px] font-medium text-[#221B16]"><Coffee className="h-3.5 w-3.5" /> Rest day</span>}
+              {restToday && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-2 text-[12px] font-medium text-[#221B16]"><Coffee className="h-3.5 w-3.5" /> {tr.hsRestDay}</span>}
             </div>
           </div>
         </div>
