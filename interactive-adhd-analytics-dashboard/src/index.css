@@ -145,6 +145,10 @@
 .card-interactive { cursor: pointer; transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 160ms ease; }
 .card-interactive:hover { border-color: var(--line-strong); }
 
+/* Touch has no hover: every press answers with its own voice, all pointers, reduced motion included */
+button:not(:disabled):active { opacity: .82; }
+.card-interactive:not(:disabled):active { transform: scale(0.985); }
+
 /* ---------- Micro-interactions: lift on hover, spring on press ---------- */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card-interactive:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba(15, 36, 64, 0.5); }
@@ -208,8 +212,6 @@ button[class*="bg-[var(--accent)]"]:not(:disabled):hover::after { transform: tra
 .cascade > *:nth-child(6) { animation-delay: 200ms; }
 .cascade > *:nth-child(n+7) { animation-delay: 240ms; }
 
-.reveal { opacity: 0; transform: translateY(12px); transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out); }
-.reveal.in { opacity: 1; transform: none; }
 
 /* Check pops: brief, precise */
 @keyframes checkPop { 0% { transform: scale(.6) } 70% { transform: scale(1.08) } 100% { transform: scale(1) } }
@@ -351,10 +353,8 @@ button[class*="bg-[var(--accent)]"]:not(:disabled):hover::after { transform: tra
 /* Calm state */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-  .reveal { opacity: 1; transform: none; }
 }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
-.reduce-motion .reveal { opacity: 1; transform: none; }
 .reduce-motion .cta-glow { animation: none !important; box-shadow: none !important; }
 .reduce-motion button[class*="bg-[var(--accent)]"]:not(:disabled)::after { display: none; }
 .reduce-motion .focus-scene::before, .reduce-motion .focus-scene::after { translate: 0 0 !important; }

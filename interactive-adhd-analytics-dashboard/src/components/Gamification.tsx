@@ -7,7 +7,7 @@ import { SPRING } from './Motion';
 
 const kicker = 'eyebrow';
 const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer transition-all hover:opacity-90 active:scale-95';
-const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-all hover:border-[var(--ink3)] hover:text-[var(--ink)] disabled:opacity-40 disabled:cursor-not-allowed';
+const ghost = 'inline-flex items-center justify-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[13px] font-medium text-[var(--ink2)] cursor-pointer transition-all hover:border-[var(--ink3)] hover:text-[var(--ink)] active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed';
 
 function Bar({ pct, color }: { pct: number; color: string }) {
   return (
