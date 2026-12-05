@@ -412,7 +412,7 @@ export function ActivityHeatmap({ grid }: { grid: HeatmapDay[][] }) {
             </div>
           ) : (
             <>
-              <p className="display mono mt-2 text-[32px] leading-none">{totalWins}<span className="ml-1.5 text-[14px] text-[var(--ink3)]">wins</span></p>
+              <p className="display mono mt-2 text-[32px] leading-none"><AnimatedNumber value={totalWins} /><span className="ml-1.5 text-[14px] text-[var(--ink3)]">wins</span></p>
               <p className="mt-1 text-[13px] text-[var(--ink2)]">across {activeDays} days you showed up</p>
               <dl className="mt-5 divide-y divide-[var(--line)] border-t border-[var(--line)]">
                 <div className="flex items-center justify-between gap-3 py-2.5"><dt className="text-[13px] text-[var(--ink2)]">Focus time</dt><dd className="mono text-[13px] font-medium">{totalFocusHours}h</dd></div>

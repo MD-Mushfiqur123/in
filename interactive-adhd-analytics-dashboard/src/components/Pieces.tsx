@@ -191,7 +191,7 @@ export function Select({ ariaLabel, value, onChange, options, mono }: {
 export function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
-      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium cursor-pointer transition-colors ${
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium cursor-pointer transition-all active:scale-[0.96] ${
         active ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line-strong)] text-[var(--ink2)] hover:border-[var(--ink3)] hover:text-[var(--ink)]'}`}>
       {children}
     </button>
