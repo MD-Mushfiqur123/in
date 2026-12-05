@@ -39,7 +39,7 @@ export function RecentSessions({ events, now, isDark }: { events: ActivityEvent[
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: domainColor(e.domain as DomainSegment, isDark) }} />
             <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[var(--ink)]">
               {e.type === 'bodydouble' ? 'Body double' : 'Focus session'}
-              <span className="ml-2 text-[11px] font-bold text-[var(--ink3)]">{e.domain}</span>
+              <span className="ml-2 text-[11px] font-bold text-[var(--ink3)]">{e.domain ?? 'Focus'}</span>
             </span>
             <span className="mono shrink-0 text-[12px] font-bold text-[var(--ink)]">{e.value ?? 0}m</span>
             <span className="shrink-0 text-[11px] font-bold text-[var(--ink3)]">{fmtAgo(e.at, now)}</span>
