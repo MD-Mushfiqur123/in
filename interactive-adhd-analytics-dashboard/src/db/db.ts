@@ -180,7 +180,7 @@ export function cleanSettings(input: unknown): Settings {
     welcomeBackDay: typeof o.welcomeBackDay === 'number' && Number.isFinite(o.welcomeBackDay) ? o.welcomeBackDay : null,
     mistralApiKey: String(o.mistralApiKey ?? '').slice(0, 120),
     mistralModel: typeof o.mistralModel === 'string' && o.mistralModel.length > 1 ? o.mistralModel.slice(0, 60) : 'mistral-small-latest',
-    lang: o.lang === 'bn' ? 'bn' : 'en',
+    lang: o.lang === 'ru' ? 'ru' : 'en',
     focusBells: o.focusBells !== false,
     firstDay: typeof o.firstDay === 'number' && Number.isFinite(o.firstDay) ? o.firstDay : null,
     quoteVibe: o.quoteVibe === 'grit' || o.quoteVibe === 'calm' || o.quoteVibe === 'spark' || o.quoteVibe === 'truth' ? o.quoteVibe : 'all',
