@@ -191,6 +191,9 @@ export function cleanSettings(input: unknown): Settings {
           .map((r: { id: string; label: string; cost: number }) => ({ id: r.id, label: String(r.label).slice(0, 40), cost: Math.min(100_000, Math.max(1, Math.round(num(r.cost, 200)))) }))
           .slice(0, 12)
       : [],
+    islandName: String(o.islandName ?? '').trim().slice(0, 24),
+    accent: o.accent === 'ocean' || o.accent === 'forest' || o.accent === 'violet' ? o.accent : 'sunset',
+    readableFont: !!o.readableFont,
   };
 }
 

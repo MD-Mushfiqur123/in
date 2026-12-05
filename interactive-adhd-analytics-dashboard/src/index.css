@@ -397,3 +397,82 @@ input[type="range"] { accent-color: var(--accent); }
   .print-area, .print-area * { visibility: visible; }
   .print-area { position: absolute; left: 0; top: 0; width: 100%; max-width: none; box-shadow: none; }
 }
+
+/* ---------- Forest weather, seasons, landmarks ---------- */
+@keyframes rainFall {
+  0% { transform: translateY(-40px); opacity: 0; }
+  12% { opacity: 0.55; }
+  100% { transform: translateY(340px); opacity: 0; }
+}
+.rain-drop {
+  top: -20px;
+  width: 1.6px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(#BFD8EE, rgba(191, 216, 238, 0));
+  animation: rainFall 1.1s linear infinite;
+}
+@keyframes petalFall {
+  0% { transform: translate3d(0, -16px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: translate3d(34px, 330px, 0) rotate(300deg); opacity: 0; }
+}
+.petal-fall {
+  top: -14px;
+  width: 8px;
+  height: 6px;
+  border-radius: 60% 40% 55% 45%;
+  background: #F3B7CF;
+  animation: petalFall 11s ease-in infinite;
+}
+@keyframes leafFall {
+  0% { transform: translate3d(0, -16px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.95; }
+  100% { transform: translate3d(-40px, 330px, 0) rotate(340deg); opacity: 0; }
+}
+.leaf-fall {
+  top: -14px;
+  width: 9px;
+  height: 7px;
+  border-radius: 12% 88% 20% 80%;
+  background: #E39A4E;
+  animation: leafFall 12s ease-in infinite;
+}
+@keyframes snowFall {
+  0% { transform: translate3d(0, -12px, 0); opacity: 0; }
+  12% { opacity: 0.85; }
+  100% { transform: translate3d(18px, 330px, 0); opacity: 0; }
+}
+.snow-fall {
+  top: -10px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.5);
+  animation: snowFall 13s linear infinite;
+}
+@keyframes campfireFlicker {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  40% { transform: scale(1.12, 0.94); opacity: 1; }
+  70% { transform: scale(0.92, 1.08); opacity: 0.82; }
+}
+.campfire-flicker { animation: campfireFlicker 1.4s ease-in-out infinite; transform-origin: center bottom; }
+@keyframes waterLine {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -22; }
+}
+.water-line { stroke-dasharray: 10 12; animation: waterLine 2.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .rain-drop, .petal-fall, .leaf-fall, .snow-fall, .campfire-flicker, .water-line { animation: none !important; }
+  .rain-drop { opacity: 0.35; }
+  .petal-fall, .leaf-fall, .snow-fall { opacity: 0.6; }
+}
+
+/* ---------- Readable mode: dyslexia-friendlier type ---------- */
+.readable, .readable button, .readable input, .readable textarea, .readable select {
+  font-family: Verdana, Tahoma, 'Segoe UI', system-ui, sans-serif !important;
+  letter-spacing: 0.015em;
+  word-spacing: 0.08em;
+}
+.readable p, .readable span, .readable li, .readable label { letter-spacing: 0.015em; word-spacing: 0.08em; }
