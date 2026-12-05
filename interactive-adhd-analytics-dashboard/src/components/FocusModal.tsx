@@ -16,6 +16,15 @@ const C = 2 * Math.PI * R;
 const PRESETS = [2, 5, 15, 25, 45];
 const BELL_EVERY = 25 * 60;
 
+const TIMER_KEY = 'flow-focus-timer';
+export type TimerPersist = { itemId: string; mins: number; left: number; logged: number; running: boolean; endAt: number };
+export const saveTimerState = (s: TimerPersist | null) => {
+  try { if (s) localStorage.setItem(TIMER_KEY, JSON.stringify(s)); else localStorage.removeItem(TIMER_KEY); } catch { /* ignore */ }
+};
+export const loadTimerState = (): TimerPersist | null => {
+  try { return JSON.parse(localStorage.getItem(TIMER_KEY) || 'null'); } catch { return null; }
+};
+
 const NUDGES = [
   'fmNudge0', 'fmNudge1', 'fmNudge2', 'fmNudge3', 'fmNudge4',
 ];
@@ -52,6 +61,8 @@ export function FocusModal({
   const logged = useRef(0);
   const endAt = useRef(0);
   const celebratedRef = useRef(false);
+  const runningRef = useRef(false);
+  runningRef.current = running;
 
   const tr = useT();
   const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
@@ -74,6 +85,51 @@ export function FocusModal({
   closeRef.current = close;
 
   useEffect(() => () => { relax.stop(); }, []);
+
+  useEffect(() => {
+    const p = loadTimerState();
+    if (!p || p.itemId !== item.id) return;
+    setMins(p.mins);
+    logged.current = p.logged ?? 0;
+    if (p.running) {
+      endAt.current = p.endAt;
+      setLeft(Math.max(0, Math.round((p.endAt - Date.now()) / 1000)));
+      setRunning(true);
+    } else {
+      setLeft(p.left);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id]);
+
+  useEffect(() => {
+    const persist = () => {
+      if (finished) { saveTimerState(null); return; }
+      if (!running && left === total && logged.current === 0) {
+        const other = loadTimerState();
+        if (other && other.running && other.itemId !== item.id) return;
+        saveTimerState(null);
+        return;
+      }
+      saveTimerState({ itemId: item.id, mins, left, logged: logged.current, running, endAt: running ? endAt.current : Date.now() + left * 1000 });
+    };
+    persist();
+    const t = setInterval(persist, 5000);
+    const h = () => { if (document.visibilityState === 'hidden') persist(); };
+    document.addEventListener('visibilitychange', h);
+    window.addEventListener('pagehide', h);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', h); window.removeEventListener('pagehide', h); persist(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, left, mins, finished, item.id, total]);
+
+  useEffect(() => {
+    const h = () => {
+      if (document.visibilityState === 'visible' && runningRef.current) {
+        setLeft(Math.max(0, Math.round((endAt.current - Date.now()) / 1000)));
+      }
+    };
+    document.addEventListener('visibilitychange', h);
+    return () => document.removeEventListener('visibilitychange', h);
+  }, []);
 
 
   useEffect(() => {
