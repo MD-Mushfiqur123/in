@@ -1,6 +1,6 @@
 import type { ItemView } from '../data/adhdData';
 
-export interface ChatMsg { role: 'user' | 'assistant'; content: string }
+export interface ChatMsg { role: 'user' | 'assistant' | 'system'; content: string }
 
 export type AiProviderId = 'mistral' | 'groq' | 'gemini' | 'openrouter';
 
@@ -93,6 +93,8 @@ async function callProvider(providerId: AiProviderId, apiKey: string, model: str
     } catch { /* keep status */ }
     if (res.status === 401) throw new Error(`${provider.label} rejected the API key. Double-check it in Settings.`);
     if (res.status === 429) throw new Error(`${provider.label} rate limit reached. Try again in a moment, or switch provider in Settings.`);
+    if (/tool|function/i.test(detail) && [400, 404, 422].includes(res.status))
+      throw new Error(`${provider.label}: this model can't call tools. Pick a tool-capable model (see the note in Settings).`);
     throw new Error(`${provider.label} API error: ${detail}`);
   }
   const data = await res.json();
@@ -132,16 +134,17 @@ const SYSTEM = [
   'You are Pip, a warm, concise ADHD coach inside a personal planner app.',
   'Rules: keep answers under 130 words. No medical advice. No shame, no "just focus".',
   'Suggest ONE tiny concrete next action. Celebrate effort, not perfection.',
-  'You have tools that act directly on the planner: add_goal, add_note, complete_goal, start_focus, schedule_goals, add_steps, log_mood.',
-  'When the user asks you to DO something (add, save, complete, finish, start, schedule, plan, break down, log how they feel), call the matching tool instead of only describing it.',
+  'You have REAL tools that perform actions in the app immediately: add_goal, add_note, complete_goal, start_focus, schedule_goals, add_steps, log_mood.',
+  'When the user asks for an action (add, save, capture, complete, finish, start, schedule, plan, break down, log how they feel), you MUST emit a tool call in this reply. Calling the tool IS how the thing gets done.',
+  'NEVER claim you did something without a tool result proving it. Text like "Added!" without a tool call is a lie. If you cannot call a tool, say honestly that it did not happen.',
   'Only complete goals the user clearly says are done. Only use goal titles from the provided context list when completing, scheduling, or breaking down.',
   'After tool results come back, reply with one short warm sentence confirming what actually happened based on the tool output. Never invent results.',
 ].join('\n');
 
 export function coachMessages(ctx: AiContext, history: ChatMsg[], userText: string): ChatMsg[] {
   return [
-    { role: 'user', content: `${SYSTEM}\n\nCurrent context:\n${contextBlock(ctx)}` },
-    ...history.slice(-8),
+    { role: 'system', content: `${SYSTEM}\n\nCurrent context:\n${contextBlock(ctx)}` },
+    ...history.filter(m => m.role !== 'system').slice(-8),
     { role: 'user', content: userText },
   ];
 }
@@ -291,7 +294,7 @@ export async function runAgent(
 export function breakdownMessages(item: { title: string; timeEstimateMin: number; energy: string }): ChatMsg[] {
   return [
     {
-      role: 'user',
+      role: 'system',
       content: [
         'You are Pip, an ADHD coach. Break this task into 3-5 tiny starter steps, each doable in 2-10 minutes.',
         'Reply with ONLY the steps, one per line, no numbering, no extra words.',
@@ -307,7 +310,7 @@ export function planMessages(ctx: AiContext, todos: ItemView[], wakingHour: numb
   const list = todos.slice(0, 10).map(t => `- ${t.title} (${t.timeEstimateMin}min, ${t.energy})`);
   return [
     {
-      role: 'user',
+      role: 'system',
       content: [
         SYSTEM,
         `Context:\n${contextBlock(ctx)}`,
