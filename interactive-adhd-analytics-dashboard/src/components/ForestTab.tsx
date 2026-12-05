@@ -282,9 +282,11 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
           </div>
 
           {empty && (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
-              <p className="display text-[20px] font-semibold text-[var(--ink)]">Your forest is waiting for its first tree.</p>
-              <p className="max-w-[42ch] text-[13px] font-medium text-[var(--ink2)]">Every {TREE_MINUTES} minutes of focus plants one. It never dies — even on rest days.</p>
+            <div className="pointer-events-none absolute inset-x-0 bottom-[7%] flex justify-center px-4 text-center">
+              <div className="rounded-[18px] bg-[var(--surface)]/85 px-5 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,36,64,0.45)] ring-1 ring-[var(--line)] backdrop-blur-sm">
+                <p className="display text-[18px] font-semibold leading-tight text-[var(--ink)]">Your forest is waiting for its first tree.</p>
+                <p className="mx-auto mt-1 max-w-[44ch] text-[12.5px] font-medium leading-relaxed text-[var(--ink2)]">Every {TREE_MINUTES} minutes of focus plants one. It never dies — even on rest days.</p>
+              </div>
             </div>
           )}
         </div>
