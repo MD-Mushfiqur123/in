@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarClock, KeyRound, ListPlus, Send, Sparkles, X } from 'lucide-react';
 import type { ItemView } from '../data/adhdData';
-import { AI_MODELS, chat, coachMessages, breakdownMessages, parsePlan, parseSteps, planMessages, type AiContext, type ChatMsg, type PlanEntry } from '../lib/ai';
+import { aiProvider, chat, coachMessages, breakdownMessages, parsePlan, parseSteps, planMessages, type AiContext, type AiProviderId, type ChatMsg, type PlanEntry } from '../lib/ai';
 import { SPRING, EXIT } from './Motion';
 
 const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer transition-all hover:opacity-90 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed';
@@ -11,9 +11,10 @@ const field = 'w-full rounded-[14px] border-2 border-transparent bg-[var(--surfa
 
 interface StuckItem { id: string; title: string; timeEstimateMin: number; energy: string }
 
-export function PipAI({ open, onClose, apiKey, model, onSaveKey, onSaveModel, ctx, todos, stuckItem, wakingHour, onApplyPlan, onAddSteps }: {
+export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSaveKey, onSaveModel, ctx, todos, stuckItem, wakingHour, onApplyPlan, onAddSteps }: {
   open: boolean;
   onClose: () => void;
+  provider: AiProviderId;
   apiKey: string;
   model: string;
   onSaveKey: (key: string) => void;
@@ -38,6 +39,7 @@ export function PipAI({ open, onClose, apiKey, model, onSaveKey, onSaveModel, ct
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [history, busy]);
 
   const titles = todos.map(t => t.title);
+  const provider = aiProvider(providerId);
   const send = async (text: string, mode: 'coach' | 'plan' | 'breakdown' = 'coach') => {
     if (!apiKey || busy || !text.trim()) return;
     setBusy(true);
@@ -50,7 +52,7 @@ export function PipAI({ open, onClose, apiKey, model, onSaveKey, onSaveModel, ct
       const msgs = mode === 'plan' ? planMessages(ctx, todos, wakingHour)
         : mode === 'breakdown' && stuckItem ? breakdownMessages(stuckItem)
         : coachMessages(ctx, history, text);
-      const reply = await chat(apiKey, model, msgs);
+      const reply = await chat(providerId, apiKey, model, msgs);
       setHistory([...shown, { role: 'assistant', content: reply }]);
       if (mode === 'plan') {
         const entries = parsePlan(reply, titles);
@@ -88,24 +90,26 @@ export function PipAI({ open, onClose, apiKey, model, onSaveKey, onSaveModel, ct
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]"><Sparkles className="h-4.5 w-4.5" /></span>
                 <div>
                   <p className="text-[17px] font-semibold leading-tight">Pip AI</p>
-                  <p className="text-[11px] font-bold text-[var(--ink3)]">Powered by your own Mistral key · key stays on this device</p>
+                  <p className="text-[11px] font-bold text-[var(--ink3)]">Powered by your own {provider.label} key · key stays on this device</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <select value={model} onChange={e => onSaveModel(e.target.value)} aria-label="Mistral model"
-                  className="hidden rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] outline-none cursor-pointer sm:block">
-                  {AI_MODELS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                </select>
+                {provider.models.length > 0 && (
+                  <select value={model} onChange={e => onSaveModel(e.target.value)} aria-label="AI model"
+                    className="hidden rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] outline-none cursor-pointer sm:block">
+                    {provider.models.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+                  </select>
+                )}
                 <button type="button" onClick={onClose} aria-label="Close Pip AI" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer"><X className="h-4 w-4" /></button>
               </div>
             </div>
 
             {!apiKey ? (
               <div className="p-5 sm:p-6">
-                <p className="text-[15px] font-bold leading-relaxed text-[var(--ink)]">Bring your own Mistral key to wake Pip up.</p>
+                <p className="text-[15px] font-bold leading-relaxed text-[var(--ink)]">Bring your own {provider.label} key to wake Pip up.</p>
                 <p className="mt-2 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-                  Pip uses the Mistral API directly from your browser. The key is saved only in this app on this device and is never sent anywhere except Mistral.
-                  Grab a free key at <a href="https://console.mistral.ai/" target="_blank" rel="noreferrer" className="text-[var(--accent)] underline">console.mistral.ai</a>.
+                  Pip talks to {provider.label} directly from your browser. The key is saved only in this app on this device and is never sent anywhere except {provider.label}.
+                  Grab a free key at <a href={provider.keyUrl} target="_blank" rel="noreferrer" className="text-[var(--accent)] underline">{provider.keyLabel}</a>.
                 </p>
                 <form className="mt-4 flex gap-2" onSubmit={e => { e.preventDefault(); if (keyDraft.trim()) onSaveKey(keyDraft.trim()); }}>
                   <input type="password" value={keyDraft} onChange={e => setKeyDraft(e.target.value)} placeholder="Paste your API key" autoComplete="off" className={field} />

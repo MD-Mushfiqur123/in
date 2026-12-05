@@ -1,6 +1,8 @@
 // flow. — types, constants and pure helpers for the local-first data model.
 // No fake sample records live here: every item is created by the person using the app.
 
+import type { AiProviderId } from '../lib/ai';
+
 export type DateRange = 'today' | '7d' | '30d' | '90d';
 export type DomainSegment = 'Work' | 'Creative' | 'Life Admin' | 'Quick Capture';
 export type EnergyLevel = 'High Focus' | 'Medium Flow' | 'Low Spoon';
@@ -140,10 +142,12 @@ export interface Settings {
   focusBreaks: boolean;
   /** Day (ms at midnight) the welcome-back banner was last dismissed */
   welcomeBackDay: number | null;
-  /** Optional personal Mistral API key for Pip AI (stored only on this device) */
-  mistralApiKey: string;
-  /** Mistral model for Pip AI */
-  mistralModel: string;
+  /** Which provider Pip AI talks to */
+  aiProvider: AiProviderId;
+  /** Optional personal API keys for Pip AI, per provider (stored only on this device) */
+  aiKeys: Record<AiProviderId, string>;
+  /** Pip AI model per provider */
+  aiModels: Record<AiProviderId, string>;
   /** Interface language */
   lang: 'en' | 'ru';
   /** Soft chime every 25 focused minutes (time blindness helper) */
@@ -158,7 +162,9 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'app', name: '', onboarded: false, dailyGoal: 3, theme: 'light', sound: true, reduceMotion: false,
-  intro: true, focusBreaks: true, welcomeBackDay: null, mistralApiKey: '', mistralModel: 'mistral-small-latest',
+  intro: true, focusBreaks: true, welcomeBackDay: null,
+  aiProvider: 'mistral', aiKeys: { mistral: '', groq: '', gemini: '', openrouter: '' },
+  aiModels: { mistral: 'mistral-small-latest', groq: 'llama-3.3-70b-versatile', gemini: 'gemini-2.5-flash', openrouter: '' },
   lang: 'en', focusBells: true, firstDay: null, quoteVibe: 'all', customRewards: [],
 };
 

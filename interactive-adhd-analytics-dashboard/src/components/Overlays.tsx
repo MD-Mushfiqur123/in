@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Clock, Download, Inbox, Minus, Monitor, Moon, Plus, Sun, Trash2, Upload, X, Calendar, } from 'lucide-react';
 import { LANG_LABEL, LANG_ORDER, type Lang } from '../lib/i18n';
+import { AI_PROVIDER_IDS, aiProvider } from '../lib/ai';
 import { ANCHOR_COLORS, DOMAINS, ENERGIES, type DomainSegment, type EnergyLevel, type ItemView, type Plan, type Settings } from '../data/adhdData';
 import { EnergyDots, IconCircle } from './Pieces';
 import { VIBE_LABELS } from '../lib/quotes';
@@ -412,18 +413,47 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
             </Section>
 
             <Section title="Pip AI (optional)">
-              <p className="text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-                Add your own Mistral API key to unlock Pip AI — day planning, task breakdowns, and a coach that knows your week. The key is stored only on this device.
-              </p>
-              <input id="set-ai-key" type="password" value={settings.mistralApiKey} onChange={e => onUpdate({ mistralApiKey: e.target.value.trim() })}
-                placeholder="Paste a Mistral API key (console.mistral.ai)" autoComplete="off" className={`${field} mt-3 py-2.5 text-sm`} />
-              <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">Model</label>
-              <select id="set-ai-model" value={settings.mistralModel} onChange={e => onUpdate({ mistralModel: e.target.value })}
-                className="mt-1.5 w-full rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2.5 text-sm font-medium text-[var(--ink)] outline-none cursor-pointer">
-                <option value="mistral-small-latest">Mistral Small — fast & cheap</option>
-                <option value="mistral-medium-latest">Mistral Medium — balanced</option>
-                <option value="mistral-large-latest">Mistral Large — sharpest</option>
-              </select>
+              {(() => {
+                const idx = AI_PROVIDER_IDS.indexOf(settings.aiProvider);
+                const step = (dir: number) => onUpdate({ aiProvider: AI_PROVIDER_IDS[(idx + dir + AI_PROVIDER_IDS.length) % AI_PROVIDER_IDS.length] });
+                const provider = aiProvider(settings.aiProvider);
+                const model = settings.aiModels[provider.id];
+                const stepBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink2)] cursor-pointer transition-all hover:text-[var(--ink)] hover:border-[var(--ink3)] active:scale-90';
+                return (
+                  <div>
+                    <p className="text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
+                      Add your own API key to unlock Pip AI — day planning, task breakdowns, and a coach that knows your week. The key is stored only on this device.
+                    </p>
+                    <div className="mt-3 flex items-center justify-center gap-4 rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] py-2.5">
+                      <button type="button" aria-label="Previous AI provider" onClick={() => step(-1)} className={stepBtn}><Minus className="h-4 w-4" /></button>
+                      <motion.span key={provider.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
+                        className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{provider.label}</motion.span>
+                      <button type="button" aria-label="Next AI provider" onClick={() => step(1)} className={stepBtn}><Plus className="h-4 w-4" /></button>
+                    </div>
+                    <input id="set-ai-key" type="password" value={settings.aiKeys[provider.id]} onChange={e => onUpdate({ aiKeys: { ...settings.aiKeys, [provider.id]: e.target.value.trim() } })}
+                      placeholder={`Paste your ${provider.label} API key (${provider.keyLabel})`} autoComplete="off" className={`${field} mt-3 py-2.5 text-sm`} />
+                    {provider.models.length > 0 ? (
+                      <>
+                        <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">Model</label>
+                        <select id="set-ai-model" value={model} onChange={e => onUpdate({ aiModels: { ...settings.aiModels, [provider.id]: e.target.value } })}
+                          className="mt-1.5 w-full rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2.5 text-sm font-medium text-[var(--ink)] outline-none cursor-pointer">
+                          {provider.models.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+                        </select>
+                      </>
+                    ) : (
+                      <>
+                        <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">Model id</label>
+                        <input id="set-ai-model" type="text" value={model} onChange={e => onUpdate({ aiModels: { ...settings.aiModels, [provider.id]: e.target.value.trim() } })}
+                          placeholder="e.g. google/gemma-4-31b-it:free" autoComplete="off" className={`${field} mt-1.5 py-2.5 text-sm`} />
+                      </>
+                    )}
+                    <p className="mt-2 text-[11px] font-bold leading-relaxed text-[var(--ink3)]">
+                      Free key: <a href={provider.keyUrl} target="_blank" rel="noreferrer" className="text-[var(--accent)] underline">{provider.keyLabel}</a>
+                      {provider.note ? ` · ${provider.note}` : ''}
+                    </p>
+                  </div>
+                );
+              })()}
             </Section>
 
             <Section title="Your data">

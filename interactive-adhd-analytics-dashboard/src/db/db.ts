@@ -5,6 +5,14 @@ import {
   ActivityEvent, Anchor, DEFAULT_SETTINGS, DOMAINS, ENERGIES, EVENT_TYPES, HEALTH_LIMITS, REPEATS, STATUSES,
   DomainSegment, EnergyLevel, EventType, HealthEnergy, HealthLog, ItemStatus, RepeatFreq, SanctuaryItem, Settings, Step, WeeklyReview,
 } from '../data/adhdData';
+import { AI_PROVIDER_IDS, AI_PROVIDERS, type AiProviderId } from '../lib/ai';
+
+function pickModel(provider: AiProviderId, stored: unknown): string {
+  const p = AI_PROVIDERS.find(x => x.id === provider);
+  const value = typeof stored === 'string' ? stored : '';
+  if (value.length > 1 && p && (p.models.length === 0 || p.models.some(m => m.value === value))) return value.slice(0, 80);
+  return p?.models[0]?.value ?? '';
+}
 
 export interface GameRow { id: string; claimedAt: number }
 
@@ -178,8 +186,20 @@ export function cleanSettings(input: unknown): Settings {
     intro: o.intro !== false,
     focusBreaks: o.focusBreaks !== false,
     welcomeBackDay: typeof o.welcomeBackDay === 'number' && Number.isFinite(o.welcomeBackDay) ? o.welcomeBackDay : null,
-    mistralApiKey: String(o.mistralApiKey ?? '').slice(0, 120),
-    mistralModel: typeof o.mistralModel === 'string' && o.mistralModel.length > 1 ? o.mistralModel.slice(0, 60) : 'mistral-small-latest',
+    aiProvider: (AI_PROVIDER_IDS as string[]).includes(String(o.aiProvider)) ? o.aiProvider as AiProviderId : 'mistral',
+    aiKeys: {
+      mistral: String((o.aiKeys as Record<string, unknown> | undefined)?.mistral ?? o.mistralApiKey ?? '').slice(0, 200),
+      groq: String((o.aiKeys as Record<string, unknown> | undefined)?.groq ?? '').slice(0, 200),
+      gemini: String((o.aiKeys as Record<string, unknown> | undefined)?.gemini ?? '').slice(0, 200),
+      openrouter: String((o.aiKeys as Record<string, unknown> | undefined)?.openrouter ?? '').slice(0, 200),
+    },
+    aiModels: {
+      mistral: pickModel('mistral', (o.aiModels as Record<string, unknown> | undefined)?.mistral ?? o.mistralModel),
+      groq: pickModel('groq', (o.aiModels as Record<string, unknown> | undefined)?.groq),
+      gemini: pickModel('gemini', (o.aiModels as Record<string, unknown> | undefined)?.gemini),
+      openrouter: String((o.aiModels as Record<string, unknown> | undefined)?.openrouter ?? '').length > 1
+        ? String((o.aiModels as Record<string, unknown>).openrouter).slice(0, 80) : '',
+    },
     lang: o.lang === 'ru' ? 'ru' : 'en',
     focusBells: o.focusBells !== false,
     firstDay: typeof o.firstDay === 'number' && Number.isFinite(o.firstDay) ? o.firstDay : null,
