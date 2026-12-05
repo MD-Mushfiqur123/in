@@ -8,6 +8,7 @@ import quietArt from '../assets/images/pip-quiet.webp';
 import { IconCircle } from './Pieces';
 import { Sheet } from './Sheet';
 import { PRESS } from './Motion';
+import { useT, energyLabel } from '../lib/i18n';
 
 const pad = 'p-6 sm:p-8';
 const primaryBtn =
@@ -27,9 +28,10 @@ const BUDGETS: Array<{ value: number | null; label: string }> = [
 ];
 
 export function TimeBudget({ value, onChange }: { value: number | null; onChange: (minutes: number | null) => void }) {
+  const t = useT();
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Time you have right now">
-      <span className="mr-1 text-[12px] text-[var(--ink3)]">I have about</span>
+      <span className="mr-1 text-[12px] text-[var(--ink3)]">{t.haveAbout}</span>
       {BUDGETS.map(b => {
         const on = value === b.value;
         return (
@@ -42,7 +44,7 @@ export function TimeBudget({ value, onChange }: { value: number | null; onChange
               on ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]' : 'border-[var(--line-strong)] text-[var(--ink2)] hover:border-[var(--ink3)] hover:text-[var(--ink)]'
             }`}
           >
-            <Clock className="h-3.5 w-3.5" /> {b.label}
+            <Clock className="h-3.5 w-3.5" /> {b.value === null ? t.anyF : b.value === 60 ? t.oneHour : `${b.value} ${t.minShort}`}
           </button>
         );
       })}
@@ -52,18 +54,19 @@ export function TimeBudget({ value, onChange }: { value: number | null; onChange
 
 /* ============ 2. "I did a thing" — log a win that was never on the list ============ */
 export function LogWinForm({ onLog, onCancel }: { onLog: (title: string) => void; onCancel: () => void }) {
+  const tr = useT();
   const [text, setText] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const t = text.trim();
-    if (!t) return;
-    onLog(t);
+    const val = text.trim();
+    if (!val) return;
+    onLog(val);
     setText('');
   };
   return (
     <form onSubmit={submit} className="fade mt-3 rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-3">
       <label htmlFor="log-win" className="text-[13px] font-medium text-[var(--ink)]">
-        What did you get done?
+        {tr.logWinQ}
       </label>
       <div className="mt-2 flex items-center gap-1.5 rounded-full bg-[var(--surface2)] p-1.5 pl-4">
         <input
@@ -72,7 +75,7 @@ export function LogWinForm({ onLog, onCancel }: { onLog: (title: string) => void
           value={text}
           onChange={e => setText(e.target.value)}
           maxLength={120}
-          placeholder="Folded the laundry, called the bank…"
+          placeholder={tr.logWinPh}
           className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-[var(--ink3)]"
         />
         <button type="button" onClick={onCancel} aria-label="Cancel" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">
@@ -83,7 +86,7 @@ export function LogWinForm({ onLog, onCancel }: { onLog: (title: string) => void
           disabled={!text.trim()}
           className="shrink-0 inline-flex h-8 items-center gap-1 rounded-full bg-[var(--green)] px-3.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
         >
-          <Check className="h-3.5 w-3.5" strokeWidth={3} /> Count it
+          <Check className="h-3.5 w-3.5" strokeWidth={3} /> {tr.countIt}
         </button>
       </div>
     </form>
@@ -94,6 +97,7 @@ export function LogWinForm({ onLog, onCancel }: { onLog: (title: string) => void
 export function WelcomeBack({ days, image, onPlan, onOneGoal, onDismiss }: {
   days: number; image: string; onPlan: () => void; onOneGoal: () => void; onDismiss: () => void;
 }) {
+  const tr = useT();
   return (
     <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} className="card overflow-hidden" aria-label="Welcome back">
       <div className="grid sm:grid-cols-[220px_minmax(0,1fr)]">
@@ -101,15 +105,15 @@ export function WelcomeBack({ days, image, onPlan, onOneGoal, onDismiss }: {
           <img src={image} alt="Pip landing his plane and waving" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: 'center 45%' }} />
         </div>
         <div className="flex flex-col gap-3 p-5 sm:p-6">
-          <p className="eyebrow">Welcome back</p>
-          <h2 className="text-[22px] leading-tight">Nothing broke while you were away.</h2>
+          <p className="eyebrow">{tr.welcomeBackT}</p>
+          <h2 className="text-[22px] leading-tight">{tr.wbTitle}</h2>
           <p className="text-[14px] leading-relaxed text-[var(--ink2)]">
-            It has been {days} days. Your goals are exactly where you left them and there is nothing to catch up on. Pick one small thing, or let Pip plan a gentle day.
+            {tr.wbBody(days)}
           </p>
           <div className="flex flex-wrap gap-2">
-            <motion.button type="button" whileTap={PRESS} onClick={onPlan} className={primaryBtn}>Plan a gentle day</motion.button>
-            <motion.button type="button" whileTap={PRESS} onClick={onOneGoal} className={ghostBtn}>Just one small goal</motion.button>
-            <button type="button" onClick={onDismiss} className="h-10 px-2 text-[13px] font-medium text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">Dismiss</button>
+            <motion.button type="button" whileTap={PRESS} onClick={onPlan} className={primaryBtn}>{tr.wbPlan}</motion.button>
+            <motion.button type="button" whileTap={PRESS} onClick={onOneGoal} className={ghostBtn}>{tr.wbOne}</motion.button>
+            <button type="button" onClick={onDismiss} className="h-10 px-2 text-[13px] font-medium text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">{tr.dismiss}</button>
           </div>
         </div>
       </div>
@@ -120,12 +124,12 @@ export function WelcomeBack({ days, image, onPlan, onOneGoal, onDismiss }: {
 /* ============ 4. Why does this feel stuck? — procrastination coach ============ */
 type Reason = { id: 'big' | 'unclear' | 'boring' | 'scary' | 'forget' | 'mine'; label: string; line: string };
 const REASONS: Reason[] = [
-  { id: 'big', label: "It's too big", line: 'Big goals hide their first step. Shrink it to a five-minute start and give yourself permission to stop after.' },
-  { id: 'unclear', label: "I don't know the first step", line: 'Name the very next physical move. Open what? Touch what? Write it down as step one.' },
-  { id: 'boring', label: "It's boring", line: 'Pair it with sound. Focus mode has lo-fi, rain and a few other rooms to work in.' },
-  { id: 'scary', label: "I'm scared I'll do it wrong", line: 'Do the ugly version for five minutes. Ugly first drafts count as progress.' },
-  { id: 'forget', label: 'I keep forgetting', line: 'Let flow. nudge you in an hour with a soft chime.' },
-  { id: 'mine', label: "I don't actually want this", line: 'Then it does not belong on today’s list. Move it to someday, or let it go. Both are allowed.' },
+  { id: 'big', label: 'rsBig', line: 'rlBig' },
+  { id: 'unclear', label: 'rsUnclear', line: 'rlUnclear' },
+  { id: 'boring', label: 'rsBoring', line: 'rlBoring' },
+  { id: 'scary', label: 'rsScary', line: 'rlScary' },
+  { id: 'forget', label: 'rsForget', line: 'rlForget' },
+  { id: 'mine', label: 'rsMine', line: 'rlMine' },
 ];
 
 export function CoachModal({ item, onClose, onShrink, onAddStep, onPairSound, onFocus, onRemind, onSomeday, onDelete }: {
@@ -138,20 +142,22 @@ export function CoachModal({ item, onClose, onShrink, onAddStep, onPairSound, on
   onSomeday: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
+  const tr = useT();
   const [reason, setReason] = useState<Reason | null>(null);
   const [stepText, setStepText] = useState('');
 
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
   return (
     <Sheet open onClose={onClose} label="Why does this feel stuck?" maxWidth="max-w-lg">
       <div className={pad}>
         <div className="flex items-center justify-between gap-3">
-          <p className="eyebrow !text-[var(--accent)]"><LifeBuoy className="mr-1 inline h-3.5 w-3.5" /> Unstick</p>
+          <p className="eyebrow !text-[var(--accent)]"><LifeBuoy className="mr-1 inline h-3.5 w-3.5" /> {tr.unstick}</p>
           <button type="button" onClick={onClose} aria-label="Close" className={closeBtn}><X className="h-4 w-4" /></button>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
           <img src={stuckArt} alt="Pip looking at a huge tangle of yarn" className="h-32 w-full rounded-[14px] object-cover sm:h-[120px]" style={{ objectPosition: 'center 50%' }} />
           <div className="min-w-0">
-            <h2 className="text-[24px] leading-tight">Why does this feel stuck?</h2>
+            <h2 className="text-[24px] leading-tight">{tr.stuckTitle}</h2>
             <p className="mt-1 truncate text-[14px] text-[var(--ink2)]">“{item.title}”</p>
           </div>
         </div>
@@ -166,43 +172,43 @@ export function CoachModal({ item, onClose, onShrink, onAddStep, onPairSound, on
                 onClick={() => setReason(r)}
                 className="rounded-[14px] border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-left text-[14px] font-medium text-[var(--ink)] cursor-pointer transition-colors hover:border-[var(--ink3)] hover:bg-[var(--surface2)]"
               >
-                {r.label}
+                {L(r.label)}
               </motion.button>
             ))}
           </div>
         ) : (
           <motion.div key={reason.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-5 rounded-[14px] bg-[var(--surface2)] p-4">
-            <p className="text-[13px] font-semibold text-[var(--ink)]">{reason.label}</p>
-            <p className="mt-1 text-[14px] leading-relaxed text-[var(--ink2)]">{reason.line}</p>
+            <p className="text-[13px] font-semibold text-[var(--ink)]">{L(reason.label)}</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-[var(--ink2)]">{L(reason.line)}</p>
 
             {reason.id === 'big' && (
               <button type="button" onClick={() => { onShrink(item.id, suggestMicroStarters(item.title, item.domain)[0]); onClose(); }} className={`${primaryBtn} mt-4`}>
-                Shrink to a 5-minute start
+                {tr.shrink5}
               </button>
             )}
             {reason.id === 'unclear' && (
-              <form className="mt-4 flex items-center gap-2 rounded-full bg-[var(--surface)] p-1.5 pl-4" onSubmit={e => { e.preventDefault(); const t = stepText.trim(); if (!t) return; onAddStep(item.id, t); onClose(); }}>
-                <input autoFocus value={stepText} onChange={e => setStepText(e.target.value)} maxLength={160} placeholder="Open the…" className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-[var(--ink3)]" aria-label="First step" />
-                <button type="submit" disabled={!stepText.trim()} className="shrink-0 rounded-full bg-[var(--ink)] px-3.5 py-2 text-xs font-semibold text-[var(--bg)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Add as step one</button>
+              <form className="mt-4 flex items-center gap-2 rounded-full bg-[var(--surface)] p-1.5 pl-4" onSubmit={e => { e.preventDefault(); const val = stepText.trim(); if (!val) return; onAddStep(item.id, val); onClose(); }}>
+                <input autoFocus value={stepText} onChange={e => setStepText(e.target.value)} maxLength={160} placeholder={tr.firstStepPh} className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-[var(--ink3)]" aria-label="First step" />
+                <button type="submit" disabled={!stepText.trim()} className="shrink-0 rounded-full bg-[var(--ink)] px-3.5 py-2 text-xs font-semibold text-[var(--bg)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">{tr.addStepOne}</button>
               </form>
             )}
             {reason.id === 'boring' && (
-              <button type="button" onClick={() => { onPairSound(item); onClose(); }} className={`${primaryBtn} mt-4`}>Open focus with music</button>
+              <button type="button" onClick={() => { onPairSound(item); onClose(); }} className={`${primaryBtn} mt-4`}>{tr.focusMusic}</button>
             )}
             {reason.id === 'scary' && (
-              <button type="button" onClick={() => { onFocus(item); onClose(); }} className={`${primaryBtn} mt-4`}>Start a 5-minute ugly version</button>
+              <button type="button" onClick={() => { onFocus(item); onClose(); }} className={`${primaryBtn} mt-4`}>{tr.ugly5}</button>
             )}
             {reason.id === 'forget' && (
-              <button type="button" onClick={() => { onRemind(item.id, 60); onClose(); }} className={`${primaryBtn} mt-4`}>Nudge me in an hour</button>
+              <button type="button" onClick={() => { onRemind(item.id, 60); onClose(); }} className={`${primaryBtn} mt-4`}>{tr.nudgeHour}</button>
             )}
             {reason.id === 'mine' && (
               <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => { onSomeday(item.id); onClose(); }} className={primaryBtn}>Move to someday</button>
-                <button type="button" onClick={() => { onDelete(item.id); onClose(); }} className={`${ghostBtn} text-[var(--red)]`}><Trash2 className="h-4 w-4" /> Let it go</button>
+                <button type="button" onClick={() => { onSomeday(item.id); onClose(); }} className={primaryBtn}>{tr.toSomeday}</button>
+                <button type="button" onClick={() => { onDelete(item.id); onClose(); }} className={`${ghostBtn} text-[var(--red)]`}><Trash2 className="h-4 w-4" /> {tr.letItGo}</button>
               </div>
             )}
             <button type="button" onClick={() => setReason(null)} className="mt-4 block text-[13px] font-medium text-[var(--ink3)] underline-offset-4 hover:text-[var(--ink)] hover:underline cursor-pointer">
-              ← Choose a different reason
+              {tr.chooseOther}
             </button>
           </motion.div>
         )}
@@ -218,6 +224,7 @@ export function WindDownModal({ open, isDark, openTodos, lateScreens, onClose, o
   onLogScreens: (minutes: number) => void;
   onRelax: () => void;
 }) {
+  const tr = useT();
   const [picked, setPicked] = useState<string[]>([]);
   const [step, setStep] = useState<1 | 2>(1);
   const [screens, setScreens] = useState(lateScreens);
@@ -240,17 +247,17 @@ export function WindDownModal({ open, isDark, openTodos, lateScreens, onClose, o
     <Sheet open={open} onClose={onClose} label="Wind down and plan tomorrow" maxWidth="max-w-lg">
       <div className={pad}>
         <div className="flex items-center justify-between gap-3">
-          <p className="eyebrow !text-[var(--accent)]">Wind down · step {step} of 2</p>
+          <p className="eyebrow !text-[var(--accent)]">{tr.wdStep(step)}</p>
           <button type="button" onClick={onClose} aria-label="Close" className={closeBtn}><X className="h-4 w-4" /></button>
         </div>
 
         {step === 1 && (
           <motion.div key="s1" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
             <img src={calendarArt} alt="Pip pinning notes on a calendar" className="mt-4 h-36 w-full rounded-[14px] object-cover" style={{ objectPosition: 'center 50%' }} />
-            <h2 className="mt-4 text-[26px] leading-tight">Pick tomorrow’s three tonight</h2>
-            <p className="mt-1 text-[14px] leading-relaxed text-[var(--ink2)]">Mornings are for doing, not deciding. Choose up to three open goals so tomorrow-you can just start.</p>
+            <h2 className="mt-4 text-[26px] leading-tight">{tr.wdTitle1}</h2>
+            <p className="mt-1 text-[14px] leading-relaxed text-[var(--ink2)]">{tr.wdSub1}</p>
             {openTodos.length === 0 ? (
-              <p className="mt-5 rounded-[14px] bg-[var(--surface2)] p-4 text-[14px] font-medium text-[var(--ink2)]">No open goals right now. Tomorrow is a blank page.</p>
+              <p className="mt-5 rounded-[14px] bg-[var(--surface2)] p-4 text-[14px] font-medium text-[var(--ink2)]">{tr.wdEmpty}</p>
             ) : (
               <div className="mt-4 max-h-[300px] space-y-1.5 overflow-y-auto pr-1">
                 {openTodos.slice(0, 14).map(t => {
@@ -270,7 +277,7 @@ export function WindDownModal({ open, isDark, openTodos, lateScreens, onClose, o
                       <IconCircle domain={t.domain} isDark={isDark} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{t.title}</span>
-                        <span className="mono text-[11px] text-[var(--ink3)]">{t.timeEstimateMin}m · {t.energy}</span>
+                        <span className="mono text-[11px] text-[var(--ink3)]">{t.timeEstimateMin}{tr.minShort} · {energyLabel(tr, t.energy)}</span>
                       </span>
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-[var(--line-strong)]'}`}>
                         {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
@@ -281,9 +288,9 @@ export function WindDownModal({ open, isDark, openTodos, lateScreens, onClose, o
               </div>
             )}
             <div className="mt-5 flex items-center justify-between gap-3">
-              <span className="mono text-[12px] text-[var(--ink3)]">{picked.length} of 3 picked{picked.length ? ` · about ${duration}` : ''}</span>
+              <span className="mono text-[12px] text-[var(--ink3)]">{tr.pickedOf(picked.length)}{picked.length ? tr.aboutDur(duration) : ''}</span>
               <button type="button" disabled={picked.length === 0} onClick={() => { onPick(chosen); setStep(2); }} className={primaryBtn}>
-                Set tomorrow’s three <ArrowRight className="h-4 w-4" />
+                {tr.setThree} <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </motion.div>
@@ -292,15 +299,15 @@ export function WindDownModal({ open, isDark, openTodos, lateScreens, onClose, o
         {step === 2 && (
           <motion.div key="s2" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
             <img src={quietArt} alt="Pip resting in an armchair with headphones" className="mt-4 h-36 w-full rounded-[14px] object-cover" style={{ objectPosition: 'center 50%' }} />
-            <h2 className="mt-4 text-[26px] leading-tight">Tomorrow is set. That is enough.</h2>
+            <h2 className="mt-4 text-[26px] leading-tight">{tr.wdTitle2}</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-[var(--ink2)]">
-              {chosen.length} goal{chosen.length === 1 ? '' : 's'}, about {duration}. When you wake up they will be waiting under “Today’s three”.
+              {tr.wdBody2(chosen.length, duration)}
             </p>
             <div className="mt-5 rounded-[14px] bg-[var(--surface2)] p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[14px] font-semibold">Screen time after wind-down tonight</p>
-                  <p className="mt-0.5 text-[12px] text-[var(--ink3)]">Optional. Helps flow. see how late screens line up with sleep.</p>
+                  <p className="text-[14px] font-semibold">{tr.screensQ}</p>
+                  <p className="mt-0.5 text-[12px] text-[var(--ink3)]">{tr.screensSub}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button type="button" aria-label="Less screen time" onClick={() => setScreens(s => Math.max(0, s - 15))} className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--ink2)] cursor-pointer hover:border-[var(--ink3)]"><Minus className="h-4 w-4" /></button>
@@ -308,11 +315,11 @@ export function WindDownModal({ open, isDark, openTodos, lateScreens, onClose, o
                   <button type="button" aria-label="More screen time" onClick={() => setScreens(s => Math.min(300, s + 15))} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--ink)] text-[var(--bg)] cursor-pointer hover:opacity-85"><Plus className="h-4 w-4" /></button>
                 </div>
               </div>
-              <button type="button" onClick={() => onLogScreens(screens)} className="mt-3 text-[13px] font-medium text-[var(--accent-deep)] underline-offset-4 hover:underline cursor-pointer">Save to today’s check-in</button>
+              <button type="button" onClick={() => onLogScreens(screens)} className="mt-3 text-[13px] font-medium text-[var(--accent-deep)] underline-offset-4 hover:underline cursor-pointer">{tr.saveCheckin}</button>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" onClick={onRelax} className={ghostBtn}>Play something for sleep</button>
-              <button type="button" onClick={onClose} className={primaryBtn}>Good night</button>
+              <button type="button" onClick={onRelax} className={ghostBtn}>{tr.playSleep}</button>
+              <button type="button" onClick={onClose} className={primaryBtn}>{tr.goodNight}</button>
             </div>
           </motion.div>
         )}

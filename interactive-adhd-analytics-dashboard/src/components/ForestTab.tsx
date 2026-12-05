@@ -6,6 +6,7 @@ import { groveTier, nextGroveTier, TREE_MINUTES, treeStats } from '../lib/grove'
 import { focusRange } from '../lib/insights';
 import { AnimatedNumber, SPRING } from './Motion';
 import { FocusRangeCard } from './FocusRangeCard';
+import { useT, translateGame } from '../lib/i18n';
 
 interface Species {
   id: string;
@@ -19,12 +20,12 @@ interface Species {
 }
 
 const SPECIES: Species[] = [
-  { id: 'sprout', name: 'Sprout', need: 1, foliage: 'var(--green)', blurb: 'The first brave 30 minutes.' },
-  { id: 'oak', name: 'Young Oak', need: 5, foliage: 'var(--green)', blurb: 'Five sessions in, it stands on its own.' },
-  { id: 'cedar', name: 'Mighty Cedar', need: 10, foliage: 'var(--green)', accent: 'var(--accent)', blurb: 'Ten trees. A small canopy now.' },
-  { id: 'cherry', name: 'Cherry Bloom', need: 25, foliage: '#E58BB4', trunk: '#9A6A55', blurb: 'Twenty-five sessions of soft pink proof.' },
-  { id: 'celestial', name: 'Celestial Willow', need: 50, foliage: '#5F8FD9', glow: true, blurb: 'Fifty sessions. It hums quietly at night.' },
-  { id: 'amber', name: 'Amber Maple', need: 100, foliage: 'var(--accent)', trunk: '#8A6248', blurb: 'One hundred trees. The grove has a name now.' },
+  { id: 'sprout', name: 'ftSpSprout', need: 1, foliage: 'var(--green)', blurb: 'ftSpSproutB' },
+  { id: 'oak', name: 'ftSpOak', need: 5, foliage: 'var(--green)', blurb: 'ftSpOakB' },
+  { id: 'cedar', name: 'ftSpCedar', need: 10, foliage: 'var(--green)', accent: 'var(--accent)', blurb: 'ftSpCedarB' },
+  { id: 'cherry', name: 'ftSpCherry', need: 25, foliage: '#E58BB4', trunk: '#9A6A55', blurb: 'ftSpCherryB' },
+  { id: 'celestial', name: 'ftSpCelestial', need: 50, foliage: '#5F8FD9', glow: true, blurb: 'ftSpCelestialB' },
+  { id: 'amber', name: 'ftSpAmber', need: 100, foliage: 'var(--accent)', trunk: '#8A6248', blurb: 'ftSpAmberB' },
 ];
 
 const speciesAt = (idx: number, trees: number): Species => {
@@ -133,6 +134,8 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
   const week = useMemo(() => focusRange(events, now, 'week'), [events, now]);
   const pct = Math.round((stats.intoTree / TREE_MINUTES) * 100);
   const { painted, tufts, nextSlot } = useSlots(stats.trees);
+  const tr = useT();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
   const empty = stats.trees === 0;
   const sceneRef = useRef<HTMLElement>(null);
   const night = useMemo(() => { const h = new Date(now).getHours(); return h >= 19 || h < 6; }, [now]);
@@ -247,7 +250,7 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
 
                 {nextSlot && (
                   <g opacity="0.7">
-                    <title>{`Next tree in ${Math.max(1, TREE_MINUTES - stats.intoTree)} focus minutes`}</title>
+                    <title>{tr.ftNext(Math.max(1, TREE_MINUTES - stats.intoTree))}</title>
                     <circle cx={nextSlot.gx} cy={nextSlot.gy - 9} r={11} fill="none" stroke="#2C6E4C" strokeDasharray="3 4" strokeWidth="1.6" />
                     <path d={`M ${nextSlot.gx} ${nextSlot.gy} L ${nextSlot.gx} ${nextSlot.gy - 5}`} stroke="#2C6E4C" strokeWidth="1.6" strokeLinecap="round" />
                     <circle cx={nextSlot.gx} cy={nextSlot.gy - 8} r={3.4} fill="none" stroke="#2C6E4C" strokeWidth="1.4" />
@@ -284,8 +287,8 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
           {empty && (
             <div className="pointer-events-none absolute inset-x-0 bottom-[7%] flex justify-center px-4 text-center">
               <div className="rounded-[18px] bg-[var(--surface)]/85 px-5 py-3.5 shadow-[0_10px_28px_-16px_rgba(15,36,64,0.45)] ring-1 ring-[var(--line)] backdrop-blur-sm">
-                <p className="display text-[18px] font-semibold leading-tight text-[var(--ink)]">Your forest is waiting for its first tree.</p>
-                <p className="mx-auto mt-1 max-w-[44ch] text-[12.5px] font-medium leading-relaxed text-[var(--ink2)]">Every {TREE_MINUTES} minutes of focus plants one. It never dies — even on rest days.</p>
+                <p className="display text-[18px] font-semibold leading-tight text-[var(--ink)]">{tr.ftEmptyTitle}</p>
+                <p className="mx-auto mt-1 max-w-[44ch] text-[12.5px] font-medium leading-relaxed text-[var(--ink2)]">{tr.ftEmptySub(TREE_MINUTES)}</p>
               </div>
             </div>
           )}
@@ -294,28 +297,28 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="eyebrow !text-[var(--accent)]">Forest {seasonEmoji}</p>
-              <h3 className="display mt-1 text-[22px] font-semibold leading-tight tracking-tight">{tier.name}</h3>
-              <p className="mt-1 text-[13px] font-medium text-[var(--ink2)]">{tier.blurb}</p>
+              <p className="eyebrow !text-[var(--accent)]">{tr.ftTitle} {seasonEmoji}</p>
+              <h3 className="display mt-1 text-[22px] font-semibold leading-tight tracking-tight">{translateGame(tr, tier.name)}</h3>
+              <p className="mt-1 text-[13px] font-medium text-[var(--ink2)]">{translateGame(tr, tier.blurb)}</p>
             </div>
             <div className="flex gap-2">
               <button type="button" onClick={onPlant}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer transition-all hover:opacity-90">
-                <Play className="h-3.5 w-3.5 fill-current" /> Plant the next tree
+                <Play className="h-3.5 w-3.5 fill-current" /> {tr.ftPlant}
               </button>
-              <button type="button" onClick={onShop} title="Pip's outfit shop"
+              <button type="button" onClick={onShop} title={tr.ftShopTitle}
                 className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] px-3 py-2 text-[13px] font-semibold text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--ink3)] hover:text-[var(--ink)]">
-                Shop <ArrowUpRight className="h-3.5 w-3.5" />
+                {tr.ftShop} <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { v: stats.trees, label: `tree${stats.trees === 1 ? '' : 's'} planted` },
-              { v: Math.round((stats.minutes / 60) * 10) / 10, label: 'hours, all time', dec: 1 },
-              { v: Math.round((week.totalMin / 60) * 10) / 10, label: 'hours this week', dec: 1 },
-              { v: Math.round((stats.todayMinutes / 60) * 10) / 10, label: 'hours today', dec: 1 },
+              { v: stats.trees, label: tr.ftTrees(stats.trees) },
+              { v: Math.round((stats.minutes / 60) * 10) / 10, label: tr.ftHoursAll, dec: 1 },
+              { v: Math.round((week.totalMin / 60) * 10) / 10, label: tr.ftHoursWeek, dec: 1 },
+              { v: Math.round((stats.todayMinutes / 60) * 10) / 10, label: tr.ftHoursToday, dec: 1 },
             ].map(s => (
               <div key={s.label} className="rounded-[14px] bg-[var(--surface2)] p-3">
                 <p className="display mono text-[24px] font-extrabold leading-none text-[var(--ink)]"><AnimatedNumber value={s.v} decimals={s.dec ?? 0} /></p>
@@ -326,7 +329,7 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
 
           <div className="mt-4 rounded-[14px] bg-[var(--surface2)] p-3.5">
             <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-              <span className="text-[var(--ink2)]">{next ? `Next tree in ${TREE_MINUTES - stats.intoTree} focus minutes` : 'Grove is complete… keep going anyway'}</span>
+              <span className="text-[var(--ink2)]">{next ? tr.ftNext(TREE_MINUTES - stats.intoTree) : tr.ftComplete}</span>
               <span className="mono text-[var(--ink3)]">{pct}%</span>
             </div>
             <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[var(--surface3)] ring-1 ring-[var(--line)]">
@@ -342,9 +345,9 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 }}
         className="card p-5" aria-label="Tree species collection"
       >
-        <p className="eyebrow !text-[var(--accent)]">Species collection</p>
-        <h3 className="mt-1 text-[17px] font-semibold tracking-tight">Grow longer, grow rarer</h3>
-        <p className="mt-1 text-[13px] font-medium text-[var(--ink2)]">Every species unlocks forever at its milestone. New trees pick from everything you have unlocked.</p>
+        <p className="eyebrow !text-[var(--accent)]">{tr.ftSpecies}</p>
+        <h3 className="mt-1 text-[17px] font-semibold tracking-tight">{tr.ftGrow}</h3>
+        <p className="mt-1 text-[13px] font-medium text-[var(--ink2)]">{tr.ftSpeciesSub}</p>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {SPECIES.map(sp => {
             const unlocked = stats.trees >= sp.need;
@@ -353,11 +356,11 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
                 <div className={`mx-auto h-14 w-14 ${unlocked ? '' : 'opacity-25 grayscale'}`}>
                   <SpeciesSvg sp={sp} />
                 </div>
-                <p className="mt-2 truncate text-[12.5px] font-bold text-[var(--ink)]">{sp.name}</p>
+                <p className="mt-2 truncate text-[12.5px] font-bold text-[var(--ink)]">{L(sp.name)}</p>
                 {unlocked ? (
-                  <p className="mt-0.5 text-[10.5px] font-bold leading-snug text-[var(--ink3)]">{sp.blurb}</p>
+                  <p className="mt-0.5 text-[10.5px] font-bold leading-snug text-[var(--ink3)]">{L(sp.blurb)}</p>
                 ) : (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--ink3)]"><Lock className="h-3 w-3" /> {sp.need} trees</p>
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-bold text-[var(--ink3)]"><Lock className="h-3 w-3" /> {tr.ftNeedTrees(sp.need)}</p>
                 )}
               </div>
             );

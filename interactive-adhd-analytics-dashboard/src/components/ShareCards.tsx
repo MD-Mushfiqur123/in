@@ -3,6 +3,7 @@ import { Download, ImageDown, Loader2 } from 'lucide-react';
 import { ActivityEvent } from '../data/adhdData';
 import { TREE_MINUTES, treeStats } from '../lib/grove';
 import { downloadBlob, renderMonthCard, renderStreakCard } from '../lib/sharecard';
+import { useT } from '../lib/i18n';
 
 const MILESTONE_BADGE = [7, 14, 30, 50, 100];
 
@@ -24,7 +25,9 @@ const useCard = (render: () => Promise<Blob>, deps: unknown[]) => {
 
 const CardFrame = ({ title, sub, url, busy, filename, onDone }: {
   title: string; sub: string; url: string | null; busy: boolean; filename: string; onDone: () => void;
-}) => (
+}) => {
+  const tr = useT();
+  return (
   <div className="rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] p-3">
     <p className="text-[13px] font-semibold text-[var(--ink)]">{title}</p>
     <p className="mt-0.5 text-[12px] font-medium text-[var(--ink2)]">{sub}</p>
@@ -36,7 +39,7 @@ const CardFrame = ({ title, sub, url, busy, filename, onDone }: {
       {!busy && !url && (
         <div className="flex h-full flex-col items-center justify-center gap-2 text-[var(--ink3)]">
           <ImageDown className="h-6 w-6" />
-          <p className="px-6 text-center text-[11px] font-bold">Card preview could not render here, but download still works.</p>
+          <p className="px-6 text-center text-[11px] font-bold">{tr.shaPreviewFail}</p>
         </div>
       )}
     </div>
@@ -45,10 +48,11 @@ const CardFrame = ({ title, sub, url, busy, filename, onDone }: {
       fetch(url).then(r => r.blob()).then(b => { downloadBlob(b, filename); onDone(); }).catch(() => {});
     }}
       className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--ink)] py-2.5 text-xs font-semibold text-[var(--bg)] cursor-pointer transition-opacity hover:opacity-85 disabled:opacity-40">
-      <Download className="h-3.5 w-3.5" /> Download PNG
+      <Download className="h-3.5 w-3.5" /> {tr.shaDownload}
     </button>
   </div>
-);
+  );
+};
 
 export function ShareCards({ events, now, streak, best, level, rank, name, onDownload }: {
   events: ActivityEvent[]; now: number; streak: number; best: number; level: number; rank: string;
@@ -81,28 +85,29 @@ export function ShareCards({ events, now, streak, best, level, rank, name, onDow
     [name, month.label, month.wins, monthHours, best, month.trees, level, rank, dateLabel],
   );
 
+  const tr = useT();
   const nextMilestone = MILESTONE_BADGE.find(m => m > streak) ?? null;
 
   return (
     <section className="card p-4 sm:p-5" aria-label="Share cards">
-      <p className="eyebrow !text-[var(--accent)]">Show it off</p>
-      <h3 className="mt-1 text-[17px] font-semibold tracking-tight text-[var(--ink)]">Streak cards, ready for social media</h3>
+      <p className="eyebrow !text-[var(--accent)]">{tr.shaKicker}</p>
+      <h3 className="mt-1 text-[17px] font-semibold tracking-tight text-[var(--ink)]">{tr.shaTitle}</h3>
       <p className="mt-1 text-[13px] font-medium text-[var(--ink2)]">
         {streak > 0
-          ? `You are ${streak} day${streak === 1 ? '' : 's'} in. ${nextMilestone ? `Next badge drop: ${nextMilestone} days.` : 'Every milestone badge is already yours.'}`
-          : 'Finish your daily goal tomorrow to start a streak — the card updates itself.'}
+          ? `${tr.shaStreakIn(streak)} ${nextMilestone ? tr.shaNextDrop(nextMilestone) : tr.shaAllBadges}`
+          : tr.shaStartStreak}
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <CardFrame
-          title={`${streak || 0}-day streak card`}
-          sub="Your current streak with level, focus time and grove."
+          title={tr.shaStreakCard(streak || 0)}
+          sub={tr.shaStreakSub}
           url={streakCard.url} busy={streakCard.busy}
           filename={`flow-streak-${streak || 0}-days.png`}
           onDone={() => onDownload('streak')}
         />
         <CardFrame
-          title={`${month.label} recap card`}
-          sub={`${month.wins} wins · ${monthHours}h focus · ${month.trees} trees so far.`}
+          title={tr.shaRecapCard(month.label)}
+          sub={tr.shaRecapSub(month.wins, monthHours, month.trees)}
           url={monthCard.url} busy={monthCard.busy}
           filename={`flow-recap-${month.label.toLowerCase()}.png`}
           onDone={() => onDownload('recap')}

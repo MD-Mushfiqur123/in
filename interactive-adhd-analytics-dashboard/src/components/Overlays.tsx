@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Clock, Download, Inbox, Minus, Monitor, Moon, Plus, Sun, Trash2, Upload, X, Calendar, } from 'lucide-react';
 import { LANG_LABEL, LANG_ORDER, type Lang } from '../lib/i18n';
 import { AI_PROVIDER_IDS, aiProvider } from '../lib/ai';
+import { useT, domainLabel, energyLabel, translateAge, providerNote, backendLabel } from '../lib/i18n';
 import { ANCHOR_COLORS, DOMAINS, ENERGIES, type DomainSegment, type EnergyLevel, type ItemView, type Plan, type Settings } from '../data/adhdData';
 import { EnergyDots, IconCircle } from './Pieces';
 import { VIBE_LABELS } from '../lib/quotes';
@@ -18,8 +19,8 @@ const selectCls = 'rounded-full bg-[var(--surface2)] px-3 py-2 text-xs font-medi
 /* ---------------- Onboarding: asks instead of assuming ---------------- */
 export interface OnboardResult { name: string; dailyGoal: number; firstGoals: string[]; anchors: string[]; example: boolean }
 
-const PRESETS = ['Take meds', 'Drink water', 'Move for 10 minutes', 'Read 5 pages', 'Tidy one thing'];
-const GOALS: Array<[number, string]> = [[1, 'Gentle'], [3, 'Steady'], [5, 'Ambitious']];
+const PRESETS = ['obPresetMeds', 'obPresetWater', 'obPresetMove', 'obPresetRead', 'obPresetTidy'] as const;
+const GOALS: Array<[number, 'obGentle' | 'obSteady' | 'obAmbitious']> = [[1, 'obGentle'], [3, 'obSteady'], [5, 'obAmbitious']];
 
 export function Onboarding({ image, onFinish, captureImage, wellbeingImage }: { image: string; onFinish: (r: OnboardResult) => void; captureImage?: string; wellbeingImage?: string }) {
   const [step, setStep] = useState(0);
@@ -27,6 +28,7 @@ export function Onboarding({ image, onFinish, captureImage, wellbeingImage }: { 
   const [goal, setGoal] = useState(3);
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const t = useT();
   const goals = text.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 8);
   const toggle = (p: string) => setPicked(cur => (cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p]));
 
@@ -40,8 +42,8 @@ export function Onboarding({ image, onFinish, captureImage, wellbeingImage }: { 
             <img src={image} alt="" className="bob absolute inset-0 h-full w-full object-cover" style={{ objectPosition: '82% 45%' }} />
             <div className="absolute inset-0 bg-[var(--sky)]/35" />
             <div className="absolute left-7 top-7 right-7">
-              <p className="eyebrow !text-[#0F2440]/70">Local-first · nothing leaves this device</p>
-              <h2 className="mt-4 max-w-[12ch] text-[clamp(30px,3.4vw,44px)] leading-[1.02] text-[#0F2440]">Notes and goals for a brain that hops around.</h2>
+              <p className="eyebrow !text-[#0F2440]/70">{t.obLocalFirst}</p>
+              <h2 className="mt-4 max-w-[12ch] text-[clamp(30px,3.4vw,44px)] leading-[1.02] text-[#0F2440]">{t.obTitle}</h2>
             </div>
           </div>
 
@@ -58,67 +60,67 @@ export function Onboarding({ image, onFinish, captureImage, wellbeingImage }: { 
             <div key={`step-${step}`}>
               {step === 0 && (
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="mt-7">
-                  <p className={kicker}>Welcome</p>
-                  <h1 className="mt-2 text-[36px] leading-[1.02]">Hey, I'm Pip.</h1>
+                  <p className={kicker}>{t.obWelcome}</p>
+                  <h1 className="mt-2 text-[36px] leading-[1.02]">{t.obHey}</h1>
                   <p className="mt-3 text-[15px] font-bold leading-relaxed text-[var(--ink2)]">
-                    I keep your notes and goals in one calm place, and I never lose them. Everything you add stays on this device.
+                    {t.obIntro}
                   </p>
-                  <label className="mt-6 block text-[13px] font-medium" htmlFor="ob-name">What should we call you?</label>
+                  <label className="mt-6 block text-[13px] font-medium" htmlFor="ob-name">{t.obNameQ}</label>
                   <input id="ob-name" autoFocus value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') setStep(1); }}
-                    placeholder="Your name or nickname" autoComplete="name" maxLength={30} className={`${field} mt-2`} />
-                  <button type="button" onClick={() => setStep(1)} className={`${primary} mt-6 w-full`}>Continue</button>
+                    placeholder={t.obNamePh} autoComplete="name" maxLength={30} className={`${field} mt-2`} />
+                  <button type="button" onClick={() => setStep(1)} className={`${primary} mt-6 w-full`}>{t.continue}</button>
                 </motion.div>
               )}
 
               {step === 1 && (
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="mt-7">
-                  <p className={kicker}>Step 1 of 3</p>
-                  <h2 className="mt-2 text-[30px] leading-[1.05]">What makes a good day?</h2>
-                  <p className="mt-2 text-[15px] font-bold leading-relaxed text-[var(--ink2)]">Pick a small number of wins. You can always do more. The goal stays small.</p>
+                  <p className={kicker}>{t.obStep1}</p>
+                  <h2 className="mt-2 text-[30px] leading-[1.05]">{t.obGoodDay}</h2>
+                  <p className="mt-2 text-[15px] font-bold leading-relaxed text-[var(--ink2)]">{t.obGoodDaySub}</p>
                   <div className="mt-5 grid grid-cols-3 gap-2">
                     {GOALS.map(([n, tag]) => (
                       <button key={n} type="button" onClick={() => setGoal(n)}
                         className={`rounded-[14px] border-2 p-3 text-center cursor-pointer transition-all ${goal === n ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] bg-[var(--surface)] hover:border-[var(--ink3)]'}`}>
                         <span className="mono block text-[26px] font-semibold leading-none">{n}</span>
-                        <span className="mt-1 block text-xs font-medium text-[var(--ink2)]">win{n === 1 ? '' : 's'} · {tag}</span>
+                        <span className="mt-1 block text-xs font-medium text-[var(--ink2)]">{t.winsOf(n)} · {t[tag]}</span>
                       </button>
                     ))}
                   </div>
                   <div className="mt-6 flex gap-2">
-                    <button type="button" onClick={() => setStep(0)} className={ghost}>Back</button>
-                    <button type="button" onClick={() => setStep(2)} className={`${primary} flex-1`}>Continue</button>
+                    <button type="button" onClick={() => setStep(0)} className={ghost}>{t.back}</button>
+                    <button type="button" onClick={() => setStep(2)} className={`${primary} flex-1`}>{t.continue}</button>
                   </div>
                 </motion.div>
               )}
 
               {step === 2 && (
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="mt-7">
-                  <p className={kicker}>Step 2 of 3</p>
-                  <h2 className="mt-2 text-[30px] leading-[1.05]">What's on your mind?</h2>
-                  <p className="mt-2 text-[15px] font-bold leading-relaxed text-[var(--ink2)]">Type anything you need to do, one per line. Three is plenty for today. You can also skip and add things later.</p>
+                  <p className={kicker}>{t.obStep2}</p>
+                  <h2 className="mt-2 text-[30px] leading-[1.05]">{t.obMind}</h2>
+                  <p className="mt-2 text-[15px] font-bold leading-relaxed text-[var(--ink2)]">{t.obMindSub}</p>
                   {captureImage && <img src={captureImage} alt="" className="mt-4 h-24 w-full rounded-[14px] object-cover" style={{ objectPosition: 'center 46%' }} />}
-                  <textarea autoFocus value={text} onChange={e => setText(e.target.value)} placeholder={"Reply to Priya's email"} rows={5} className={`${field} mt-4 resize-none`} />
+                  <textarea autoFocus value={text} onChange={e => setText(e.target.value)} placeholder={t.obMindPh} rows={5} className={`${field} mt-4 resize-none`} />
                   <p className="mono mt-2 text-xs font-bold text-[var(--ink3)]">
-                    {goals.length === 0 ? 'Nothing yet. That is fine.' : `${goals.length} goal${goals.length === 1 ? '' : 's'} for today's list`}
+                    {goals.length === 0 ? t.obNothingYet : t.goalsForToday(goals.length)}
                   </p>
                   <div className="mt-5 flex gap-2">
-                    <button type="button" onClick={() => setStep(1)} className={ghost}>Back</button>
+                    <button type="button" onClick={() => setStep(1)} className={ghost}>{t.back}</button>
                     <button type="button" onClick={() => setStep(3)} className={`${primary} flex-1`}>
-                      {goals.length === 0 ? 'Skip for now' : goals.length === 1 ? 'Add 1 goal' : `Add ${goals.length} goals`}
+                      {goals.length === 0 ? t.obSkip : t.obAddGoals(goals.length)}
                     </button>
                   </div>
                   <button type="button" onClick={() => onFinish({ name, dailyGoal: goal, firstGoals: [], anchors: [], example: true })}
                     className="mt-4 w-full rounded-[14px] bg-[var(--surface2)] px-4 py-3 text-left text-[13px] font-bold leading-relaxed text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer transition-colors">
-                    <span className="font-semibold text-[var(--ink)]">Just looking?</span> Show an example week first. It is labelled as an example, and you can remove it any time from Settings.
+                    <span className="font-semibold text-[var(--ink)]">{t.obJustLooking}</span> {t.obJustLookingSub}
                   </button>
                 </motion.div>
               )}
 
               {step === 3 && (
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="mt-7">
-                  <p className={kicker}>Step 3 of 3</p>
-                  <h2 className="mt-2 text-[30px] leading-[1.05]">Any tiny daily anchors?</h2>
-                  <p className="mt-2 text-[15px] font-bold leading-relaxed text-[var(--ink2)]">Anchors are one-minute routines, like meds or water. Tick the ones you want, or skip.</p>
+                  <p className={kicker}>{t.obStep3}</p>
+                  <h2 className="mt-2 text-[30px] leading-[1.05]">{t.obAnchors}</h2>
+                  <p className="mt-2 text-[15px] font-bold leading-relaxed text-[var(--ink2)]">{t.obAnchorsSub}</p>
                   {wellbeingImage && <img src={wellbeingImage} alt="" className="mt-4 h-24 w-full rounded-[14px] object-cover" style={{ objectPosition: 'center 49%' }} />}
                   <div className="mt-5 flex flex-wrap gap-2">
                     {PRESETS.map((p, i) => {
@@ -127,16 +129,16 @@ export function Onboarding({ image, onFinish, captureImage, wellbeingImage }: { 
                         <button key={p} type="button" onClick={() => toggle(p)}
                           className={`inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-medium cursor-pointer transition-all ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]' : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink2)] hover:border-[var(--ink3)]'}`}>
                           <span className="w-3 h-3 rounded-full" style={{ background: ANCHOR_COLORS[i % ANCHOR_COLORS.length] }} />
-                          {p}
+                          {t[p as keyof typeof t] as string}
                           {on && <Check className="w-4 h-4 text-[var(--accent)]" strokeWidth={3} />}
                         </button>
                       );
                     })}
                   </div>
                   <div className="mt-6 flex gap-2">
-                    <button type="button" onClick={() => setStep(2)} className={ghost}>Back</button>
-                    <button type="button" onClick={() => onFinish({ name, dailyGoal: goal, firstGoals: goals, anchors: picked, example: false })} className={`${primary} flex-1`}>
-                      {picked.length === 0 ? 'Finish' : `Add ${picked.length} anchor${picked.length === 1 ? '' : 's'} and finish`}
+                    <button type="button" onClick={() => setStep(2)} className={ghost}>{t.back}</button>
+                    <button type="button" onClick={() => onFinish({ name, dailyGoal: goal, firstGoals: goals, anchors: picked.map(k => String(t[k as keyof typeof t])), example: false })} className={`${primary} flex-1`}>
+                      {picked.length === 0 ? t.finish : t.obAddAnchors(picked.length)}
                     </button>
                   </div>
                 </motion.div>
@@ -161,15 +163,16 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
   const [mins, setMins] = useState(10);
   const [plan, setPlan] = useState<Plan>('today');
   const cur = notes[0];
+  const t = useT();
   const act = (fn: () => void) => { fn(); setDone(d => d + 1); };
 
   return (
-    <Sheet open onClose={onClose} label="Inbox triage" maxWidth="max-w-xl">
+    <Sheet open onClose={onClose} label={t.triage} maxWidth="max-w-xl">
       <div className="p-6 sm:p-8">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className={kicker}>Inbox triage</p>
-            <p className="mono mt-1 text-sm font-bold text-[var(--ink2)]">{notes.length === 0 ? 'All clear' : `${notes.length} left${done ? ` · ${done} sorted` : ''}`}</p>
+            <p className={kicker}>{t.triage}</p>
+            <p className="mono mt-1 text-sm font-bold text-[var(--ink2)]">{notes.length === 0 ? t.triageClear : t.triageLeft(notes.length, done)}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
             <X className="w-4 h-4" />
@@ -181,9 +184,9 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
             <span className="mx-auto flex w-16 h-16 items-center justify-center rounded-full bg-[var(--green-soft)] text-[var(--green)] check-pop">
               <Check className="w-8 h-8" strokeWidth={3.5} />
             </span>
-            <h3 className="mt-4 text-[24px] font-semibold tracking-tight">Inbox zero.</h3>
-            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">Every thought is either a goal now, kept as a note, or let go.</p>
-            <button type="button" onClick={onClose} className={`${primary} mt-6`}>Done</button>
+            <h3 className="mt-4 text-[24px] font-semibold tracking-tight">{t.triageZero}</h3>
+            <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.triageZeroSub}</p>
+            <button type="button" onClick={onClose} className={`${primary} mt-6`}>{t.done}</button>
           </div>
         ) : (
           <motion.div key={cur.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} className="mt-5">
@@ -194,22 +197,22 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
                   onBlur={e => { const v = e.target.value.trim(); if (v && v !== cur.title) onRename(cur.id, v); }}
                   onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                   className="w-full rounded-[10px] border-2 border-transparent bg-[var(--surface)] px-3 py-2 text-[15px] font-medium outline-none transition-all focus:border-[var(--accent)]/50" />
-                <p className="mono mt-2 text-xs font-bold text-[var(--ink3)]">Captured {cur.createdAtLabel}</p>
+                <p className="mono mt-2 text-xs font-bold text-[var(--ink3)]">{t.captured} {translateAge(t, cur.createdAtLabel)}</p>
                 {Date.now() - cur.createdAt > 86_400_000 && (
                   <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#E9A800]/15 px-2.5 py-1 text-[11px] font-semibold text-[#B98A00]">
-                    <Clock className="h-3 w-3" /> Sitting here over a day — keep it or let it go?
+                    <Clock className="h-3 w-3" /> {t.triageSitting}
                   </p>
                 )}
               </div>
             </div>
 
-            <p className="mt-5 text-[13px] font-medium">If it becomes a goal:</p>
+            <p className="mt-5 text-[13px] font-medium">{t.triageIfGoal}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <select value={domain} onChange={e => setDomain(e.target.value as DomainSegment)} className={selectCls} aria-label="Area">
-                {DOMAINS.map(d => <option key={d} value={d}>{d}</option>)}
+              <select value={domain} onChange={e => setDomain(e.target.value as DomainSegment)} className={selectCls} aria-label={t.area}>
+                {DOMAINS.map(d => <option key={d} value={d}>{domainLabel(t, d)}</option>)}
               </select>
-              <select value={energy} onChange={e => setEnergy(e.target.value as EnergyLevel)} className={selectCls} aria-label="Energy">
-                {ENERGIES.map(en => <option key={en} value={en}>{en}</option>)}
+              <select value={energy} onChange={e => setEnergy(e.target.value as EnergyLevel)} className={selectCls} aria-label={t.energy}>
+                {ENERGIES.map(en => <option key={en} value={en}>{energyLabel(t, en)}</option>)}
               </select>
               <select value={mins} onChange={e => setMins(Number(e.target.value))} className={`${selectCls} mono`} aria-label="Minutes">
                 {[5, 10, 15, 25, 45].map(m => <option key={m} value={m}>{m} min</option>)}
@@ -218,7 +221,7 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
                 {(['today', 'tomorrow', 'someday'] as Plan[]).map(p => (
                   <button key={p} type="button" onClick={() => setPlan(p)}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize cursor-pointer transition-all ${plan === p ? 'bg-[var(--ink)] text-[var(--bg)]' : 'text-[var(--ink2)]'}`}>
-                    {p}
+                    {t[`${p}Plan` as keyof typeof t] as string}
                   </button>
                 ))}
               </div>
@@ -227,14 +230,14 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
 
             <div className="mt-6 grid gap-2 sm:grid-cols-[1.4fr_1fr_1fr]">
               <button type="button" onClick={() => act(() => onConvert(cur.id, { domain, energy, timeEstimateMin: mins, plan }))} className={primary}>
-                <Check className="w-4 h-4" strokeWidth={3} /> Make it a goal
+                <Check className="w-4 h-4" strokeWidth={3} /> {t.makeGoal}
               </button>
-              <button type="button" onClick={() => act(() => onFile(cur.id))} className={ghost}>Keep as note</button>
+              <button type="button" onClick={() => act(() => onFile(cur.id))} className={ghost}>{t.keepAsNote}</button>
               <button type="button" onClick={() => act(() => onDelete(cur.id))} className={`${ghost} text-[var(--red)]`}>
-                <Trash2 className="w-4 h-4" /> Let it go
+                <Trash2 className="w-4 h-4" /> {t.letItGo}
               </button>
             </div>
-            <p className="mt-4 text-center text-xs font-bold text-[var(--ink3)]">Decide once. You can undo a delete from the message at the bottom.</p>
+            <p className="mt-4 text-center text-xs font-bold text-[var(--ink3)]">{t.triageUndoHint}</p>
           </motion.div>
         )}
       </div>
@@ -266,7 +269,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const BACKEND_LABEL = { indexeddb: 'IndexedDB database', localstorage: 'browser storage', memory: 'this tab only, saving is blocked' } as const;
 
 export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExport, onImport, onRemoveExample, onWipe, onExportIcs, upcomingCount }: {
   open: boolean; onClose: () => void; settings: Settings; onUpdate: (patch: Partial<Settings>) => void; stats: DataStats;
@@ -275,15 +277,16 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
   const [name, setName] = useState(settings.name);
   const [confirm, setConfirm] = useState(false);
   const [backupNudge, setBackupNudge] = useState<string | null>(null);
+  const t = useT();
 
   useEffect(() => {
     if (!open) return;
     try {
       const last = Number(localStorage.getItem('flow-last-backup') ?? 0);
-      if (!last) setBackupNudge(stats.events > 20 ? 'You have never made a backup yet. One click, ten seconds \u2014 and your progress is safe forever.' : null);
+      if (!last) setBackupNudge(stats.events > 20 ? t.backupNever : null);
       else {
         const days = Math.floor((Date.now() - last) / 86400000);
-        setBackupNudge(days >= 14 ? `Last backup was ${days} days ago. A fresh encrypted one takes ten seconds.` : null);
+        setBackupNudge(days >= 14 ? t.backupAgo(days) : null);
       }
     } catch { setBackupNudge(null); }
   }, [open, stats.events]);
@@ -308,31 +311,31 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
             className="h-full w-full max-w-[420px] overflow-y-auto border-l border-[var(--line)] bg-[var(--bg)] p-5 sm:p-6" onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-[26px]">Settings</h2>
+              <h2 className="text-[26px]">{t.settings}</h2>
               <button type="button" onClick={onClose} aria-label="Close settings" className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <Section title="Why flow is free">
+            <Section title={t.setFree}>
               <div className="rounded-[16px] bg-[var(--green-soft)] p-4 ring-1 ring-[var(--green)]/25">
-                <p className="display text-[15px] font-semibold tracking-tight text-[var(--ink)]">100% free, forever. Private by design.</p>
+                <p className="display text-[15px] font-semibold tracking-tight text-[var(--ink)]">{t.setFreeTitle}</p>
                 <ul className="mt-2.5 space-y-2 text-[12.5px] font-semibold leading-snug text-[var(--ink2)]">
-                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> No account, no signup, no paywall — every feature belongs to everyone.</li>
-                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> Your data lives on this device only. Nothing is ever sent to a server.</li>
-                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> Works offline — once loaded, flow runs without internet.</li>
-                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> Backups are encrypted with your own password, so your progress cannot be faked or leaked.</li>
+                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> {t.setFree1}</li>
+                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> {t.setFree2}</li>
+                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> {t.setFree3}</li>
+                  <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--green)]" /> {t.setFree4}</li>
                 </ul>
               </div>
             </Section>
 
-            <Section title="You">
-              <label className="block text-[13px] font-medium" htmlFor="set-name">Your name</label>
+            <Section title={t.setYou}>
+              <label className="block text-[13px] font-medium" htmlFor="set-name">{t.setYourName}</label>
               <input id="set-name" value={name} onChange={e => setName(e.target.value)} onBlur={() => name.trim() !== settings.name && onUpdate({ name: name.trim() })}
-                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} maxLength={30} placeholder="Add a name" className={`${field} mt-2 py-2.5 text-sm`} />
+                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} maxLength={30} placeholder={t.setNamePh} className={`${field} mt-2 py-2.5 text-sm`} />
             </Section>
 
-            <Section title="Daily win goal">
+            <Section title={t.setDailyGoal}>
               {(() => {
                 const stepBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink2)] cursor-pointer transition-all hover:text-[var(--ink)] hover:border-[var(--ink3)] active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed';
                 const goal = settings.dailyGoal;
@@ -341,49 +344,49 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                     <div className="flex items-center justify-center gap-4 rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] py-2.5">
                       <button type="button" aria-label="Fewer wins per day" disabled={goal <= 1} onClick={() => onUpdate({ dailyGoal: Math.max(1, goal - 1) })} className={stepBtn}><Minus className="h-4 w-4" /></button>
                       <motion.span key={goal} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
-                        className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{goal} win{goal === 1 ? '' : 's'}</motion.span>
+                        className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{t.winsOf(goal)}</motion.span>
                       <button type="button" aria-label="More wins per day" disabled={goal >= 10} onClick={() => onUpdate({ dailyGoal: Math.min(10, goal + 1) })} className={stepBtn}><Plus className="h-4 w-4" /></button>
                     </div>
-                    <p className="mt-2 text-center text-[11px] font-bold text-[var(--ink3)]">Between 1 and 10 wins a day</p>
+                    <p className="mt-2 text-center text-[11px] font-bold text-[var(--ink3)]">{t.setGoalRange}</p>
                   </div>
                 );
               })()}
             </Section>
 
-            <Section title="Appearance">
+            <Section title={t.setAppearance}>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => onUpdate({ theme: 'light' })} className={chip(settings.theme === 'light')}><Sun className="w-4 h-4" /> Light</button>
-                <button type="button" onClick={() => onUpdate({ theme: 'dark' })} className={chip(settings.theme === 'dark')}><Moon className="w-4 h-4" /> Dark</button>
-                <button type="button" onClick={() => onUpdate({ theme: 'system' })} className={chip(settings.theme === 'system')}><Monitor className="w-4 h-4" /> Match system</button>
+                <button type="button" onClick={() => onUpdate({ theme: 'light' })} className={chip(settings.theme === 'light')}><Sun className="w-4 h-4" /> {t.themeLight}</button>
+                <button type="button" onClick={() => onUpdate({ theme: 'dark' })} className={chip(settings.theme === 'dark')}><Moon className="w-4 h-4" /> {t.themeDark}</button>
+                <button type="button" onClick={() => onUpdate({ theme: 'system' })} className={chip(settings.theme === 'system')}><Monitor className="w-4 h-4" /> {t.themeSystem}</button>
               </div>
             </Section>
 
-            <Section title="Feedback">
+            <Section title={t.setFeedback}>
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-sm font-medium">Sounds</p><p className="text-xs font-bold text-[var(--ink2)]">Soft chimes for wins, steps, and timer.</p></div>
-                  <Switch on={settings.sound} onChange={v => onUpdate({ sound: v })} label="Sounds" />
+                  <div><p className="text-sm font-medium">{t.setSounds}</p><p className="text-xs font-bold text-[var(--ink2)]">{t.setSoundsSub}</p></div>
+                  <Switch on={settings.sound} onChange={v => onUpdate({ sound: v })} label={t.setSounds} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-sm font-medium">Reduce motion</p><p className="text-xs font-bold text-[var(--ink2)]">Turns off bouncing, springs, and sliding.</p></div>
-                  <Switch on={settings.reduceMotion} onChange={v => onUpdate({ reduceMotion: v })} label="Reduce motion" />
+                  <div><p className="text-sm font-medium">{t.setMotion}</p><p className="text-xs font-bold text-[var(--ink2)]">{t.setMotionSub}</p></div>
+                  <Switch on={settings.reduceMotion} onChange={v => onUpdate({ reduceMotion: v })} label={t.setMotion} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-sm font-medium">Intro on launch</p><p className="text-xs font-bold text-[var(--ink2)]">A two-second animated opening. Click to skip.</p></div>
-                  <Switch on={settings.intro} onChange={v => onUpdate({ intro: v })} label="Intro on launch" />
+                  <div><p className="text-sm font-medium">{t.setIntro}</p><p className="text-xs font-bold text-[var(--ink2)]">{t.setIntroSub}</p></div>
+                  <Switch on={settings.intro} onChange={v => onUpdate({ intro: v })} label={t.setIntro} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-sm font-medium">Break reminders</p><p className="text-xs font-bold text-[var(--ink2)]">After each focus session, offer a three-minute breather.</p></div>
-                  <Switch on={settings.focusBreaks} onChange={v => onUpdate({ focusBreaks: v })} label="Break reminders" />
+                  <div><p className="text-sm font-medium">{t.setBreaks}</p><p className="text-xs font-bold text-[var(--ink2)]">{t.setBreaksSub}</p></div>
+                  <Switch on={settings.focusBreaks} onChange={v => onUpdate({ focusBreaks: v })} label={t.setBreaks} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-sm font-medium">Time blindness bells</p><p className="text-xs font-bold text-[var(--ink2)]">A soft chime every 25 focused minutes, so hours do not vanish.</p></div>
-                  <Switch on={settings.focusBells} onChange={v => onUpdate({ focusBells: v })} label="Time blindness bells" />
+                  <div><p className="text-sm font-medium">{t.setBells}</p><p className="text-xs font-bold text-[var(--ink2)]">{t.setBellsSub}</p></div>
+                  <Switch on={settings.focusBells} onChange={v => onUpdate({ focusBells: v })} label={t.setBells} />
                 </div>
               </div>
             </Section>
 
-            <Section title="Language">
+            <Section title={t.setLanguage}>
               {(() => {
                 const idx = LANG_ORDER.indexOf(settings.lang as Lang);
                 const step = (dir: number) => onUpdate({ lang: LANG_ORDER[(idx + dir + LANG_ORDER.length) % LANG_ORDER.length] });
@@ -396,7 +399,7 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                         className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{LANG_LABEL[settings.lang as Lang]}</motion.span>
                       <button type="button" aria-label="Next language" onClick={() => step(1)} className={stepBtn}><Plus className="h-4 w-4" /></button>
                     </div>
-                    <p className="mt-2 text-center text-[11px] font-bold text-[var(--ink3)]">Only English and Russian for now</p>
+                    <p className="mt-2 text-center text-[11px] font-bold text-[var(--ink3)]">{t.langOnlyEnRu}</p>
                   </div>
                 );
               })()}
@@ -412,7 +415,7 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
               </div>
             </Section>
 
-            <Section title="Pip AI (optional)">
+            <Section title={t.setPipAi}>
               {(() => {
                 const idx = AI_PROVIDER_IDS.indexOf(settings.aiProvider);
                 const step = (dir: number) => onUpdate({ aiProvider: AI_PROVIDER_IDS[(idx + dir + AI_PROVIDER_IDS.length) % AI_PROVIDER_IDS.length] });
@@ -422,7 +425,7 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                 return (
                   <div>
                     <p className="text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-                      Add your own API key to unlock Pip AI — day planning, task breakdowns, and a coach that knows your week. The key is stored only on this device.
+                      {t.setPipAiSub}
                     </p>
                     <div className="mt-3 flex items-center justify-center gap-4 rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] py-2.5">
                       <button type="button" aria-label="Previous AI provider" onClick={() => step(-1)} className={stepBtn}><Minus className="h-4 w-4" /></button>
@@ -434,7 +437,7 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                       placeholder={`Paste your ${provider.label} API key (${provider.keyLabel})`} autoComplete="off" className={`${field} mt-3 py-2.5 text-sm`} />
                     {provider.models.length > 0 ? (
                       <>
-                        <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">Model</label>
+                        <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">{t.model}</label>
                         <select id="set-ai-model" value={model} onChange={e => onUpdate({ aiModels: { ...settings.aiModels, [provider.id]: e.target.value } })}
                           className="mt-1.5 w-full rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2.5 text-sm font-medium text-[var(--ink)] outline-none cursor-pointer">
                           {provider.models.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -442,52 +445,52 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                       </>
                     ) : (
                       <>
-                        <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">Model id</label>
+                        <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">{t.modelId}</label>
                         <input id="set-ai-model" type="text" value={model} onChange={e => onUpdate({ aiModels: { ...settings.aiModels, [provider.id]: e.target.value.trim() } })}
                           placeholder="e.g. google/gemma-4-31b-it:free" autoComplete="off" className={`${field} mt-1.5 py-2.5 text-sm`} />
                       </>
                     )}
                     <p className="mt-2 text-[11px] font-bold leading-relaxed text-[var(--ink3)]">
-                      Free key: <a href={provider.keyUrl} target="_blank" rel="noreferrer" className="text-[var(--accent)] underline">{provider.keyLabel}</a>
-                      {provider.note ? ` · ${provider.note}` : ''}
+                      {t.freeKey} <a href={provider.keyUrl} target="_blank" rel="noreferrer" className="text-[var(--accent)] underline">{provider.keyLabel}</a>
+                      {provider.note ? ` · ${providerNote(t, provider.id)}` : ''}
                     </p>
                   </div>
                 );
               })()}
             </Section>
 
-            <Section title="Your data">
+            <Section title={t.setYourData}>
               <p className="text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
-                Saved on this device ({BACKEND_LABEL[stats.backend]}). Nothing is sent anywhere.
+                {t.setSavedOn} ({backendLabel(t, stats.backend)}). {t.setNothingSent}
               </p>
               <p className="mono mt-2 text-xs font-bold text-[var(--ink3)]">
-                {stats.items} goals &amp; notes · {stats.events} events · {stats.anchors} anchors · {stats.reviews} reviews
+                {t.setStats(stats.items, stats.events, stats.anchors, stats.reviews)}
               </p>
-              {stats.error && <p className="mt-2 rounded-[10px] bg-[var(--red-soft)] px-3 py-2 text-xs font-bold text-[var(--red)]">Last save had a problem: {stats.error}</p>}
+              {stats.error && <p className="mt-2 rounded-[10px] bg-[var(--red-soft)] px-3 py-2 text-xs font-bold text-[var(--red)]">{t.setSaveProblem} {stats.error}</p>}
               {backupNudge && <p className="mt-2 rounded-[10px] bg-[var(--yellow-soft)] px-3 py-2 text-xs font-bold leading-relaxed text-[var(--ink2)]">{backupNudge}</p>}
-              {stats.example && <p className="mt-2 rounded-[10px] bg-[var(--yellow-soft)] px-3 py-2 text-xs font-bold text-[var(--ink2)]">Example data is loaded. It is mixed with anything you added since.</p>}
+              {stats.example && <p className="mt-2 rounded-[10px] bg-[var(--yellow-soft)] px-3 py-2 text-xs font-bold text-[var(--ink2)]">{t.setExampleLoaded}</p>}
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" onClick={onExport} className={ghost}><Download className="w-4 h-4" /> Export backup</button>
+                <button type="button" onClick={onExport} className={ghost}><Download className="w-4 h-4" /> {t.setExport}</button>
                 <label className={`${ghost} cursor-pointer`}>
-                  <Upload className="w-4 h-4" /> Import backup
+                  <Upload className="w-4 h-4" /> {t.setImport}
                   <input type="file" accept="application/json,.json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ''; }} />
                 </label>
                 <button type="button" onClick={onExportIcs} disabled={upcomingCount === 0} className={`${ghost} col-span-2 disabled:cursor-not-allowed disabled:opacity-40`}>
-                  <Calendar className="w-4 h-4" /> {upcomingCount === 0 ? 'No dated goals to export yet' : `Export ${upcomingCount} upcoming goal${upcomingCount === 1 ? '' : 's'} to calendar (.ics)`}
+                  <Calendar className="w-4 h-4" /> {upcomingCount === 0 ? t.setNoIcs : t.setExportIcs(upcomingCount)}
                 </button>
               </div>
               {stats.example && (
-                <button type="button" onClick={onRemoveExample} className={`${ghost} mt-2 w-full`}><Inbox className="w-4 h-4" /> Remove example data</button>
+                <button type="button" onClick={onRemoveExample} className={`${ghost} mt-2 w-full`}><Inbox className="w-4 h-4" /> {t.setRemoveExample}</button>
               )}
               {!confirm ? (
-                <button type="button" onClick={() => setConfirm(true)} className="mt-3 text-[13px] font-medium text-[var(--red)] hover:underline cursor-pointer">Erase everything</button>
+                <button type="button" onClick={() => setConfirm(true)} className="mt-3 text-[13px] font-medium text-[var(--red)] hover:underline cursor-pointer">{t.setEraseAll}</button>
               ) : (
                 <div className="mt-3 rounded-[14px] bg-[var(--red-soft)] p-3.5">
-                  <p className="text-[13px] font-medium text-[var(--red)]">Erase every goal, note, review and event on this device?</p>
-                  <p className="mt-0.5 text-xs font-bold text-[var(--ink2)]">This cannot be undone. Export a backup first if you might want it back.</p>
+                  <p className="text-[13px] font-medium text-[var(--red)]">{t.setEraseConfirm}</p>
+                  <p className="mt-0.5 text-xs font-bold text-[var(--ink2)]">{t.setEraseWarning}</p>
                   <div className="mt-3 flex gap-2">
-                    <button type="button" onClick={() => { setConfirm(false); onWipe(); }} className="inline-flex items-center gap-2 rounded-full bg-[var(--red)] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer hover:opacity-90"><Trash2 className="w-4 h-4" /> Erase</button>
-                    <button type="button" onClick={() => setConfirm(false)} className={ghost}>Cancel</button>
+                    <button type="button" onClick={() => { setConfirm(false); onWipe(); }} className="inline-flex items-center gap-2 rounded-full bg-[var(--red)] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer hover:opacity-90"><Trash2 className="w-4 h-4" /> {t.erase}</button>
+                    <button type="button" onClick={() => setConfirm(false)} className={ghost}>{t.cancel}</button>
                   </div>
                 </div>
               )}

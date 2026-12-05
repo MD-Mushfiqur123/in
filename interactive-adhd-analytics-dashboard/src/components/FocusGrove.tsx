@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Sprout, TrendingUp } from 'lucide-react';
 import { ActivityEvent } from '../data/adhdData';
 import { TREE_MINUTES, groveTier, nextGroveTier, treeStage, treeStats, type TreeStage } from '../lib/grove';
+import { useT, translateGame } from '../lib/i18n';
 
 export type { TreeStage };
 import { AnimatedNumber, SPRING } from './Motion';
@@ -49,32 +50,33 @@ export function FocusGrove({ events, now }: { events: ActivityEvent[]; now: numb
   const shown = Math.min(stats.trees, 24);
   const pct = Math.round((stats.intoTree / TREE_MINUTES) * 100);
   const todayTrees = Math.floor(stats.todayMinutes / TREE_MINUTES);
+  const tr = useT();
 
   return (
     <section className="card overflow-hidden" aria-label="Focus grove">
       <div className="relative h-36 sm:h-44">
         <img src={banner} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[rgba(251,247,241,0.92)] via-[rgba(251,247,241,0.35)] to-transparent p-4 sm:p-5">
-          <p className="eyebrow !text-[var(--accent)]">Focus grove</p>
-          <h3 className="display text-[22px] font-semibold leading-tight tracking-tight text-[var(--ink)]">{tier.name}</h3>
+          <p className="eyebrow !text-[var(--accent)]">{tr.fgKicker}</p>
+          <h3 className="display text-[22px] font-semibold leading-tight tracking-tight text-[var(--ink)]">{translateGame(tr, tier.name)}</h3>
         </div>
       </div>
 
       <div className="p-4 sm:p-5">
-        <p className="text-[13px] font-medium text-[var(--ink2)]">{tier.blurb}</p>
+        <p className="text-[13px] font-medium text-[var(--ink2)]">{translateGame(tr, tier.blurb)}</p>
 
         <div className="mt-4 grid grid-cols-3 gap-3">
           <div className="rounded-[14px] bg-[var(--surface2)] p-3">
             <p className="mono text-[24px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={stats.trees} /></p>
-            <p className="mt-1.5 text-[11px] font-bold text-[var(--ink2)]">tree{stats.trees === 1 ? '' : 's'} planted</p>
+            <p className="mt-1.5 text-[11px] font-bold text-[var(--ink2)]">{tr.ftTrees(stats.trees)}</p>
           </div>
           <div className="rounded-[14px] bg-[var(--surface2)] p-3">
             <p className="mono text-[24px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={Math.round(stats.minutes / 6) / 10} decimals={1} suffix="h" /></p>
-            <p className="mt-1.5 text-[11px] font-bold text-[var(--ink2)]">focused, all time</p>
+            <p className="mt-1.5 text-[11px] font-bold text-[var(--ink2)]">{tr.ftHoursAll}</p>
           </div>
           <div className="rounded-[14px] bg-[var(--surface2)] p-3">
             <p className="mono text-[24px] font-semibold leading-none text-[var(--ink)]"><AnimatedNumber value={todayTrees} /></p>
-            <p className="mt-1.5 text-[11px] font-bold text-[var(--ink2)]">planted today</p>
+            <p className="mt-1.5 text-[11px] font-bold text-[var(--ink2)]">{tr.fgToday}</p>
           </div>
         </div>
 
@@ -99,7 +101,7 @@ export function FocusGrove({ events, now }: { events: ActivityEvent[]; now: numb
         <div className="mt-4 rounded-[14px] bg-[var(--surface2)] p-3.5">
           <div className="flex items-center justify-between gap-2 text-xs font-semibold">
             <span className="flex items-center gap-1.5 text-[var(--ink2)]"><Sprout className="h-3.5 w-3.5 text-[var(--green)]" />
-              {next ? `Next tree in ${TREE_MINUTES - stats.intoTree} focus minutes` : 'Grove is complete… keep going anyway'}
+              {next ? tr.fgNext(TREE_MINUTES - stats.intoTree) : tr.fgComplete}
             </span>
             <span className="mono text-[var(--ink3)]">{pct}%</span>
           </div>
@@ -108,13 +110,13 @@ export function FocusGrove({ events, now }: { events: ActivityEvent[]; now: numb
           </div>
           {next && (
             <p className="mt-2.5 flex items-center gap-1.5 text-[11px] font-bold text-[var(--ink3)]">
-              <TrendingUp className="h-3 w-3" /> {next.name} at {next.min} trees · {next.min - stats.trees} to go
+              <TrendingUp className="h-3 w-3" /> {translateGame(tr, next.name)} {tr.fgAt(next.min)} · {tr.fgToGo(next.min - stats.trees)}
             </p>
           )}
         </div>
 
         <p className="mt-3 text-[11px] font-bold text-[var(--ink3)]">
-          Every {TREE_MINUTES} minutes from the focus timer or a body double plants one tree. They never die — even on rest days.
+          {tr.fgNote}
         </p>
       </div>
     </section>

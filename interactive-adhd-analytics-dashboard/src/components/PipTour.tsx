@@ -9,25 +9,27 @@ import wellbeingArt from '../assets/images/pip-wellbeing.webp';
 import quietArt from '../assets/images/pip-quiet.webp';
 import restArt from '../assets/images/metime.jpg';
 import { PRESS } from './Motion';
+import { useT } from '../lib/i18n';
 import './pip-tour.css';
 
 type Artwork = { src: string; alt: string; position?: string; thumbnail?: string };
 type Chapter = { label: string; title: string; body: string; artwork: Artwork; target?: string };
+
 
 const flight: Artwork = { src: flightArt, alt: 'Pip piloting a little orange plane', position: 'right 47%', thumbnail: '100% 46%' };
 const focus: Artwork = { src: focusArt, alt: 'Pip writing at a desk beside a timer', position: 'center 46%' };
 const capture: Artwork = { src: captureArt, alt: 'Pip folding a paper plane over an open notebook', position: 'center 46%' };
 
 export const TOUR_CHAPTERS: Chapter[] = [
-  { label: 'Welcome', title: 'Ready for takeoff?', body: "I'm Pip. Come see how to catch a thought, start a goal, and find a little quiet.", artwork: flight },
-  { target: 'today', label: 'Today', title: 'Start with one thing', body: 'Check your daily progress, then pick the next small goal. Focus mode gives you a timer and somewhere to park stray thoughts.', artwork: focus },
-  { target: 'capture', label: 'Capture', title: 'Catch a thought before it flies', body: 'Type a goal or switch to Note. Add #tags as you write. Notes wait in your inbox until you feel like sorting them.', artwork: capture },
-  { target: 'boosters', label: 'Boosters', title: 'A little help getting unstuck', body: 'Work beside Pip, do a sixty-second brain dump, or let the wheel choose a goal when deciding feels hard.', artwork: flight },
-  { target: 'health', label: 'Health', title: 'Check in with yourself', body: 'Log water, sleep, movement or daylight. Save just what you know, or use Quick log to add one thing in a tap.', artwork: { src: wellbeingArt, alt: 'Pip sipping water on a bench in a meadow', position: 'center 49%' } },
-  { target: 'week', label: 'Your week', title: 'See the days you showed up', body: "Tap a date in the week strip to see that day's activity. The calendar and charts use your own entries, including rest days.", artwork: { src: mapArt, alt: 'A painted map with a dotted flight path', position: '65% 50%' } },
-  { target: 'list', label: 'Goals and notes', title: 'Find what you put down', body: 'Search by name or tag. Open a goal to break it into smaller steps, change its date, or mark it done.', artwork: capture },
-  { target: 'relax', label: 'Relax', title: 'Put on something quiet', body: 'Open Relax for music grouped by Focus, Calm and Sleep. Set a timer if you want the sound to stop on its own.', artwork: { src: quietArt, alt: 'Pip resting in an armchair with headphones on', position: 'center 50%' } },
-  { label: 'Landing', title: "You're ready to go", body: "You don't have to use everything today. Add one goal, start a timer, or come back to this guide when you need it.", artwork: { src: restArt, alt: 'Pip sitting quietly on a cushion beside a mug', position: 'center 85%' } },
+  { label: 'pt0Label', title: 'pt0Title', body: 'pt0Body', artwork: flight },
+  { target: 'today', label: 'pt1Label', title: 'pt1Title', body: 'pt1Body', artwork: focus },
+  { target: 'capture', label: 'pt2Label', title: 'pt2Title', body: 'pt2Body', artwork: capture },
+  { target: 'boosters', label: 'pt3Label', title: 'pt3Title', body: 'pt3Body', artwork: flight },
+  { target: 'health', label: 'pt4Label', title: 'pt4Title', body: 'pt4Body', artwork: { src: wellbeingArt, alt: 'Pip sipping water on a bench in a meadow', position: 'center 49%' } },
+  { target: 'week', label: 'pt5Label', title: 'pt5Title', body: 'pt5Body', artwork: { src: mapArt, alt: 'A painted map with a dotted flight path', position: '65% 50%' } },
+  { target: 'list', label: 'pt6Label', title: 'pt6Title', body: 'pt6Body', artwork: capture },
+  { target: 'relax', label: 'pt7Label', title: 'pt7Title', body: 'pt7Body', artwork: { src: quietArt, alt: 'Pip resting in an armchair with headphones on', position: 'center 50%' } },
+  { label: 'pt8Label', title: 'pt8Title', body: 'pt8Body', artwork: { src: restArt, alt: 'Pip sitting quietly on a cushion beside a mug', position: 'center 85%' } },
 ];
 
 const lastIndex = TOUR_CHAPTERS.length - 1;
@@ -66,6 +68,8 @@ export function Tour({ stepIndex, onStep, onClose, onTryFocus, focusLabel, quiet
   quiet: boolean;
 }) {
   const [geometry, setGeometry] = useState<Geometry | null>(null);
+  const tr = useT();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
   const [direction, setDirection] = useState<1 | -1>(1);
   const lastStep = useRef(stepIndex);
   if (lastStep.current !== stepIndex) {
@@ -171,7 +175,7 @@ export function Tour({ stepIndex, onStep, onClose, onTryFocus, focusLabel, quiet
       <motion.div ref={cardRef} style={position} className="pip-tour-card sheet"
         initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         <header className="pip-tour-top">
-          <span><Compass size={15} aria-hidden /> Pip's field guide</span>
+          <span><Compass size={15} aria-hidden /> {tr.ptGuide}</span>
           <button ref={closeRef} type="button" aria-label="Close guided tour" onClick={onClose}><X size={18} aria-hidden /></button>
         </header>
 
@@ -188,9 +192,9 @@ export function Tour({ stepIndex, onStep, onClose, onTryFocus, focusLabel, quiet
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={stepIndex} initial={still ? false : { opacity: 0, x: 10 * direction }} animate={{ opacity: 1, x: 0 }}
               exit={still ? undefined : { opacity: 0, x: -8 * direction, transition: { duration: 0.12 } }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
-              <p className="pip-tour-chapter">{isWelcome ? `${stopCount} stops / about two minutes` : isLast ? 'Tour complete' : `${String(stepIndex).padStart(2, '0')} / ${stopCount}  ${step.label}`}</p>
-              <h2 id={`${id}-heading`}>{step.title}</h2>
-              <p id={`${id}-description`}>{step.body}</p>
+              <p className="pip-tour-chapter">{isWelcome ? tr.ptStops(stopCount) : isLast ? tr.ptDone : `${String(stepIndex).padStart(2, '0')} / ${stopCount}  ${L(step.label)}`}</p>
+              <h2 id={`${id}-heading`}>{L(step.title)}</h2>
+              <p id={`${id}-description`}>{L(step.body)}</p>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -201,17 +205,17 @@ export function Tour({ stepIndex, onStep, onClose, onTryFocus, focusLabel, quiet
               transition={still ? { duration: 0 } : { type: 'spring', duration: 0.35, bounce: 0 }} />
           </div>
           <div className="pip-tour-actions">
-            {isWelcome ? <button type="button" className="pip-tour-secondary" onClick={onClose}>Maybe later</button> : (
-              <button type="button" className="pip-tour-secondary" onClick={() => onStep(stepIndex - 1)}><ArrowLeft size={15} aria-hidden /> Back</button>
+            {isWelcome ? <button type="button" className="pip-tour-secondary" onClick={onClose}>{tr.ptLater}</button> : (
+              <button type="button" className="pip-tour-secondary" onClick={() => onStep(stepIndex - 1)}><ArrowLeft size={15} aria-hidden /> {tr.ptBack}</button>
             )}
             {isLast ? (
               <div className="pip-tour-last-actions">
                 <button type="button" className="pip-tour-secondary" onClick={onTryFocus}>{focusLabel}</button>
-                <button type="button" className="pip-tour-primary" onClick={onClose}>Finish</button>
+                <button type="button" className="pip-tour-primary" onClick={onClose}>{tr.ptFinish}</button>
               </div>
             ) : (
               <motion.button type="button" whileTap={still ? undefined : PRESS} className="pip-tour-primary" onClick={() => onStep(stepIndex + 1)}>
-                {isWelcome ? 'Show me around' : 'Next'} <ArrowRight size={15} aria-hidden />
+                {isWelcome ? tr.ptShow : tr.ptNext} <ArrowRight size={15} aria-hidden />
               </motion.button>
             )}
           </div>
@@ -223,7 +227,9 @@ export function Tour({ stepIndex, onStep, onClose, onTryFocus, focusLabel, quiet
 
 export function GuidePage({ onStart }: { onStart: (step: number) => void }) {
   const still = !!useReducedMotion();
-  const title = ['A little tour', 'of flow.'];
+  const tr = useT();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
+  const title = ['ptG1', 'ptG2'];
 
   return (
     <section className={`pip-guide ${still ? 'is-still' : ''}`} aria-labelledby="guide-title">
@@ -233,7 +239,7 @@ export function GuidePage({ onStart }: { onStart: (step: number) => void }) {
           initial={still ? false : { x: '8%', opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
         <div className="pip-guide-intro">
           <motion.p className="pip-guide-kicker" initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.15, ease: 'easeOut' }}>
-            <Compass size={17} aria-hidden /> Pip's field guide
+            <Compass size={17} aria-hidden /> {tr.ptGuide}
           </motion.p>
           <h1 id="guide-title" aria-label="A little tour of flow.">
             {title.map((line, i) => (
@@ -246,13 +252,13 @@ export function GuidePage({ onStart }: { onStart: (step: number) => void }) {
             ))}
           </h1>
           <motion.p initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.42, ease: 'easeOut' }}>
-            See where to catch a thought, pick one thing to do, and make room for a break.
+            {tr.ptGSub}
           </motion.p>
           <motion.div className="pip-guide-start" initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.52, ease: 'easeOut' }}>
             <motion.button id="guide-start" type="button" className="pip-tour-primary" whileTap={still ? undefined : PRESS} onClick={() => onStart(0)}>
-              Start the tour <ArrowRight size={16} className="pip-guide-start-arrow" aria-hidden />
+              {tr.ptStart} <ArrowRight size={16} className="pip-guide-start-arrow" aria-hidden />
             </motion.button>
-            <span>{stopCount} stops / about two minutes</span>
+            <span>{tr.ptStops(stopCount)}</span>
           </motion.div>
         </div>
       </motion.div>
@@ -260,21 +266,21 @@ export function GuidePage({ onStart }: { onStart: (step: number) => void }) {
       {/* Itinerary: heading first, then the stops cascade in top to bottom like a departures board. */}
       <div className="pip-guide-route">
         <motion.div className="pip-guide-route-intro" initial={still ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}>
-          <p className="pip-guide-kicker">The itinerary</p>
-          <h2>One stop at a time.</h2>
-          <p>Start from takeoff or jump straight to the part you need.</p>
+          <p className="pip-guide-kicker">{tr.ptItin}</p>
+          <h2>{tr.ptOneStop}</h2>
+          <p>{tr.ptJump}</p>
           <motion.img src={mapArt} alt="Pip's illustrated flight map" loading="lazy" className="pip-guide-map"
             initial={still ? false : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.5, ease: 'easeOut' }} />
         </motion.div>
         <ol className="pip-guide-stops">
           {TOUR_CHAPTERS.slice(1, lastIndex).map((stop, index) => (
             <motion.li key={stop.target} initial={still ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.45 + index * 0.055, ease: [0.22, 1, 0.36, 1] }}>
-              <button type="button" onClick={() => onStart(index + 1)} aria-label={`Tour stop ${index + 1}: ${stop.label}`}>
+              <button type="button" onClick={() => onStart(index + 1)} aria-label={`Tour stop ${index + 1}: ${L(stop.label)}`}>
                 <span className="pip-guide-index mono">{String(index + 1).padStart(2, '0')}</span>
                 <span className="pip-guide-thumb">
                   <img src={stop.artwork.src} alt="" style={{ objectPosition: stop.artwork.thumbnail ?? stop.artwork.position }} loading="lazy" />
                 </span>
-                <span className="pip-guide-stop-name"><strong>{stop.label}</strong><span>{stop.title}</span></span>
+                <span className="pip-guide-stop-name"><strong>{L(stop.label)}</strong><span>{L(stop.title)}</span></span>
                 <ChevronRight size={17} className="pip-guide-chevron" aria-hidden />
               </button>
             </motion.li>

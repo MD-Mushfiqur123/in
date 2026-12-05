@@ -5,24 +5,25 @@ import wellbeingArt from '../assets/images/pip-wellbeing.webp';
 import { HEALTH_LIMITS, type HealthEnergy, type HealthValues } from '../data/adhdData';
 import type { HealthDay } from '../lib/analytics';
 import { PRESS, SPRING } from './Motion';
+import { useT, useLang } from '../lib/i18n';
 import './health-panel.css';
 
 const METRICS = [
-  { key: 'water', label: 'Water', unit: 'glasses', step: 1, icon: Droplets },
-  { key: 'sleepHours', label: 'Sleep', unit: 'hours last night', step: 0.5, icon: Moon },
-  { key: 'moveMin', label: 'Movement', unit: 'minutes', step: 5, icon: Footprints },
-  { key: 'outsideMin', label: 'Daylight', unit: 'minutes outside', step: 5, icon: Sun },
+  { key: 'water', label: 'hpWater', unit: 'hpWaterU', step: 1, icon: Droplets },
+  { key: 'sleepHours', label: 'hpSleep', unit: 'hpSleepU', step: 0.5, icon: Moon },
+  { key: 'moveMin', label: 'hpMove', unit: 'hpMoveU', step: 5, icon: Footprints },
+  { key: 'outsideMin', label: 'hpOut', unit: 'hpOutU', step: 5, icon: Sun },
 ] as const;
 
 const ENERGY_LEVELS: { value: HealthEnergy; label: string }[] = [
-  { value: 1, label: 'Very low' }, { value: 2, label: 'Low' },
-  { value: 3, label: 'Steady' }, { value: 4, label: 'Good' }, { value: 5, label: 'High' },
+  { value: 1, label: 'hpVLow' }, { value: 2, label: 'hpLow' },
+  { value: 3, label: 'hpSteady' }, { value: 4, label: 'hpGood' }, { value: 5, label: 'hpHigh' },
 ];
 
 const QUICK_LOG = [
-  { kind: 'water', label: 'Water', amount: '+1 glass', icon: Droplets },
-  { kind: 'move', label: 'Movement', amount: '+10 min', icon: Footprints },
-  { kind: 'outside', label: 'Outside', amount: '+10 min', icon: Sun },
+  { kind: 'water', label: 'hpQWater', amount: 'hpQGlass', icon: Droplets },
+  { kind: 'move', label: 'hpQMove', amount: 'hpQ10', icon: Footprints },
+  { kind: 'outside', label: 'hpQOut', amount: 'hpQ10', icon: Sun },
 ] as const;
 
 type Metric = (typeof METRICS)[number];
@@ -37,15 +38,19 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
   onSave: () => void;
   onLogQuick: (kind: (typeof QUICK_LOG)[number]['kind']) => void;
 }) {
+  const tr = useT();
+  const lang = useLang();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
   const titleId = useId();
   const [metric, setMetric] = useState<Metric>(METRICS[0]);
   const week = series.slice(-7);
   const logged = week.map(day => day[metric.key]).filter((value): value is number => value !== null);
   const average = logged.length ? logged.reduce((sum, value) => sum + value, 0) / logged.length : null;
   const weeklyAverage = average === null ? null : Number(average.toFixed(1));
-  const averageUnit = metric.key === 'water' && weeklyAverage === 1 ? 'glass' : metric.unit;
+  const averageUnit = metric.key === 'water' && weeklyAverage === 1 ? L('hpGlass') : L(metric.unit);
   const ceiling = Math.max(1, ...logged);
   const energyLabel = ENERGY_LEVELS.find(level => level.value === draft.energy)?.label;
+  const energyLabelT = energyLabel ? L(energyLabel) : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -56,21 +61,21 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
     <section className="health-panel" aria-labelledby={titleId}>
       <header className="health-heading" data-tour="health">
         <div>
-          <h2 id={titleId}>Health check-in</h2>
-          <p>Log what feels useful today. You can leave the rest blank.</p>
+          <h2 id={titleId}>{tr.hpTitle}</h2>
+          <p>{tr.hpSub}</p>
         </div>
         <time dateTime={new Date(date).toISOString()}>
-          {new Date(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+          {new Date(date).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
         </time>
       </header>
 
       <div className="health-layout">
         <form onSubmit={submit} className="health-surface health-log">
           <div className="health-pane-head">
-            <h3>Today's log</h3>
+            <h3>{tr.hpTodayLog}</h3>
             <span className={`health-status${saved && !pending ? ' is-saved' : ''}`} role="status">
               {saved && !pending && <Check size={13} aria-hidden />}
-              {pending ? 'Unsaved changes' : saved ? 'Saved' : 'Not logged yet'}
+              {pending ? tr.hpUnsaved : saved ? tr.hpSaved : tr.hpNotYet}
             </span>
           </div>
 
@@ -83,45 +88,45 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
 
           <div className="health-energy">
             <div className="health-energy-head">
-              <h4>Energy right now</h4>
-              <span>{energyLabel ?? 'Optional'}</span>
+              <h4>{tr.hpEnergyNow}</h4>
+              <span>{energyLabelT ?? tr.hpOptional}</span>
             </div>
             <div className="health-energy-options" role="group" aria-label="Energy right now">
               {ENERGY_LEVELS.map(({ value, label }) => (
                 <button type="button" key={value} aria-label={`${label} energy, ${value} of 5`}
-                  aria-pressed={draft.energy === value} title={label}
+                  aria-pressed={draft.energy === value} title={L(label)}
                   onClick={() => onDraft({ energy: draft.energy === value ? null : value })}>
                   {value}
                 </button>
               ))}
             </div>
-            <div className="health-energy-scale" aria-hidden="true"><span>Very low</span><span>High</span></div>
+            <div className="health-energy-scale" aria-hidden="true"><span>{L("hpVLow")}</span><span>{L("hpHigh")}</span></div>
           </div>
 
           <label className="health-medication">
-            <span className="health-medication-name"><Pill size={17} aria-hidden /> Medication taken today</span>
+            <span className="health-medication-name"><Pill size={17} aria-hidden /> {tr.hpMeds}</span>
             <input type="checkbox" checked={draft.medsTaken === true}
               onChange={event => onDraft({ medsTaken: event.currentTarget.checked ? true : null })} />
           </label>
 
           <div className="health-save">
             <motion.button type="submit" className="health-save-button" disabled={!pending} whileTap={pending ? PRESS : undefined}>
-              {saved ? 'Update check-in' : 'Save check-in'}
+              {saved ? tr.hpUpdate : tr.hpSave}
             </motion.button>
-            <span><LockKeyhole size={13} aria-hidden /> Stored on this device</span>
+            <span><LockKeyhole size={13} aria-hidden /> {tr.hpLocal}</span>
           </div>
         </form>
 
         <div className="health-sidebar">
           <section className="health-surface health-week" aria-label="Health history">
             <div className="health-pane-head">
-              <h3>Your week</h3>
-              <span className="health-muted">Last 7 days</span>
+              <h3>{tr.hpWeek}</h3>
+              <span className="health-muted">{tr.hpLast7}</span>
             </div>
             <div className="health-trend-tabs" role="group" aria-label="Health trend">
               {METRICS.map(entry => (
                 <button type="button" key={entry.key} aria-pressed={metric.key === entry.key} onClick={() => setMetric(entry)}>
-                  {entry.label}
+                  {L(entry.label)}
                 </button>
               ))}
             </div>
@@ -130,25 +135,25 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
               <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="health-week-empty">
                 <img src={wellbeingArt} alt="Pip taking a sip of water on a bench" width={880} height={587} />
                 <div>
-                  <p>No {metric.label.toLowerCase()} logged yet</p>
-                  <span>Your first entry will show up here.</span>
+                  <p>{tr.hpNoLog(L(metric.label).toLowerCase())}</p>
+                  <span>{tr.hpFirstEntry}</span>
                 </div>
               </motion.div>
             ) : (
               <motion.div key={metric.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.22 }} className="health-history" data-metric={metric.key}>
                 <div className="health-history-summary">
                   <p className="display"><strong>{weeklyAverage}</strong> <span>{averageUnit}</span></p>
-                  <span className="health-muted">Average across {logged.length} {logged.length === 1 ? 'day' : 'days'} logged</span>
+                  <span className="health-muted">{tr.hpAvg(logged.length)}</span>
                 </div>
-                <ol className="health-bars" aria-label={`Daily ${metric.label.toLowerCase()} readings`}>
+                <ol className="health-bars" aria-label={`Daily readings`}>
                   {week.map((day, index) => {
                     const value = day[metric.key];
-                    const label = new Date(day.day).toLocaleDateString('en-US', { weekday: 'short' });
+                    const label = new Date(day.day).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'short' });
                     const latest = index === week.length - 1;
                     return (
                       <li key={day.day} className={latest ? 'is-today' : undefined}
-                        title={`${label}: ${value === null ? 'Not logged' : `${value} ${metric.unit}`}`}>
-                        <span className="sr-only">{label}: {value === null ? 'Not logged' : `${value} ${metric.unit}`}</span>
+                        title={`${label}: ${value === null ? tr.hpNotLogged : `${value} ${L(metric.unit)}`}`}>
+                        <span className="sr-only">{label}: {value === null ? tr.hpNotLogged : `${value} ${L(metric.unit)}`}</span>
                         <span aria-hidden="true" className="health-bars-value">{value ?? ''}</span>
                         <span aria-hidden="true" className="health-bar-slot">
                           {value === null ? <span className="health-missing-mark" /> : (
@@ -156,7 +161,7 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
                               style={{ height: value > 0 ? `${(value / ceiling) * 100}%` : 3 }} />
                           )}
                         </span>
-                        <span aria-hidden="true" className="health-bar-day">{latest ? 'Today' : label}</span>
+                        <span aria-hidden="true" className="health-bar-day">{latest ? tr.today : label}</span>
                       </li>
                     );
                   })}
@@ -167,16 +172,16 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
 
           <section className="health-surface health-quick" aria-label="Quick health log">
             <div className="health-pane-head">
-              <h3>Quick log</h3>
-              <span className="health-muted">Saves in one tap</span>
+              <h3>{tr.hpQuickLog}</h3>
+              <span className="health-muted">{tr.hpOneTap}</span>
             </div>
             <div className="health-quick-actions">
               {QUICK_LOG.map(({ kind, label, amount, icon: Icon }) => (
-                <motion.button key={kind} type="button" aria-label={`Quick log ${label.toLowerCase()}, ${amount}`}
+                <motion.button key={kind} type="button" aria-label={`Quick log`}
                   whileTap={PRESS} onClick={() => onLogQuick(kind)}>
                   <Icon size={16} aria-hidden />
-                  <span>{label}</span>
-                  <strong>{amount}</strong>
+                  <span>{L(label)}</span>
+                  <strong>{L(amount)}</strong>
                 </motion.button>
               ))}
             </div>
@@ -190,6 +195,8 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
 function ReadingRow({ metric, value, onChange }: { metric: Metric; value: number | null; onChange: (value: number | null) => void }) {
   const id = useId();
   const [typing, setTyping] = useState<string | null>(null);
+  const tr = useT();
+  const L = (k: string) => String((tr as unknown as Record<string, string>)[k] ?? k);
   const Icon = metric.icon;
   const max = HEALTH_LIMITS[metric.key];
   const normalize = (number: number) => Math.min(max, Math.max(0, metric.key === 'sleepHours' ? Math.round(number * 2) / 2 : Math.round(number)));
@@ -202,7 +209,7 @@ function ReadingRow({ metric, value, onChange }: { metric: Metric; value: number
     <div className="health-field" data-metric={metric.key}>
       <label className="health-field-label" htmlFor={id}>
         <span className="health-field-icon"><Icon size={17} aria-hidden /></span>
-        <span><strong>{metric.label}</strong><span className="health-unit">{metric.unit}</span></span>
+        <span><strong>{L(metric.label)}</strong><span className="health-unit">{L(metric.unit)}</span></span>
       </label>
       <div className="health-stepper">
         <button type="button" aria-label={`Decrease ${metric.label.toLowerCase()}`} onClick={() => adjust(-metric.step)} disabled={value === null || value === 0}>
