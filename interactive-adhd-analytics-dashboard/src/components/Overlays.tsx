@@ -447,7 +447,12 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                       <>
                         <label className="mt-3 block text-[13px] font-medium" htmlFor="set-ai-model">{t.modelId}</label>
                         <input id="set-ai-model" type="text" value={model} onChange={e => onUpdate({ aiModels: { ...settings.aiModels, [provider.id]: e.target.value.trim() } })}
-                          placeholder="e.g. google/gemma-4-31b-it:free" autoComplete="off" className={`${field} mt-1.5 py-2.5 text-sm`} />
+                          placeholder="e.g. meta-llama/llama-3.3-70b-instruct:free" autoComplete="off" list="ai-or-models" className={`${field} mt-1.5 py-2.5 text-sm`} />
+                        <datalist id="ai-or-models">
+                          <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B — tools work</option>
+                          <option value="mistralai/mistral-small-3.2-24b-instruct:free">Mistral Small 3.2 — tools work</option>
+                          <option value="qwen/qwen-2.5-72b-instruct:free">Qwen 2.5 72B — tools work</option>
+                        </datalist>
                       </>
                     )}
                     <p className="mt-2 text-[11px] font-bold leading-relaxed text-[var(--ink3)]">
