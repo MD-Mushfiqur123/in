@@ -332,11 +332,21 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
             </Section>
 
             <Section title="Daily win goal">
-              <div className="flex gap-2">
-                {[1, 3, 5].map(n => (
-                  <button key={n} type="button" onClick={() => onUpdate({ dailyGoal: n })} className={chip(settings.dailyGoal === n)}>{n} win{n === 1 ? '' : 's'}</button>
-                ))}
-              </div>
+              {(() => {
+                const stepBtn = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--surface)] border border-[var(--line-strong)] text-[var(--ink2)] cursor-pointer transition-all hover:text-[var(--ink)] hover:border-[var(--ink3)] active:scale-90 disabled:opacity-35 disabled:cursor-not-allowed';
+                const goal = settings.dailyGoal;
+                return (
+                  <div>
+                    <div className="flex items-center justify-center gap-4 rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] py-2.5">
+                      <button type="button" aria-label="Fewer wins per day" disabled={goal <= 1} onClick={() => onUpdate({ dailyGoal: Math.max(1, goal - 1) })} className={stepBtn}><Minus className="h-4 w-4" /></button>
+                      <motion.span key={goal} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
+                        className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{goal} win{goal === 1 ? '' : 's'}</motion.span>
+                      <button type="button" aria-label="More wins per day" disabled={goal >= 10} onClick={() => onUpdate({ dailyGoal: Math.min(10, goal + 1) })} className={stepBtn}><Plus className="h-4 w-4" /></button>
+                    </div>
+                    <p className="mt-2 text-center text-[11px] font-bold text-[var(--ink3)]">Between 1 and 10 wins a day</p>
+                  </div>
+                );
+              })()}
             </Section>
 
             <Section title="Appearance">
