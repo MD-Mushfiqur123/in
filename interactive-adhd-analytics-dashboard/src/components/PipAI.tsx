@@ -79,6 +79,11 @@ export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSa
       case 'schedule_goals': return t.aiActSchedule(Array.isArray(a.args.entries) ? a.args.entries.length : 0);
       case 'add_steps': return t.aiActSteps(Array.isArray(a.args.steps) ? a.args.steps.length : 0, title || 'goal');
       case 'log_mood': return t.aiActMood;
+      case 'delete_goal': return t.aiActDelete(title || 'goal');
+      case 'shrink_goal': return t.aiActShrink(title || 'goal');
+      case 'toggle_anchor': return t.aiActAnchor(title || 'anchor');
+      case 'set_daily_goal': return t.aiActGoalSet(typeof a.args.count === 'number' ? a.args.count : 3);
+      case 'get_progress': return t.aiActProgress;
       default: return a.name;
     }
   });

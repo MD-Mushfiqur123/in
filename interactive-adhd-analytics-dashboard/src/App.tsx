@@ -818,6 +818,44 @@ export function App() {
         popReward(t.rewardCheckin, '#E9A800');
         return JSON.stringify({ ok: true, mood: v });
       }
+      case 'delete_goal': {
+        const it = findOpenByTitle(String(args.title ?? ''));
+        if (!it) return JSON.stringify({ ok: false, error: 'no matching open goal' });
+        deleteItem(it.id);
+        return JSON.stringify({ ok: true, deleted: it.title });
+      }
+      case 'shrink_goal': {
+        const it = findOpenByTitle(String(args.title ?? ''));
+        if (!it) return JSON.stringify({ ok: false, error: 'no matching open goal' });
+        shrinkItem(it.id, 'Open it and do just 2 minutes');
+        return JSON.stringify({ ok: true, shrunk: it.title });
+      }
+      case 'toggle_anchor': {
+        const q = String(args.title ?? '').toLowerCase().trim();
+        if (!q) return JSON.stringify({ ok: false, error: 'missing title' });
+        const a = anchors.find(x => !x.archived && x.title.toLowerCase() === q)
+          ?? anchors.find(x => !x.archived && x.title.toLowerCase().includes(q));
+        if (!a) return JSON.stringify({ ok: false, error: 'no matching anchor' });
+        if (anchorData.doneToday.has(a.id)) return JSON.stringify({ ok: true, already: a.title });
+        toggleAnchor(a.id);
+        return JSON.stringify({ ok: true, anchored: a.title });
+      }
+      case 'set_daily_goal': {
+        const n = Math.max(1, Math.min(10, Math.round(Number(args.count) || 3)));
+        updateSettings({ dailyGoal: n });
+        return JSON.stringify({ ok: true, dailyGoal: n });
+      }
+      case 'get_progress': {
+        return JSON.stringify({
+          ok: true,
+          winsToday,
+          streak,
+          dailyGoal: settings.dailyGoal,
+          openToday: todayOpen.length,
+          backlog: openTodos.length,
+          focusMinutesTotal: Math.round(treeStats(events, Date.now()).minutes),
+        });
+      }
       default:
         return JSON.stringify({ ok: false, error: `unknown tool: ${name}` });
     }
