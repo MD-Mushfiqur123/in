@@ -78,11 +78,22 @@ async function callProvider(providerId: AiProviderId, apiKey: string, model: str
   }
   const body: Record<string, unknown> = { model, messages, temperature: 0.6, max_tokens: maxTokens };
   if (tools?.length) body.tools = tools;
-  const res = await fetch(`${provider.base}/chat/completions`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-  });
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 45000);
+  let res: Response;
+  try {
+    res = await fetch(`${provider.base}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+    });
+  } catch (e) {
+    if (e instanceof Error && e.name === 'AbortError') throw new Error(`${provider.label} took too long to answer. Try again.`);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) {
     let detail = `${res.status}`;
     try {
@@ -134,7 +145,7 @@ const SYSTEM = [
   'You are Pip, a warm, concise ADHD coach inside a personal planner app.',
   'Rules: keep answers under 130 words. No medical advice. No shame, no "just focus".',
   'Suggest ONE tiny concrete next action. Celebrate effort, not perfection.',
-  'You have REAL tools that perform actions in the app immediately: add_goal, add_note, complete_goal, start_focus, schedule_goals, add_steps, log_mood.',
+  'You have REAL tools that perform actions in the app immediately: add_goal, add_note, complete_goal, start_focus, schedule_goals, add_steps, log_mood, delete_goal, shrink_goal, toggle_anchor, set_daily_goal, get_progress.',
   'When the user asks for an action (add, save, capture, complete, finish, start, schedule, plan, break down, log how they feel), you MUST emit a tool call in this reply. Calling the tool IS how the thing gets done.',
   'NEVER claim you did something without a tool result proving it. Text like "Added!" without a tool call is a lie. If you cannot call a tool, say honestly that it did not happen.',
   'Only complete goals the user clearly says are done. Only use goal titles from the provided context list when completing, scheduling, or breaking down.',
@@ -257,6 +268,62 @@ export const AI_TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'delete_goal',
+      description: 'Delete a goal the user clearly wants removed. Only call when the user explicitly asks to delete/remove it. The app shows an undo toast afterwards.',
+      parameters: {
+        type: 'object',
+        properties: { title: { type: 'string', description: 'Goal title, or a distinctive part of it' } },
+        required: ['title'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'shrink_goal',
+      description: 'Shrink a too-big, scary goal to a 2-minute first step with Low Spoon energy. Use when the user says a task feels too big or they are stuck on it.',
+      parameters: {
+        type: 'object',
+        properties: { title: { type: 'string', description: 'Goal title, or a distinctive part of it' } },
+        required: ['title'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'toggle_anchor',
+      description: 'Check off one of the daily anchors (tiny daily routine) as done for today.',
+      parameters: {
+        type: 'object',
+        properties: { title: { type: 'string', description: 'Anchor title, or a distinctive part of it' } },
+        required: ['title'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'set_daily_goal',
+      description: 'Change the daily win goal (how many wins per day, 1-10). Use when the user wants their daily goal easier or harder.',
+      parameters: {
+        type: 'object',
+        properties: { count: { type: 'integer', description: 'New daily win goal, 1-10' } },
+        required: ['count'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_progress',
+      description: 'Read the current progress: wins today, streak, daily goal, open goals, total focus minutes. Call before answering questions about how the user is doing.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
 ];
 
 let orToolCache: { at: number; ids: Set<string> } | null = null;
@@ -290,10 +357,21 @@ export async function runAgent(
 ): Promise<AgentResult> {
   const convo: WireMsg[] = messages.map(m => ({ role: m.role, content: m.content }));
   const actions: AgentAction[] = [];
-  for (let round = 0; round < 3; round++) {
+  const lastUser = [...messages].reverse().find(m => m.role === 'user')?.content ?? '';
+  const wantsAction = /\b(add|create|make|capture|save|complete|finish|done|start|begin|focus|schedule|plan|break\s?down|steps?|log|mood|delete|remove|shrink|anchor|goal|remind)\b/i.test(lastUser);
+  let nudged = false;
+  for (let round = 0; round < 4; round++) {
     const reply = await callProvider(providerId, apiKey, model, convo, AI_TOOLS, maxTokens);
     const calls = reply.tool_calls ?? [];
-    if (!calls.length) return { text: (reply.content ?? '').trim(), actions };
+    if (!calls.length) {
+      if (round === 0 && wantsAction && !nudged) {
+        nudged = true;
+        convo.push({ role: 'assistant', content: reply.content ?? '' });
+        convo.push({ role: 'user', content: 'Do not describe the action and do not claim it was done. Call the matching tool now to actually perform it.' });
+        continue;
+      }
+      return { text: (reply.content ?? '').trim(), actions };
+    }
     convo.push({ role: 'assistant', content: reply.content ?? '', tool_calls: calls });
     for (const c of calls) {
       let args: Record<string, unknown> = {};
