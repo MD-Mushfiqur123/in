@@ -174,7 +174,7 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
             <p className={kicker}>{t.triage}</p>
             <p className="mono mt-1 text-sm font-bold text-[var(--ink2)]">{notes.length === 0 ? t.triageClear : t.triageLeft(notes.length, done)}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
+          <button type="button" onClick={onClose} aria-label={t.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -193,7 +193,7 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
             <div className="flex items-start gap-3 rounded-[14px] bg-[var(--surface2)] p-4">
               <IconCircle domain={cur.domain} />
               <div className="min-w-0 flex-1">
-                <input key={cur.id} defaultValue={cur.title} aria-label="Note title" maxLength={160}
+                <input key={cur.id} defaultValue={cur.title} aria-label={t.arNoteTitle} maxLength={160}
                   onBlur={e => { const v = e.target.value.trim(); if (v && v !== cur.title) onRename(cur.id, v); }}
                   onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                   className="w-full rounded-[10px] border-2 border-transparent bg-[var(--surface)] px-3 py-2 text-[15px] font-medium outline-none transition-all focus:border-[var(--accent)]/50" />
@@ -214,7 +214,7 @@ export function TriageModal({ notes, onConvert, onFile, onDelete, onRename, onCl
               <select value={energy} onChange={e => setEnergy(e.target.value as EnergyLevel)} className={selectCls} aria-label={t.energy}>
                 {ENERGIES.map(en => <option key={en} value={en}>{energyLabel(t, en)}</option>)}
               </select>
-              <select value={mins} onChange={e => setMins(Number(e.target.value))} className={`${selectCls} mono`} aria-label="Minutes">
+              <select value={mins} onChange={e => setMins(Number(e.target.value))} className={`${selectCls} mono`} aria-label={t.arMinutes}>
                 {[5, 10, 15, 25, 45].map(m => <option key={m} value={m}>{m} min</option>)}
               </select>
               <div className="flex rounded-full bg-[var(--surface2)] p-1">
@@ -312,7 +312,7 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
           >
             <div className="flex items-center justify-between">
               <h2 className="text-[26px]">{t.settings}</h2>
-              <button type="button" onClick={onClose} aria-label="Close settings" className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
+              <button type="button" onClick={onClose} aria-label={t.arCloseSettings} className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -342,10 +342,10 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                 return (
                   <div>
                     <div className="flex items-center justify-center gap-4 rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] py-2.5">
-                      <button type="button" aria-label="Fewer wins per day" disabled={goal <= 1} onClick={() => onUpdate({ dailyGoal: Math.max(1, goal - 1) })} className={stepBtn}><Minus className="h-4 w-4" /></button>
+                      <button type="button" aria-label={t.arFewerWins} disabled={goal <= 1} onClick={() => onUpdate({ dailyGoal: Math.max(1, goal - 1) })} className={stepBtn}><Minus className="h-4 w-4" /></button>
                       <motion.span key={goal} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
                         className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{t.winsOf(goal)}</motion.span>
-                      <button type="button" aria-label="More wins per day" disabled={goal >= 10} onClick={() => onUpdate({ dailyGoal: Math.min(10, goal + 1) })} className={stepBtn}><Plus className="h-4 w-4" /></button>
+                      <button type="button" aria-label={t.arMoreWins} disabled={goal >= 10} onClick={() => onUpdate({ dailyGoal: Math.min(10, goal + 1) })} className={stepBtn}><Plus className="h-4 w-4" /></button>
                     </div>
                     <p className="mt-2 text-center text-[11px] font-bold text-[var(--ink3)]">{t.setGoalRange}</p>
                   </div>
@@ -394,10 +394,10 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                 return (
                   <div>
                     <div className="flex items-center justify-center gap-4 rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] py-2.5">
-                      <button type="button" aria-label="Previous language" onClick={() => step(-1)} className={stepBtn}><Minus className="h-4 w-4" /></button>
+                      <button type="button" aria-label={t.arPrevLang} onClick={() => step(-1)} className={stepBtn}><Minus className="h-4 w-4" /></button>
                       <motion.span key={settings.lang} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
                         className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{LANG_LABEL[settings.lang as Lang]}</motion.span>
-                      <button type="button" aria-label="Next language" onClick={() => step(1)} className={stepBtn}><Plus className="h-4 w-4" /></button>
+                      <button type="button" aria-label={t.arNextLang} onClick={() => step(1)} className={stepBtn}><Plus className="h-4 w-4" /></button>
                     </div>
                     <p className="mt-2 text-center text-[11px] font-bold text-[var(--ink3)]">{t.langOnlyEnRu}</p>
                   </div>
@@ -428,10 +428,10 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
                       {t.setPipAiSub}
                     </p>
                     <div className="mt-3 flex items-center justify-center gap-4 rounded-[14px] border border-[var(--line)] bg-[var(--surface2)] py-2.5">
-                      <button type="button" aria-label="Previous AI provider" onClick={() => step(-1)} className={stepBtn}><Minus className="h-4 w-4" /></button>
+                      <button type="button" aria-label={t.arPrevProvider} onClick={() => step(-1)} className={stepBtn}><Minus className="h-4 w-4" /></button>
                       <motion.span key={provider.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
                         className="mono min-w-[96px] text-center text-[13px] font-semibold text-[var(--ink)]">{provider.label}</motion.span>
-                      <button type="button" aria-label="Next AI provider" onClick={() => step(1)} className={stepBtn}><Plus className="h-4 w-4" /></button>
+                      <button type="button" aria-label={t.arNextProvider} onClick={() => step(1)} className={stepBtn}><Plus className="h-4 w-4" /></button>
                     </div>
                     <input id="set-ai-key" type="password" value={settings.aiKeys[provider.id]} onChange={e => onUpdate({ aiKeys: { ...settings.aiKeys, [provider.id]: e.target.value.trim() } })}
                       placeholder={`Paste your ${provider.label} API key (${provider.keyLabel})`} autoComplete="off" className={`${field} mt-3 py-2.5 text-sm`} />

@@ -34,7 +34,7 @@ export function BoosterBar({ onOpen, freezeAvailable, hyperfocusMin }: {
     { id: 'freeze', label: t.bFreeze, sub: freezeAvailable ? t.tokensReady(freezeAvailable) : t.tokensStreak },
   ];
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} aria-label="ADHD boosters">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} aria-label={t.arBoosters}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="text-[18px] leading-tight">{t.listNotEnough}</h2>
         {hyperfocusMin >= 90 && (
@@ -100,7 +100,7 @@ export function BodyDoubleModal({ open, item, sound, onClose, onSession, onCompl
           <div className={`${pad} `}>
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--blue)]"><Users className="w-4 h-4" /> {t.bodyDoubling}</span>
-              <button type="button" onClick={leave} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={leave} aria-label={t.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <h2 className="mt-3 text-[28px] leading-[1.05]">{t.bdTitle}</h2>
             <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.bdSub}</p>
@@ -190,7 +190,7 @@ export function DumpSprintModal({ open, onClose, onAdd, onFinish }: {
           <div className={`${pad} `}>
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#B07A00]"><Zap className="w-4 h-4" /> {tr.bDump}</span>
-              <button type="button" onClick={done} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={done} aria-label={tr.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <h2 className="mt-3 text-[28px] leading-[1.05]">{tr.dumpTitle}</h2>
             <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{tr.dumpSub}</p>
@@ -217,7 +217,7 @@ export function DumpSprintModal({ open, onClose, onAdd, onFinish }: {
               <input ref={inputRef} value={text} onChange={e => setText(e.target.value)} placeholder={running ? tr.dumpPhRun : tr.dumpPhStart} maxLength={160}
                 className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none placeholder:text-[var(--ink3)]" />
               {voice.supported && (
-                <button type="button" onClick={voice.toggle} aria-label="Speak" className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center cursor-pointer ${voice.listening ? 'bg-[var(--red)] text-white mic-pulse' : 'bg-[var(--surface)] text-[var(--ink2)]'}`}>
+                <button type="button" onClick={voice.toggle} aria-label={tr.arSpeak} className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center cursor-pointer ${voice.listening ? 'bg-[var(--red)] text-white mic-pulse' : 'bg-[var(--surface)] text-[var(--ink2)]'}`}>
                   {voice.listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
                 </button>
               )}
@@ -278,7 +278,7 @@ export function ShuffleModal({ open, pool, onClose, onPick }: {
           <div className={`${pad} text-center`}>
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#A855F7]"><Dices className="w-4 h-4" /> {t.decisionFatigue}</span>
-              <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={onClose} aria-label={t.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <h2 className="mt-3 text-[28px] leading-[1.05]">{t.wheelTitle}</h2>
             <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.wheelSub}</p>
@@ -356,7 +356,7 @@ export function DopamineMenuModal({ open, winsToday, onClose, onClaim }: {
           <div className={`${pad} `}>
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#EC4899]"><Gift className="w-4 h-4" /> {t.bsMenu}</span>
-              <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={onClose} aria-label={t.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <h2 className="mt-3 text-[28px] leading-[1.05]">{t.bsMenuSubTitle}</h2>
             <p className="mt-1 text-sm font-bold text-[var(--ink2)]">{t.menuIntro}</p>
@@ -428,7 +428,7 @@ export function TransitionModal({ open, from, to, onClose, onDone }: {
           <div className={`${pad} `}>
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--green)]"><Hourglass className="w-4 h-4" /> {tr.gearsStep(step + 1)}</span>
-              <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={onClose} aria-label={tr.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="mt-3 flex items-center gap-2 text-xs font-medium text-[var(--ink2)]">
               <span className="truncate max-w-[40%]">{from ? from.title : tr.wasDoing}</span>
@@ -475,7 +475,7 @@ export function FreezeModal({ open, tokens, streak, usedToday, onClose, onUse }:
           <div className={`${pad} text-center`}>
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sky-deep)]"><Snowflake className="w-4 h-4" /> {t.bFreeze}</span>
-              <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={onClose} aria-label={t.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <motion.div animate={{ rotate: [0, 8, -8, 0] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }} className="mx-auto mt-5 w-20 h-20 rounded-full bg-[var(--blue-soft)] flex items-center justify-center">
               <Snowflake className="w-10 h-10 text-[var(--sky-deep)]" />

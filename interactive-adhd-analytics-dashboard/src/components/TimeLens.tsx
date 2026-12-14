@@ -14,7 +14,7 @@ export function TimeLens({ items }: { items: SanctuaryItem[] }) {
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
-      className="card p-4 sm:p-5" aria-label="Time estimates versus reality"
+      className="card p-4 sm:p-5" aria-label={tr.arEstVsReal}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

@@ -1413,14 +1413,14 @@ export function App() {
                 flow<span className="text-[var(--accent)]">.</span>
               </button>
               <div className="flex items-center gap-1">
-                <button type="button" aria-label="Open Pip AI" onClick={() => setAiOpen(true)}
+                <button type="button" aria-label={t.arOpenPip} onClick={() => setAiOpen(true)}
                   className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--ink2)] hover:bg-[var(--surface2)]"><Sparkles size={17} /></button>
                 <button type="button" aria-label={musicOpen ? 'Close music' : 'Play relaxing music'} aria-expanded={musicOpen} onClick={() => setMusicOpen(open => !open)}
                   className={`grid h-10 w-10 cursor-pointer place-items-center rounded-lg hover:bg-[var(--surface2)] ${moodMusic === 'off' ? 'text-[var(--ink2)]' : 'text-[var(--accent-deep)]'}`}><Music size={17} /></button>
-                <button type="button" aria-label="Quick actions" onClick={() => setCmdOpen(true)} className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--ink2)] hover:bg-[var(--surface2)]"><Command size={17} /></button>
+                <button type="button" aria-label={t.arQuickActions} onClick={() => setCmdOpen(true)} className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--ink2)] hover:bg-[var(--surface2)]"><Command size={17} /></button>
                 <button type="button" aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
                   className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--ink2)] hover:bg-[var(--surface2)]">{isDark ? <Sun size={17} /> : <Moon size={17} />}</button>
-                <button type="button" aria-label="Header settings" onClick={() => setSettingsOpen(true)} className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--ink2)] hover:bg-[var(--surface2)]"><Settings size={17} /></button>
+                <button type="button" aria-label={t.arHeaderSettings} onClick={() => setSettingsOpen(true)} className="grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-[var(--ink2)] hover:bg-[var(--surface2)]"><Settings size={17} /></button>
               </div>
             </header>
           ) : (
@@ -1455,7 +1455,7 @@ export function App() {
           )}
 
           {/* Sliding View Switcher — ADHD progressive disclosure */}
-          <nav ref={viewNav} aria-label="Dashboard sections" className="view-nav sticky top-2 z-30 card p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar bg-[var(--surface)]/85 backdrop-blur-md">
+          <nav ref={viewNav} aria-label={t.arDashSections} className="view-nav sticky top-2 z-30 card p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar bg-[var(--surface)]/85 backdrop-blur-md">
             {VIEWS.map(v => {
               const Icon = v.icon;
               const active = view === v.id;
@@ -1525,7 +1525,7 @@ export function App() {
           )}
 
           {showToday && (
-            <section className="card p-5" aria-label="Routine templates">
+            <section className="card p-5" aria-label={t.arRoutineTemplates}>
               <div className="flex items-center gap-3">
                 <span className="w-10 h-10 shrink-0 rounded-full bg-[var(--green-soft)] text-[var(--green)] flex items-center justify-center"><Sunrise className="w-5 h-5" /></span>
                 <div className="min-w-0">
@@ -1681,7 +1681,7 @@ export function App() {
                 </div>
               )}
               {correlations.length > 0 && (
-                <section className="card p-5" aria-label="Habits that pay">
+                <section className="card p-5" aria-label={t.arHabitsPay}>
                   <p className="eyebrow !text-[var(--green)]">{t.habitsPay}</p>
                   <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">{t.habitsPaySub}</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -1711,7 +1711,7 @@ export function App() {
               <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
                 <section
                   className={`card focus-scene ${season.cls} p-5 flex flex-col`}
-                  aria-label="Start focus"
+                  aria-label={t.arStartFocus}
                   onPointerMove={settings.reduceMotion ? undefined : focusParallax}
                   onPointerLeave={focusParallaxReset}
                 >
@@ -1762,7 +1762,7 @@ export function App() {
                     </div>
                   </div>
                 </section>
-                <section className="card p-5" aria-label="Focus this week">
+                <section className="card p-5" aria-label={t.arFocusWeek}>
                   <p className="eyebrow">{t.focusThisWeek}</p>
                   <h3 className="mt-1 text-[17px] font-semibold tracking-tight">{t.whenYouSat}</h3>
                   {focusWeekMin === 0 ? (
@@ -1862,7 +1862,7 @@ export function App() {
               <div className="flex justify-end -mb-2">
                 <button type="button" onClick={() => setReportOpen(true)} className={ghostBtn}><BarChart3 className="w-4 h-4" /> {t.weeklyReport}</button>
               </div>
-              <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-start" aria-label="Summary">
+              <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-start" aria-label={t.arSummary}>
                 <KpiCard label={t.kpiGoals} hint={kpis.done ? t.kpiDoneHint1 : t.kpiDoneHint2} value={kpis.done} trend={kpis.doneT} onClick={() => goList('todo')} />
                 <KpiCard label={t.kpiNotes} hint={kpis.notes ? t.kpiNotesHint1(kpis.inbox) : t.kpiNotesHint2} value={kpis.notes} trend={kpis.notesT} onClick={() => goList('inbox')} />
                 <KpiCard label={t.kpiFocus} hint={kpis.focusHours ? t.kpiFocusHint1 : t.kpiFocusHint2} value={kpis.focusHours} decimals={1} suffix="h" trend={kpis.focusT} onClick={() => goList('quick_wins')} />
@@ -1897,7 +1897,7 @@ export function App() {
               </div>
 
               <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
-                <section className="card p-5" aria-label="Energy curve">
+                <section className="card p-5" aria-label={t.arEnergyCurve}>
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="eyebrow !text-[var(--accent)]">{t.energyCurve}</p>
@@ -1928,7 +1928,7 @@ export function App() {
                       })}
                     </div>
                   </section>
-                  <section className="card p-5" aria-label="Best day">
+                  <section className="card p-5" aria-label={t.arBestDay}>
                     <p className="eyebrow !text-[var(--accent)]">{t.bestDay}</p>
                     <p className="display mono mt-2 text-[28px] font-extrabold leading-none text-[var(--ink)]">{bestDay && bestDay.total > 0 ? wdFull(settings.lang, bestDay.day) : '—'}</p>
                     <p className="mt-2 text-[13px] font-bold leading-relaxed text-[var(--ink2)]">
@@ -1976,7 +1976,7 @@ export function App() {
           {/* Pip's week story: recap, mood, custom rewards */}
           {showPip && (
             <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 items-stretch">
-              <section className="card p-5" aria-label="Week story">
+              <section className="card p-5" aria-label={t.arWeekStory}>
                 <p className="eyebrow !text-[var(--accent)]">{t.weekStory}</p>
                 <div className="mt-3 flex items-center gap-4">
                   <img src={pipMood.id === 'asleep' ? sleepImg : wavingImg} alt="Pip" className="h-20 w-20 shrink-0 rounded-[16px] object-cover" />
@@ -2000,7 +2000,7 @@ export function App() {
                   </div>
                 </div>
               </section>
-              <section className="card p-5" aria-label="Custom rewards">
+              <section className="card p-5" aria-label={t.arCustomRewards}>
                 <p className="eyebrow !text-[var(--accent)]">{t.customRewards}</p>
                 <p className="mt-0.5 text-[13px] font-bold text-[var(--ink2)]">{t.spend200}</p>
                 {settings.customRewards.length === 0 && (
@@ -2017,7 +2017,7 @@ export function App() {
                           className="inline-flex items-center rounded-full bg-[var(--accent)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35">
                           {t.redeem}
                         </button>
-                        <button type="button" onClick={() => removeCustomReward(r.id)} aria-label="Remove reward" className="text-[var(--ink3)] hover:text-[var(--red)] cursor-pointer"><X className="w-4 h-4" /></button>
+                        <button type="button" onClick={() => removeCustomReward(r.id)} aria-label={t.arRemoveReward} className="text-[var(--ink3)] hover:text-[var(--red)] cursor-pointer"><X className="w-4 h-4" /></button>
                       </li>
                     ))}
                   </ul>
@@ -2099,7 +2099,7 @@ export function App() {
               </label>
               <button type="button" onClick={exportBackup} className={ghostBtn}>{t.exportBackup}</button>
               <button type="button" onClick={() => startTour()} className={ghostBtn}><BookOpen className="w-4 h-4" /> {t.takeTour}</button>
-              <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Open settings" className={ghostBtn}><Settings className="w-4 h-4" /> {t.settings}</button>
+              <button type="button" onClick={() => setSettingsOpen(true)} aria-label={t.arOpenSettings} className={ghostBtn}><Settings className="w-4 h-4" /> {t.settings}</button>
             </div>
           </footer>
         </main>
@@ -2133,7 +2133,7 @@ export function App() {
                   <RotateCcw className="w-3.5 h-3.5" /> {t.undo}
                 </button>
               )}
-              <button type="button" onClick={() => setToast(null)} aria-label="Dismiss" className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setToast(null)} aria-label={t.arDismiss} className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer"><X className="w-4 h-4" /></button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -2337,7 +2337,7 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
                 {active && (
                   <button type="button" onClick={() => onMood('off')} className="rounded-full border border-[var(--line-strong)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink2)] cursor-pointer transition-colors hover:border-[var(--ink3)]">{t.stop}</button>
                 )}
-                {!showTrigger && <button type="button" onClick={onToggle} aria-label="Dismiss music panel" className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[var(--ink2)] hover:bg-[var(--surface2)]"><X size={15} /></button>}
+                {!showTrigger && <button type="button" onClick={onToggle} aria-label={t.arDismissMusic} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[var(--ink2)] hover:bg-[var(--surface2)]"><X size={15} /></button>}
               </div>
             </div>
 
@@ -2384,7 +2384,7 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
             </div>
             {active && (
               <div className="mt-3 flex items-center gap-2">
-                <input type="range" min={0} max={1} step={0.05} value={vol} aria-label="Music volume"
+                <input type="range" min={0} max={1} step={0.05} value={vol} aria-label={t.arMusicVolume}
                   onChange={e => { const v = Number(e.target.value); setVol(v); onVolume(v); }} className="flex-1 cursor-pointer" />
                 <span className="mono w-8 text-right text-[12px] text-[var(--ink3)]">{Math.round(vol * 100)}</span>
               </div>

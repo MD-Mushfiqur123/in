@@ -12,10 +12,10 @@ export function QuoteCard({ vibe = 'all' }: { vibe?: 'all' | QuoteVibe }) {
   const quote = pool[i % pool.length];
 
   return (
-    <section className="card focus-scene p-5 sm:p-6" aria-label="Daily fuel">
+    <section className="card focus-scene p-5 sm:p-6" aria-label={tr.arDailyFuel}>
       <div className="flex items-start justify-between gap-3">
         <p className="eyebrow !text-[var(--accent)]">{tr.qcFuel}</p>
-        <button type="button" aria-label="Another quote" title={tr.qcAnother}
+        <button type="button" aria-label={tr.arAnotherQuote} title={tr.qcAnother}
           onClick={() => setI(p => (p + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length)}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface2)] text-[var(--ink2)] transition-colors hover:text-[var(--accent)] cursor-pointer">
           <RefreshCw className="h-4 w-4" />

@@ -257,7 +257,7 @@ export function HeroHeader({
     >
       {/* Illustration: bleeds off the right edge; tappable */}
       <div
-        onClick={boopPip} role="button" tabIndex={0} aria-label="Tap Pip for a nudge"
+        onClick={boopPip} role="button" tabIndex={0} aria-label={tr.arTapPip}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); boopPip(); } }}
         className="absolute inset-y-0 right-0 w-full md:w-[52%] cursor-pointer select-none"
       >
@@ -275,10 +275,10 @@ export function HeroHeader({
 
       <div className="md:absolute md:right-7 md:top-7 relative z-10 flex items-center justify-end gap-1.5 px-6 pt-5 sm:px-8 md:p-0">
         <button type="button" onClick={onCommand} className={`${iconBtn} w-auto px-3 gap-1.5 text-[12px] font-medium`} title={tr.hsQuick}><Command className="w-3.5 h-3.5" /><span className="hidden sm:inline">K</span></button>
-        <button type="button" onClick={onAi} className={iconBtn} title="Pip AI" aria-label="Open Pip AI"><Sparkles className="w-[17px] h-[17px]" /></button>
+        <button type="button" onClick={onAi} className={iconBtn} title="Pip AI" aria-label={tr.arOpenPip}><Sparkles className="w-[17px] h-[17px]" /></button>
         <button type="button" onClick={onBreathe} className={iconBtn} title={tr.hsBreathe}><Wind className="w-[18px] h-[18px]" /></button>
         <button type="button" onClick={onToggleDark} className={iconBtn} title={tr.hsTheme}>{isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}</button>
-        <button type="button" onClick={onSettings} className={iconBtn} title={tr.hsSettings} aria-label="Header settings"><Settings className="w-[17px] h-[17px]" /></button>
+        <button type="button" onClick={onSettings} className={iconBtn} title={tr.hsSettings} aria-label={tr.arHeaderSettings}><Settings className="w-[17px] h-[17px]" /></button>
       </div>
       <div className="relative grid gap-6 p-5 pt-3 sm:p-6 sm:pt-4 md:grid-cols-[1fr_0.8fr] md:p-7">
         <div className="min-w-0">

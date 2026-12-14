@@ -91,7 +91,7 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
               <h4>{tr.hpEnergyNow}</h4>
               <span>{energyLabelT ?? tr.hpOptional}</span>
             </div>
-            <div className="health-energy-options" role="group" aria-label="Energy right now">
+            <div className="health-energy-options" role="group" aria-label={tr.arEnergyNow}>
               {ENERGY_LEVELS.map(({ value, label }) => (
                 <button type="button" key={value} aria-label={`${label} energy, ${value} of 5`}
                   aria-pressed={draft.energy === value} title={L(label)}
@@ -118,12 +118,12 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
         </form>
 
         <div className="health-sidebar">
-          <section className="health-surface health-week" aria-label="Health history">
+          <section className="health-surface health-week" aria-label={tr.arHealthHistory}>
             <div className="health-pane-head">
               <h3>{tr.hpWeek}</h3>
               <span className="health-muted">{tr.hpLast7}</span>
             </div>
-            <div className="health-trend-tabs" role="group" aria-label="Health trend">
+            <div className="health-trend-tabs" role="group" aria-label={tr.arHealthTrend}>
               {METRICS.map(entry => (
                 <button type="button" key={entry.key} aria-pressed={metric.key === entry.key} onClick={() => setMetric(entry)}>
                   {L(entry.label)}
@@ -170,7 +170,7 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
             )}
           </section>
 
-          <section className="health-surface health-quick" aria-label="Quick health log">
+          <section className="health-surface health-quick" aria-label={tr.arQuickHealth}>
             <div className="health-pane-head">
               <h3>{tr.hpQuickLog}</h3>
               <span className="health-muted">{tr.hpOneTap}</span>
