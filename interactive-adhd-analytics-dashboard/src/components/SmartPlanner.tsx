@@ -96,7 +96,7 @@ export function SmartPlanner({ plan, padding, restDay, isDark, onApply, onUnslot
           ))}
         </div>
         <div className="mt-1 flex justify-between text-[9.5px] font-bold text-[var(--ink3)]">
-          <span>{lang === 'ru' ? '8' : '8a'}</span><span>{lang === 'ru' ? '11' : '11a'}</span><span>{lang === 'ru' ? '14' : '2p'}</span><span>{lang === 'ru' ? '17' : '5p'}</span><span>{lang === 'ru' ? '21' : '9p'}</span>
+          <span>{lang === 'en' ? '8a' : '8'}</span><span>{lang === 'en' ? '11a' : '11'}</span><span>{lang === 'en' ? '2p' : '14'}</span><span>{lang === 'en' ? '5p' : '17'}</span><span>{lang === 'en' ? '9p' : '21'}</span>
         </div>
       </div>
 

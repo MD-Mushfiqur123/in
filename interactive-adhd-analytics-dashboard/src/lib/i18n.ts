@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { BN } from './i18n-bn';
 
-export type Lang = 'en' | 'ru';
+export type Lang = 'en' | 'ru' | 'bn';
 
 const EN = {
   dashboard: 'Dashboard',
@@ -133,7 +134,7 @@ const EN = {
   setBells: 'Time blindness bells',
   setBellsSub: 'A soft chime every 25 focused minutes, so hours do not vanish.',
   setLanguage: 'Language',
-  langOnlyEnRu: 'Only English and Russian for now',
+  langOnlyEnRu: 'English, Русский and বাংলা available',
   setPipAi: 'Pip AI (optional)',
   setPipAiSub: 'Add your own API key to unlock Pip AI \u2014 day planning, task breakdowns, and a coach that knows your week. The key is stored only on this device.',
   setYourData: 'Your data',
@@ -1201,7 +1202,7 @@ const RU: typeof EN = {
   setBells: 'Колокольчики времени',
   setBellsSub: 'Мягкий сигнал каждые 25 сфокусированных минут, чтобы часы не исчезали.',
   setLanguage: 'Язык',
-  langOnlyEnRu: 'Пока только английский и русский',
+  langOnlyEnRu: 'Доступны English, Русский и বাংলা',
   setPipAi: 'Пип AI (необязательно)',
   setPipAiSub: 'Добавьте свой API-ключ, чтобы включить Пип AI — планирование дня, разбор задач и коуч, который знает вашу неделю. Ключ хранится только на этом устройстве.',
   setYourData: 'Ваши данные',
@@ -2133,7 +2134,7 @@ const RU: typeof EN = {
   tcUpNext: 'Далее',
 };
 
-const DICTS: Record<Lang, typeof EN> = { en: EN, ru: RU };
+const DICTS: Record<Lang, typeof EN> = { en: EN, ru: RU, bn: BN };
 
 export type Strings = typeof EN;
 
@@ -2160,9 +2161,9 @@ export function useT(): Strings {
   return DICTS[useLang()];
 }
 
-export const LANG_ORDER: readonly Lang[] = ['en', 'ru'] as const;
+export const LANG_ORDER: readonly Lang[] = ['en', 'ru', 'bn'] as const;
 
-export const LANG_LABEL: Record<Lang, string> = { en: 'English', ru: 'Русский' };
+export const LANG_LABEL: Record<Lang, string> = { en: 'English', ru: 'Русский', bn: 'বাংলা' };
 
 const DOMAIN_KEY: Record<string, keyof Strings> = {
   'Work': 'domainWork', 'Creative': 'domainCreative', 'Life Admin': 'domainLifeAdmin', 'Quick Capture': 'domainQuickCapture',
@@ -2175,8 +2176,14 @@ export const domainLabel = (t: Strings, d: string): string => {
 const ENERGY_KEY: Record<string, keyof Strings> = {
   'High Focus': 'energyHigh', 'Medium Flow': 'energyMedium', 'Low Spoon': 'energyLow',
 };
-export const fmtHourL = (lang: Lang, h: number): string =>
-  lang === 'ru' ? `${h}:00` : (h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`);
+export const fmtHourL = (lang: Lang, h: number): string => {
+  if (lang === 'bn') {
+    const part = h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 16 ? 'দুপুর' : h < 18 ? 'বিকেল' : h < 20 ? 'সন্ধ্যা' : 'রাত';
+    return `${part} ${h}টা`;
+  }
+  if (lang === 'ru') return `${h}:00`;
+  return h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`;
+};
 
 export const energyLabel = (t: Strings, e: string): string => {
   const k = ENERGY_KEY[e];
@@ -2309,7 +2316,8 @@ export const providerNote = (t: Strings, id: 'mistral' | 'groq' | 'gemini' | 'op
 export const backendLabel = (t: Strings, b: 'indexeddb' | 'localstorage' | 'memory'): string =>
   b === 'indexeddb' ? t.backendIdb : b === 'localstorage' ? t.backendLs : t.backendMem;
 
-const LOCALE: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU' };
+const LOCALE: Record<Lang, string> = { en: 'en-US', ru: 'ru-RU', bn: 'bn-BD' };
+export const localeOf = (lang: Lang): string => LOCALE[lang] ?? 'en-US';
 export function wdShort(lang: Lang, idx: number): string {
   const d = new Date(2024, 0, 7);
   d.setDate(d.getDate() + (idx % 7));

@@ -6,7 +6,7 @@ import { Anchor, ItemView, WeeklyReview } from '../data/adhdData';
 import type { Badge, Insight, ProgressStats } from '../lib/analytics';
 import type { MoodAction } from './Pieces';
 import { AnimatedNumber, SPRING } from './Motion';
-import { useT, useLang, energyLabel, translateGame } from '../lib/i18n';
+import { useT, useLang, energyLabel, translateGame, localeOf } from '../lib/i18n';
 import { LogWinForm } from './Features';
 
 const RING_R = 52;
@@ -324,7 +324,7 @@ export function MoodPanel({ mood, week, onMood, onAction }: {
                 {d.mood !== null && <MoodFace color={MOODS[d.mood].color} mood={d.mood} small />}
               </span>
               <span className="text-[10px] font-medium text-[var(--ink3)]">
-                {i === 6 ? tr.today : new Date(d.day).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'narrow' })}
+                {i === 6 ? tr.today : new Date(d.day).toLocaleDateString(localeOf(lang), { weekday: 'narrow' })}
               </span>
             </div>
           ))}
@@ -467,7 +467,7 @@ export function BadgesAndLevelCard({ progress, reviews, onReview }: {
         <ul className="mt-3 space-y-2">
           {reviews.slice(0, 3).map(r => (
             <li key={r.id} className="rounded-[14px] bg-[var(--surface2)] px-4 py-3">
-              <p className="mono text-[11px] text-[var(--ink3)]">{tr.blWeekLine(new Date(r.weekStart).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { month: 'short', day: 'numeric' }), r.winsCount, Math.round((r.focusMinutes / 60) * 10) / 10)}</p>
+              <p className="mono text-[11px] text-[var(--ink3)]">{tr.blWeekLine(new Date(r.weekStart).toLocaleDateString(localeOf(lang), { month: 'short', day: 'numeric' }), r.winsCount, Math.round((r.focusMinutes / 60) * 10) / 10)}</p>
               <p className="mt-1 text-[14px] leading-snug text-[var(--ink)]">{r.wentWell}</p>
               {r.nextFocus && <p className="mt-0.5 text-[12px] text-[var(--ink2)]">{tr.blNext}{r.nextFocus}</p>}
             </li>

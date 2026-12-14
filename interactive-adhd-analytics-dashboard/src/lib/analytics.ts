@@ -1,4 +1,4 @@
-import type { Strings } from './i18n';
+import type { Lang, Strings } from './i18n';
 // (created, completed, focus sessions, mood check-ins, anchors, rest days, reviews).
 import {
   ActivityEvent, CalendarCell, DATE_RANGE_LABELS, DATE_RANGE_MAX_DAYS, DateRange, DAY, DomainSegment, EnergyLevel, HOUR,
@@ -519,7 +519,7 @@ export function buildProgress(events: ActivityEvent[], views: ItemView[], review
 }
 
 /* ---------- insights: plain-language findings, only when the data supports them ---------- */
-export function buildInsights(events: ActivityEvent[], views: ItemView[], range: Range, t?: Strings, lang: 'en' | 'ru' = 'en'): Insight[] {
+export function buildInsights(events: ActivityEvent[], views: ItemView[], range: Range, t?: Strings, lang: Lang = 'en'): Insight[] {
   const out: Insight[] = [];
   const inR = events.filter(e => inRange(e.at, range));
   const done = inR.filter(e => e.type === 'completed');
@@ -563,7 +563,7 @@ export function buildInsights(events: ActivityEvent[], views: ItemView[], range:
     const [hour, n] = [...byHour.entries()].sort((a, b) => b[1] - a[1])[0];
     out.push({
       kind: 'peak',
-      title: t ? t.inPeak(lang === 'ru' ? `${hour}:00` : fmtHour(hour)) : `You finish the most around ${fmtHour(hour)}`,
+      title: t ? t.inPeak(lang === 'en' ? fmtHour(hour) : `${hour}:00`) : `You finish the most around ${fmtHour(hour)}`,
       body: t ? t.inPeakBody(String(Math.round((n / done.length) * 100))) : `${Math.round((n / done.length) * 100)}% of your wins in this period land in that hour. Put the hardest goal there and guard it.`,
     });
   }
@@ -575,7 +575,12 @@ export function buildInsights(events: ActivityEvent[], views: ItemView[], range:
       byDow.set(w, (byDow.get(w) ?? 0) + 1);
     }
     const [w] = [...byDow.entries()].sort((a, b) => b[1] - a[1])[0];
-    const name = lang === 'ru' ? ['\u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435', '\u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a', '\u0432\u0442\u043e\u0440\u043d\u0438\u043a', '\u0441\u0440\u0435\u0434\u0430', '\u0447\u0435\u0442\u0432\u0435\u0440\u0433', '\u043f\u044f\u0442\u043d\u0438\u0446\u0430', '\u0441\u0443\u0431\u0431\u043e\u0442\u0430'][w] : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][w];
+    const weekdays: Record<Lang, string[]> = {
+      en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      ru: ['\u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435', '\u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a', '\u0432\u0442\u043e\u0440\u043d\u0438\u043a', '\u0441\u0440\u0435\u0434\u0430', '\u0447\u0435\u0442\u0432\u0435\u0440\u0433', '\u043f\u044f\u0442\u043d\u0438\u0446\u0430', '\u0441\u0443\u0431\u0431\u043e\u0442\u0430'],
+      bn: ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'],
+    };
+    const name = weekdays[lang][w];
     out.push({ kind: 'weekday', title: t ? t.inWeekday(name) : `${name}s are your strongest day`, body: t ? t.inWeekdayBody(name) : `More wins land on a ${name} than on any other day. Schedule the hard thing then.` });
   }
 
