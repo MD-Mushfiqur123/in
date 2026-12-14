@@ -5,7 +5,7 @@ import wellbeingArt from '../assets/images/pip-wellbeing.webp';
 import { HEALTH_LIMITS, type HealthEnergy, type HealthValues } from '../data/adhdData';
 import type { HealthDay } from '../lib/analytics';
 import { PRESS, SPRING } from './Motion';
-import { useT, useLang } from '../lib/i18n';
+import { useT, useLang, localeOf } from '../lib/i18n';
 import './health-panel.css';
 
 const METRICS = [
@@ -65,7 +65,7 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
           <p>{tr.hpSub}</p>
         </div>
         <time dateTime={new Date(date).toISOString()}>
-          {new Date(date).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+          {new Date(date).toLocaleDateString(localeOf(lang), { weekday: 'short', month: 'short', day: 'numeric' })}
         </time>
       </header>
 
@@ -148,7 +148,7 @@ export function HealthPanel({ series, date, saved, pending, draft, onDraft, onSa
                 <ol className="health-bars" aria-label={`Daily readings`}>
                   {week.map((day, index) => {
                     const value = day[metric.key];
-                    const label = new Date(day.day).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'short' });
+                    const label = new Date(day.day).toLocaleDateString(localeOf(lang), { weekday: 'short' });
                     const latest = index === week.length - 1;
                     return (
                       <li key={day.day} className={latest ? 'is-today' : undefined}
