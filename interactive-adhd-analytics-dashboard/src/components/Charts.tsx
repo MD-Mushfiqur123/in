@@ -7,7 +7,7 @@ import {
 } from '../data/adhdData';
 import type { HeatmapDay } from '../lib/analytics';
 import { AnimatedNumber, SPRING, EXIT } from './Motion';
-import { useT, useLang, domainLabel, energyLabel, translateGame, fmtHourL } from '../lib/i18n';
+import { useT, useLang, domainLabel, energyLabel, translateGame, fmtHourL, localeOf } from '../lib/i18n';
 
 const P = 'var(--blue)';
 const S = 'var(--accent)';
@@ -390,7 +390,7 @@ export function ActivityHeatmap({ grid }: { grid: HeatmapDay[][] }) {
           {grid.map((week, wi) => {
             const first = new Date(week[0].day);
             const show = wi === 0 || first.getDate() <= 7;
-            return <span key={wi} className="heatmap-month">{show ? first.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', { month: 'short' }) : ''}</span>;
+            return <span key={wi} className="heatmap-month">{show ? first.toLocaleDateString(localeOf(lang), { month: 'short' }) : ''}</span>;
           })}
           {DOW.map((d, di) => (
             <React.Fragment key={di}>

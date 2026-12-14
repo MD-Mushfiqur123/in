@@ -1,4 +1,6 @@
 import { DAY, startOfDay, type ActivityEvent, type HealthLog, healthValues } from '../data/adhdData';
+import type { Lang } from './i18n';
+import { localeOf } from './i18n';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -149,17 +151,17 @@ export type FocusRangeMode = 'day' | 'week' | 'month' | 'year';
 
 export interface FocusRangeBar { key: string; label: string; min: number }
 
-export function focusRange(events: ActivityEvent[], now: number, mode: FocusRangeMode, lang: 'en' | 'ru' = 'en'): {
+export function focusRange(events: ActivityEvent[], now: number, mode: FocusRangeMode, lang: Lang = 'en'): {
   totalMin: number; bars: FocusRangeBar[]; best: string | null;
 } {
-  const loc = lang === 'ru' ? 'ru-RU' : [];
+  const loc = localeOf(lang);
   const focus = events.filter(e => e.type === 'focus' || e.type === 'bodydouble');
   const today = startOfDay(now);
   if (mode === 'day') {
     const mins = new Array<number>(24).fill(0);
     for (const e of focus) if (e.at >= today) mins[new Date(e.at).getHours()] += e.value ?? 0;
     const bars: FocusRangeBar[] = [];
-    for (let h = 5; h <= 23; h++) bars.push({ key: `h${h}`, label: lang === 'ru' ? `${h}:00` : fmtHour12(h), min: mins[h] });
+    for (let h = 5; h <= 23; h++) bars.push({ key: `h${h}`, label: lang === 'en' ? fmtHour12(h) : `${h}:00`, min: mins[h] });
     const top = bars.reduce((a, b) => (b.min > a.min ? b : a), bars[0]);
     return { totalMin: mins.reduce((a, b) => a + b, 0), bars, best: top && top.min > 0 ? top.label : null };
   }
