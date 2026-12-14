@@ -53,7 +53,7 @@ export function FocusGrove({ events, now }: { events: ActivityEvent[]; now: numb
   const tr = useT();
 
   return (
-    <section className="card overflow-hidden" aria-label="Focus grove">
+    <section className="card overflow-hidden" aria-label={tr.arFocusGrove}>
       <div className="relative h-36 sm:h-44">
         <img src={banner} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[rgba(251,247,241,0.92)] via-[rgba(251,247,241,0.35)] to-transparent p-4 sm:p-5">
@@ -81,7 +81,7 @@ export function FocusGrove({ events, now }: { events: ActivityEvent[]; now: numb
         </div>
 
         {stats.trees > 0 && (
-          <div className="mt-4 flex flex-wrap items-end gap-1.5" aria-label="Your latest trees">
+          <div className="mt-4 flex flex-wrap items-end gap-1.5" aria-label={tr.arLatestTrees}>
             {Array.from({ length: shown }, (_, i) => {
               const idx = stats.trees - 1 - i;
               const stage = treeStage(idx);

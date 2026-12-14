@@ -30,13 +30,13 @@ export function CalendarPanel({ weeks, monthLabel, onPrev, onNext, onToday, canT
           <h3 className="mt-1.5 text-[20px] leading-tight">{monthLabel}</h3>
         </div>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={onPrev} aria-label="Previous month" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
+          <button type="button" onClick={onPrev} aria-label={tr.arPrevMonth} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button type="button" onClick={onToday} disabled={!canToday} className="rounded-full bg-[var(--surface2)] px-3.5 h-9 text-xs font-semibold text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
             {tr.today}
           </button>
-          <button type="button" onClick={onNext} aria-label="Next month" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
+          <button type="button" onClick={onNext} aria-label={tr.arNextMonth} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

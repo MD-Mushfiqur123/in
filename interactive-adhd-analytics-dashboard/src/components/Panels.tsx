@@ -83,7 +83,7 @@ export function TodayCard({
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{v.title}</span>
                 <span className="mono text-[11px] text-[var(--ink3)]">{v.timeEstimateMin}m</span>
                 {(v.stale || v.late) && (
-                  <button type="button" onClick={() => onStuck(v)} title="Why does this feel stuck?" aria-label="Why does this feel stuck?" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink3)] hover:bg-[var(--surface)] hover:text-[var(--accent)] cursor-pointer">
+                  <button type="button" onClick={() => onStuck(v)} title={tr.arWhyStuck} aria-label={tr.arWhyStuck} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--ink3)] hover:bg-[var(--surface)] hover:text-[var(--accent)] cursor-pointer">
                     <LifeBuoy className="h-4 w-4" />
                   </button>
                 )}
@@ -116,13 +116,13 @@ export function TodayCard({
                   <span className="mono text-[11px] font-bold text-[var(--ink3)]">{v.late ? tr.tcPast : ''}{v.timeEstimateMin}m · {energyLabel(tr, v.energy)}</span>
                 </span>
                 {v.timeEstimateMin > 5 && (
-                  <button type="button" onClick={() => onShrink(v)} title="Too big? Shrink to a 5-min micro-step"
+                  <button type="button" onClick={() => onShrink(v)} title={tr.tipShrink}
                     className="w-7 h-7 shrink-0 rounded-full bg-[var(--surface)] text-[#A855F7] hover:bg-[#A855F7] hover:text-white flex items-center justify-center cursor-pointer transition-colors">
                     <Wand2 className="w-3.5 h-3.5" />
                   </button>
                 )}
                 {(v.stale || v.late) && (
-                  <button type="button" onClick={() => onStuck(v)} title="Why does this feel stuck?" aria-label="Why does this feel stuck?" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink3)] hover:text-[var(--accent)] cursor-pointer transition-colors">
+                  <button type="button" onClick={() => onStuck(v)} title={tr.arWhyStuck} aria-label={tr.arWhyStuck} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink3)] hover:text-[var(--accent)] cursor-pointer transition-colors">
                     <LifeBuoy className="h-3.5 w-3.5" />
                   </button>
                 )}

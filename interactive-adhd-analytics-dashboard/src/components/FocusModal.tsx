@@ -240,7 +240,7 @@ export function FocusModal({
           <div className="flex items-center justify-between gap-2">
             <p className="eyebrow !text-[var(--accent)]">{tr.fmOneThing}</p>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setZen(true)} aria-label="Zen mode" title={tr.fmZenTitle}
+              <button type="button" onClick={() => setZen(true)} aria-label={tr.arZen} title={tr.fmZenTitle}
                 className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--accent)] cursor-pointer">
                 <Maximize2 className="w-4 h-4" />
               </button>
@@ -248,7 +248,7 @@ export function FocusModal({
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${showShrink ? 'bg-[#A855F7] text-white' : 'bg-[#A855F7]/15 text-[#A855F7] hover:bg-[#A855F7] hover:text-white'}`}>
                 <Wand2 className="w-3.5 h-3.5" /> {tr.fmShrink}
               </button>
-              <button type="button" onClick={close} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
+              <button type="button" onClick={close} aria-label={tr.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -291,7 +291,7 @@ export function FocusModal({
             {scape !== 'off' && (
               <div className="flex items-center gap-2 pr-1">
                 <Volume2 className="w-3.5 h-3.5 text-[var(--accent)]" />
-                <input type="range" min={0.1} max={1} step={0.05} value={vol} aria-label="Soundscape volume"
+                <input type="range" min={0.1} max={1} step={0.05} value={vol} aria-label={tr.arScapeVolume}
                   onChange={e => { const v = Number(e.target.value); setVol(v); relax.setVolume(v); }}
                   className="w-24 accent-[var(--accent)] cursor-pointer" />
               </div>
@@ -388,7 +388,7 @@ export function FocusModal({
                   className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] text-white px-5 py-2.5 text-sm font-semibold cursor-pointer transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
                   {running ? <><Pause className="w-4 h-4" /> {tr.pause}</> : <><Play className="w-4 h-4 fill-current" /> {tr.fmStart}</>}
                 </motion.button>
-                <button type="button" onClick={reset} aria-label="Reset timer" className="w-10 h-10 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
+                <button type="button" onClick={reset} aria-label={tr.arResetTimer} className="w-10 h-10 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
                   <RotateCcw className="w-4 h-4" />
                 </button>
               </div>
@@ -420,7 +420,7 @@ export function FocusModal({
       {zen && (
         <motion.div key="zen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}
           className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 bg-[var(--bg)] px-6 text-center">
-          <button type="button" onClick={() => setZen(false)} aria-label="Exit zen" title="Exit zen"
+          <button type="button" onClick={() => setZen(false)} aria-label={tr.arExitZen} title={tr.arExitZen}
             className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface2)] text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer">
             <Minimize2 className="h-4 w-4" />
           </button>
@@ -432,7 +432,7 @@ export function FocusModal({
               className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3.5 text-[15px] font-semibold text-white cursor-pointer transition-all hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
               {running ? <><Pause className="h-5 w-5" /> {tr.pause}</> : <><Play className="h-5 w-5 fill-current" /> {finished ? tr.done : tr.fmStart}</>}
             </motion.button>
-            <button type="button" onClick={reset} aria-label="Reset timer"
+            <button type="button" onClick={reset} aria-label={tr.arResetTimer}
               className="h-12 w-12 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
               <RotateCcw className="h-4 w-4" />
             </button>

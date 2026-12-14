@@ -124,7 +124,7 @@ export function MomentumChart({ data, periodLabel }: { data: TimeSeriesPoint[]; 
       </div>
 
       <div className="relative mt-3 flex-1">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[190px] sm:h-[210px] overflow-visible" role="img" aria-label="Momentum chart">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[190px] sm:h-[210px] overflow-visible" role="img" aria-label={tr.arMomentumChart}>
           <defs>
             <linearGradient id="areaBlue" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={P} stopOpacity="0.22" />

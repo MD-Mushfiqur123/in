@@ -164,7 +164,7 @@ export function TaskList({
             <input id="task-search" value={query} onChange={e => onQuery(e.target.value)} placeholder={t.tlSearch}
               className="w-full rounded-full bg-[var(--surface2)] border-2 border-transparent focus:border-[var(--accent)]/50 focus:bg-[var(--surface)] pl-10 pr-9 h-10 text-sm font-medium outline-none transition-all placeholder:text-[var(--ink3)] placeholder:font-bold" />
             {query && (
-              <button type="button" onClick={() => onQuery('')} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">
+              <button type="button" onClick={() => onQuery('')} aria-label={t.arClearSearch} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             )}
@@ -307,17 +307,17 @@ export function TaskList({
                             <Star className="h-5 w-5" fill={item.starred ? 'currentColor' : 'none'} />
                           </motion.button>
                           {(item.stale || item.late) && (
-                            <button type="button" onClick={() => onStuck(item)} title="Why does this feel stuck?" aria-label="Why does this feel stuck?"
+                            <button type="button" onClick={() => onStuck(item)} title={t.arWhyStuck} aria-label={t.arWhyStuck}
                               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface2)] text-[var(--ink3)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] cursor-pointer transition-colors">
                               <LifeBuoy className="h-[18px] w-[18px]" />
                             </button>
                           )}
                           <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => setShrinkId(shrinking ? null : item.id)}
-                            title="Too big? Shrink to a 5-min micro-starter"
+                            title={t.tipShrinkStarter}
                             className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer transition-colors ${shrinking ? 'bg-[#A855F7] text-white' : 'bg-[#A855F7]/15 text-[#A855F7] hover:bg-[#A855F7] hover:text-white'}`}>
                             <Wand2 className="w-4 h-4" />
                           </motion.button>
-                          <motion.button type="button" whileTap={{ scale: 0.92 }} data-testid="focus" onClick={() => onFocus(item)} title="Focus on this one thing"
+                          <motion.button type="button" whileTap={{ scale: 0.92 }} data-testid="focus" onClick={() => onFocus(item)} title={t.tipFocusOne}
                             className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] text-white px-3.5 h-10 text-[13px] font-semibold cursor-pointer">
                             <Play className="w-3.5 h-3.5 fill-current" /> {t.focus}
                           </motion.button>
@@ -329,12 +329,12 @@ export function TaskList({
                           <Check className="w-5 h-5" strokeWidth={3.5} />
                         </motion.button>
                       ) : item.status === 'Brain Dump' ? (
-                        <button type="button" onClick={() => onConvert(item.id)} title="Turn this thought into a goal for today"
+                        <button type="button" onClick={() => onConvert(item.id)} title={t.tipConvert}
                           className="h-10 shrink-0 rounded-full bg-[var(--yellow)] px-3.5 text-xs font-semibold text-[#3A2A20] cursor-pointer active:scale-95">
                           {t.makeGoal}
                         </button>
                       ) : null}
-                      <button type="button" onClick={() => onDelete(item.id)} aria-label="Delete" title="Delete (you can undo)"
+                      <button type="button" onClick={() => onDelete(item.id)} aria-label={t.arDelete} title="Delete (you can undo)"
                         className="w-10 h-10 shrink-0 rounded-full bg-[var(--surface2)] text-[var(--ink3)] hover:bg-[var(--red-soft)] hover:text-[var(--red)] flex items-center justify-center cursor-pointer transition-all">
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -401,7 +401,7 @@ export function TaskList({
                                     {s.done && <Check className="w-3 h-3" strokeWidth={3.5} />}
                                   </button>
                                   <span className={s.done ? 'line-through' : ''}>{s.text}</span>
-                                  <button type="button" onClick={() => onPatch(item.id, { steps: item.steps.filter(x => x.id !== s.id) })} aria-label="Remove step" className="ml-0.5 text-[var(--ink3)] hover:text-[var(--red)] cursor-pointer">
+                                  <button type="button" onClick={() => onPatch(item.id, { steps: item.steps.filter(x => x.id !== s.id) })} aria-label={t.arRemoveStep} className="ml-0.5 text-[var(--ink3)] hover:text-[var(--red)] cursor-pointer">
                                     <X className="w-3.5 h-3.5" />
                                   </button>
                                 </span>
@@ -481,7 +481,7 @@ export function TaskList({
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className={label}>{t.tlTimeSlot}</span>
                                 <select
-                                  aria-label="Schedule hour"
+                                  aria-label={t.arScheduleHour}
                                   value={typeof item.scheduledHour === 'number' ? String(item.scheduledHour) : ''}
                                   onChange={e => onPatch(item.id, { scheduledHour: e.target.value === '' ? null : Number(e.target.value) })}
                                   className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-3 py-1 text-xs font-medium outline-none cursor-pointer"

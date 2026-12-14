@@ -176,7 +176,7 @@ export function Tour({ stepIndex, onStep, onClose, onTryFocus, focusLabel, quiet
         initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
         <header className="pip-tour-top">
           <span><Compass size={15} aria-hidden /> {tr.ptGuide}</span>
-          <button ref={closeRef} type="button" aria-label="Close guided tour" onClick={onClose}><X size={18} aria-hidden /></button>
+          <button ref={closeRef} type="button" aria-label={tr.arCloseTour} onClick={onClose}><X size={18} aria-hidden /></button>
         </header>
 
         <div className="pip-tour-scene">
@@ -241,7 +241,7 @@ export function GuidePage({ onStart }: { onStart: (step: number) => void }) {
           <motion.p className="pip-guide-kicker" initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.15, ease: 'easeOut' }}>
             <Compass size={17} aria-hidden /> {tr.ptGuide}
           </motion.p>
-          <h1 id="guide-title" aria-label="A little tour of flow.">
+          <h1 id="guide-title" aria-label={tr.arTourOfFlow}>
             {title.map((line, i) => (
               <span key={line} className="pip-guide-line" aria-hidden>
                 <motion.span className="pip-guide-line-inner block" initial={still ? false : { y: '108%' }} animate={{ y: 0 }}

@@ -74,7 +74,7 @@ export function WeeklyReport({ data, onClose }: { data: ReportData; onClose: () 
       <div className="mx-auto max-w-[720px]">
         <div className="mb-3 flex justify-end gap-2 print:hidden">
           <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-4 py-2 text-[13px] font-semibold text-[var(--bg)] cursor-pointer hover:opacity-90"><Printer className="h-4 w-4" /> {tr.wrPdf}</button>
-          <button type="button" onClick={onClose} aria-label="Close report" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink2)] cursor-pointer"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label={tr.arCloseReport} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink2)] cursor-pointer"><X className="h-4 w-4" /></button>
         </div>
         <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0, transition: EXIT }} transition={SPRING} onClick={e => e.stopPropagation()}
           className="print-area rounded-[24px] bg-[var(--bg)] p-6 sm:p-10 shadow-xl print:rounded-none print:shadow-none">

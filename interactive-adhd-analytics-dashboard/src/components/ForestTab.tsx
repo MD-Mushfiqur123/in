@@ -159,7 +159,7 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
       <motion.section
         ref={sceneRef}
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
-        className="card overflow-hidden" aria-label="Your forest"
+        className="card overflow-hidden" aria-label={tr.arYourForest}
         onPointerMove={tilt} onPointerLeave={tiltReset}
       >
         <div className={`relative h-[300px] sm:h-[380px] overflow-hidden ${night ? 'bg-gradient-to-b from-[#16233F] via-[#1D2E52] to-[#123527]' : 'bg-gradient-to-b from-[var(--sky-soft)] via-[var(--surface)] to-[var(--green-soft)]'}`}>
@@ -223,7 +223,7 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
 
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="w-full max-w-[560px] px-4" style={{ filter: night ? 'brightness(0.68) saturate(0.92)' : 'none', transition: 'filter 900ms ease' }}>
-              <svg viewBox="0 0 500 330" className="h-auto w-full" role="img" aria-label="Your grove">
+              <svg viewBox="0 0 500 330" className="h-auto w-full" role="img" aria-label={tr.arYourGrove}>
                 <defs>
                   <linearGradient id="groveGrass" x1="0" y1="0" x2="0.35" y2="1">
                     <stop offset="0" stopColor="#8ED3A0" />
@@ -343,7 +343,7 @@ export function ForestTab({ events, now, seasonEmoji, onPlant, onShop }: {
 
       <motion.section
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 }}
-        className="card p-5" aria-label="Tree species collection"
+        className="card p-5" aria-label={tr.arSpecies}
       >
         <p className="eyebrow !text-[var(--accent)]">{tr.ftSpecies}</p>
         <h3 className="mt-1 text-[17px] font-semibold tracking-tight">{tr.ftGrow}</h3>
