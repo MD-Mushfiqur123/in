@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Clock, Download, Inbox, Minus, Monitor, Moon, Plus, Sun, Trash2, Upload, X, Calendar, } from 'lucide-react';
 import { LANG_LABEL, LANG_ORDER, type Lang } from '../lib/i18n';
 import { AI_PROVIDER_IDS, aiProvider } from '../lib/ai';
-import { useT, domainLabel, energyLabel, translateAge, providerNote, backendLabel } from '../lib/i18n';
+import { useT, domainLabel, energyLabel, translateAge, providerNote, backendLabel, vibeLabel } from '../lib/i18n';
 import { ANCHOR_COLORS, DOMAINS, ENERGIES, type DomainSegment, type EnergyLevel, type ItemView, type Plan, type Settings } from '../data/adhdData';
 import { EnergyDots, IconCircle } from './Pieces';
 import { VIBE_LABELS } from '../lib/quotes';
@@ -405,11 +405,11 @@ export function SettingsDrawer({ open, onClose, settings, onUpdate, stats, onExp
               })()}
             </Section>
 
-            <Section title="Daily fuel flavour">
+            <Section title={t.setQuoteFlavor}>
               <div className="flex flex-wrap gap-2">
                 {(['all', 'grit', 'calm', 'spark', 'truth'] as const).map(v => (
                   <button key={v} type="button" onClick={() => onUpdate({ quoteVibe: v })} className={chip(settings.quoteVibe === v)}>
-                    {v === 'all' ? 'Mix them all' : VIBE_LABELS[v]}
+                    {v === 'all' ? t.qcMixAll : vibeLabel(t, VIBE_LABELS[v])}
                   </button>
                 ))}
               </div>
