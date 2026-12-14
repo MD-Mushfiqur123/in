@@ -1149,6 +1149,7 @@ const EN = {
   tipShrinkStarter: 'Too big? Shrink to a 5-min micro-starter',
   tipFocusOne: 'Focus on this one thing',
   tipConvert: 'Turn this thought into a goal for today',
+  gcalAdd: 'Add to Google Calendar',
 };
 
 
@@ -2343,6 +2344,7 @@ const RU: typeof EN = {
   tipShrink: 'Слишком большая? Уменьши до 5-минутного микро-шага',
   tipShrinkStarter: 'Слишком большая? Уменьши до 5-минутного микро-стартера',
   tipFocusOne: 'Фокус на одном деле',
+  gcalAdd: 'Добавить в Google Календарь',
   tipConvert: 'Превратить мысль в цель на сегодня',
 };
 

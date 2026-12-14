@@ -1150,6 +1150,7 @@ export const BN: Strings = {
   tipShrinkStarter: 'অনেক বড়? ৫ মিনিটের মাইক্রো-স্টার্টারে ছোট করো',
   tipFocusOne: 'এই একটা জিনিসে ফোকাস করো',
   tipConvert: 'এই ভাবনাটাকে আজকের কাজে বদলাও',
+  gcalAdd: 'Google ক্যালেন্ডারে যোগ করো',
 };
 
 export type { Strings } from './i18n';

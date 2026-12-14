@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarClock, Check, ChevronDown, Clock, Play, Plus, X } from 'lucide-react';
-import { ItemView } from '../data/adhdData';
+import { CalendarClock, CalendarPlus, Check, ChevronDown, Clock, Play, Plus, X } from 'lucide-react';
+import { ItemView, startOfDay } from '../data/adhdData';
 import { useT, useLang, energyLabel, fmtHourL } from '../lib/i18n';
+import { gcalTimedUrl, openGcal } from '../lib/gcal';
 import { IconCircle } from './Pieces';
 import { SPRING } from './Motion';
 
@@ -209,6 +210,11 @@ export function DayTimeline({
                           <button type="button" onClick={() => onFocus(it)} title={tr.dtFocusNow} aria-label={`Focus on ${it.title}`}
                             className="w-7 h-7 rounded-full bg-[var(--accent)] text-white flex items-center justify-center cursor-pointer transition-colors">
                             <Play className="w-3 h-3 fill-current" />
+                          </button>
+                          <button type="button" onClick={() => openGcal(gcalTimedUrl(it.title, startOfDay(now) + (it.scheduledHour as number) * 3_600_000, it.timeEstimateMin))}
+                            title={tr.gcalAdd} aria-label={tr.gcalAdd}
+                            className="w-7 h-7 rounded-full bg-[var(--yellow)]/15 text-[var(--yellow)] flex items-center justify-center cursor-pointer hover:bg-[var(--yellow)] hover:text-white transition-colors">
+                            <CalendarPlus className="w-3.5 h-3.5" />
                           </button>
                           <button type="button" onClick={() => onComplete(it.id)} title={tr.dtDone} aria-label={`Mark ${it.title} done`}
                             className="w-7 h-7 rounded-full bg-[var(--green-soft)] text-[var(--green)] flex items-center justify-center cursor-pointer hover:bg-[var(--green)] hover:text-white transition-colors">

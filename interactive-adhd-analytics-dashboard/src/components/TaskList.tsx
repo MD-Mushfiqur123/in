@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, BellRing, Check, ChevronDown, Clock, Inbox,
+  ArrowDown, ArrowUp, ArrowUpDown, BellRing, CalendarPlus, Check, ChevronDown, Clock, Inbox,
   Play, Repeat, Search, Tag, Trash2, Wand2, X,
   Star, LifeBuoy,
 } from 'lucide-react';
@@ -10,6 +10,7 @@ import {
   endOfDay, suggestMicroStarters, tagColor,
 } from '../data/adhdData';
 import { fmtHour } from '../lib/analytics';
+import { gcalAllDayUrl, gcalTimedUrl, openGcal } from '../lib/gcal';
 import { uid } from '../db/db';
 import { EnergyDots, IconCircle, domainColor } from './Pieces';
 import { TimeBudget } from './Features';
@@ -317,6 +318,11 @@ export function TaskList({
                             className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer transition-colors ${shrinking ? 'bg-[#A855F7] text-white' : 'bg-[#A855F7]/15 text-[#A855F7] hover:bg-[#A855F7] hover:text-white'}`}>
                             <Wand2 className="w-4 h-4" />
                           </motion.button>
+                          <button type="button" onClick={() => openGcal(item.dueAt !== null ? gcalAllDayUrl(item.title, item.dueAt) : gcalTimedUrl(item.title, Date.now() + 3_600_000, item.timeEstimateMin))}
+                            title={t.gcalAdd} aria-label={t.gcalAdd}
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface2)] text-[var(--ink3)] hover:bg-[var(--yellow)]/15 hover:text-[var(--yellow)] cursor-pointer transition-colors">
+                            <CalendarPlus className="h-[18px] w-[18px]" />
+                          </button>
                           <motion.button type="button" whileTap={{ scale: 0.92 }} data-testid="focus" onClick={() => onFocus(item)} title={t.tipFocusOne}
                             className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] text-white px-3.5 h-10 text-[13px] font-semibold cursor-pointer">
                             <Play className="w-3.5 h-3.5 fill-current" /> {t.focus}
