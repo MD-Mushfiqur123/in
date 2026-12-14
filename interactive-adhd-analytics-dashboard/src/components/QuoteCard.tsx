@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { RefreshCw, Quote as QuoteIcon } from 'lucide-react';
 import { QUOTES, type QuoteVibe } from '../lib/quotes';
 import { SPRING } from './Motion';
-import { useT } from '../lib/i18n';
+import { useT, translateQuote } from '../lib/i18n';
 
 export function QuoteCard({ vibe = 'all' }: { vibe?: 'all' | QuoteVibe }) {
   const pool = useMemo(() => (vibe === 'all' ? QUOTES : QUOTES.filter(q => q.vibe === vibe)), [vibe]);
@@ -26,7 +26,7 @@ export function QuoteCard({ vibe = 'all' }: { vibe?: 'all' | QuoteVibe }) {
           className="mt-3 flex gap-3">
           <QuoteIcon className="mt-1 h-5 w-5 shrink-0 text-[var(--accent)]/60" />
           <div>
-            <p className="text-[18px] font-semibold leading-relaxed tracking-tight text-[var(--ink)] sm:text-[21px]">{quote.text}</p>
+            <p className="text-[18px] font-semibold leading-relaxed tracking-tight text-[var(--ink)] sm:text-[21px]">{translateQuote(tr, quote.text)}</p>
             <footer className="mono mt-2 text-xs font-bold text-[var(--ink3)]">&mdash; {quote.author}</footer>
           </div>
         </motion.blockquote>

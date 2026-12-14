@@ -65,7 +65,7 @@ import { ShareCards } from './components/ShareCards';
 import { treeStats, TREE_MINUTES, crossedMilestones, crossedGroveTiers } from './lib/grove';
 import { energyCurve, peakWindow, weekdayWins, habitCorrelations, focusStreak, switchCount, bodyDoubleEffect } from './lib/insights';
 import { ROUTINES, type Routine } from './lib/routines';
-import { strings, setLang, useT, translateRepeat, translateGame, domainLabel, energyLabel, wdShort, wdFull, localeOf } from './lib/i18n';
+import { strings, setLang, useT, translateRepeat, translateGame, domainLabel, energyLabel, wdShort, wdFull, localeOf, moodLabel, moodSubLabel, musicCatLabel, routineLabel } from './lib/i18n';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
 import type { AiContext } from './lib/ai';
@@ -469,8 +469,8 @@ export function App() {
     }
     claimRow(`routine:${r.id}`);
     if (settings.sound) playPop();
-    popReward(`+${r.steps.length * 5} XP · ${r.name} added`, '#2E9D6B');
-    showToast(t.toastRitual(r.name, r.steps.length));
+    popReward(`+${r.steps.length * 5} XP · ${routineLabel(t, r.name)} added`, '#2E9D6B');
+    showToast(t.toastRitual(routineLabel(t, r.name), r.steps.length));
   };
   const addCustomReward = () => {
     const label = rewardDraft.trim();
@@ -1539,14 +1539,14 @@ export function App() {
                   return (
                     <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                       className="flex flex-col rounded-[16px] border border-[var(--line)] bg-[var(--surface2)] p-4">
-                      <p className="text-[14px] font-semibold text-[var(--ink)]">{r.name}</p>
-                      <p className="mono mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--ink3)]">{r.when}</p>
-                      <p className="mt-1.5 text-[12px] leading-relaxed font-medium text-[var(--ink2)]">{r.blurb}</p>
+                      <p className="text-[14px] font-semibold text-[var(--ink)]">{routineLabel(t, r.name)}</p>
+                      <p className="mono mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--ink3)]">{routineLabel(t, r.when)}</p>
+                      <p className="mt-1.5 text-[12px] leading-relaxed font-medium text-[var(--ink2)]">{routineLabel(t, r.blurb)}</p>
                       <ul className="mt-2.5 space-y-1">
                         {r.steps.map((s, i) => (
                           <li key={i} className="flex items-start gap-1.5 text-[11.5px] font-bold text-[var(--ink2)]">
                             <span className={`mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full ${s.kind === 'anchor' ? 'bg-[var(--green)]' : 'bg-[var(--accent)]'}`} />
-                            <span className="min-w-0 truncate">{s.title}</span>
+                            <span className="min-w-0 truncate">{routineLabel(t, s.title)}</span>
                           </li>
                         ))}
                       </ul>
@@ -2319,7 +2319,7 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
       <button type="button" data-tour="relax" onClick={onToggle} aria-expanded={open} aria-label={open ? 'Close music' : 'Play relaxing music'}
         className="fixed right-4 bottom-5 sm:right-6 sm:bottom-6 z-40 inline-flex h-12 items-center gap-2.5 rounded-full bg-[var(--surface)] border border-[var(--line-strong)] pl-3 pr-4 text-[var(--ink)] cursor-pointer transition-colors hover:border-[var(--ink3)] shadow-[var(--shadow-float)]">
         {active ? <Equalizer /> : <Music className="h-4 w-4 text-[var(--ink2)]" />}
-        <span className="text-[13px] font-medium">{active ? active.name : t.relaxTitle}</span>
+        <span className="text-[13px] font-medium">{active ? moodLabel(t, active.name) : t.relaxTitle}</span>
       </button>
       )}
 
@@ -2330,8 +2330,8 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="eyebrow">{t.relaxTitle}</p>
-                <p className="mt-1 text-[18px] leading-tight">{active ? active.name : t.nothingPlaying}</p>
-                <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink3)]">{active ? active.sub : t.generatedLive}</p>
+                <p className="mt-1 text-[18px] leading-tight">{active ? moodLabel(t, active.name) : t.nothingPlaying}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-[var(--ink3)]">{active ? moodSubLabel(t, active.sub) : t.generatedLive}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {active && (
@@ -2341,7 +2341,7 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
               </div>
             </div>
 
-            <div className="mt-4"><Seg options={MOOD_CATEGORIES.map(c => ({ value: c.id, label: c.label }))} value={cat} onChange={setCat} ariaLabel="Music category" /></div>
+            <div className="mt-4"><Seg options={MOOD_CATEGORIES.map(c => ({ value: c.id, label: musicCatLabel(t, c.label) }))} value={cat} onChange={setCat} ariaLabel="Music category" /></div>
             <AnimatePresence mode="wait">
               <motion.div key={cat} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="relative mt-3 h-24 overflow-hidden rounded-[14px] bg-[var(--sky-soft)]">
                 <img src={cat === 'focus' ? focusImg : cat === 'calm' ? calmImg : sleepImg} alt="" className="h-full w-full object-cover" style={{ objectPosition: cat === 'focus' ? 'center 46%' : 'center 50%' }} />
@@ -2362,8 +2362,8 @@ function MusicDock({ open, onToggle, mood, onMood, onVolume, showTrigger }: {
                         {on ? <Equalizer small /> : <Play className="h-3.5 w-3.5 fill-current" />}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className={`block text-[14px] ${on ? 'font-semibold text-[var(--ink)]' : 'font-medium text-[var(--ink)]'}`}>{m.name}</span>
-                        <span className="block truncate text-[12px] text-[var(--ink3)]">{m.sub}</span>
+                        <span className={`block text-[14px] ${on ? 'font-semibold text-[var(--ink)]' : 'font-medium text-[var(--ink)]'}`}>{moodLabel(t, m.name)}</span>
+                        <span className="block truncate text-[12px] text-[var(--ink3)]">{moodSubLabel(t, m.sub)}</span>
                       </span>
                     </button>
                   </li>
