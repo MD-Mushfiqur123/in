@@ -113,12 +113,12 @@ export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSa
               </div>
               <div className="flex items-center gap-2">
                 {provider.models.length > 0 && (
-                  <select value={model} onChange={e => onSaveModel(e.target.value)} aria-label="AI model"
+                  <select value={model} onChange={e => onSaveModel(e.target.value)} aria-label={t.arAiModel}
                     className="hidden rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink)] outline-none cursor-pointer sm:block">
                     {provider.models.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                   </select>
                 )}
-                <button type="button" onClick={onClose} aria-label="Close Pip AI" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={onClose} aria-label={t.arClosePip} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--line)] text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer"><X className="h-4 w-4" /></button>
               </div>
             </div>
 
@@ -174,7 +174,7 @@ export function PipAI({ open, onClose, provider: providerId, apiKey, model, onSa
                 </div>
                 <form onSubmit={submit} className="flex items-center gap-2 border-t border-[var(--line)] p-3">
                   <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={t.aiTellPh} maxLength={500} className={field} />
-                  <button type="submit" disabled={!draft.trim() || busy} aria-label="Send" className={`${primary} shrink-0 !px-3.5`}><Send className="h-4 w-4" /></button>
+                  <button type="submit" disabled={!draft.trim() || busy} aria-label={t.arSend} className={`${primary} shrink-0 !px-3.5`}><Send className="h-4 w-4" /></button>
                 </form>
                 <div className="flex items-center justify-between border-t border-[var(--line)] px-4 py-2">
                   <span className="text-[11px] font-bold text-[var(--ink3)]">{t.aiModel}: {model}</span>

@@ -25,7 +25,7 @@ export function RecentSessions({ events, now, isDark }: { events: ActivityEvent[
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
-      className="card p-5" aria-label="Recent focus sessions"
+      className="card p-5" aria-label={tr.arRecentSessions}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>

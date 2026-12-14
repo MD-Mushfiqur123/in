@@ -89,7 +89,7 @@ export function ShareCards({ events, now, streak, best, level, rank, name, onDow
   const nextMilestone = MILESTONE_BADGE.find(m => m > streak) ?? null;
 
   return (
-    <section className="card p-4 sm:p-5" aria-label="Share cards">
+    <section className="card p-4 sm:p-5" aria-label={tr.arShareCards}>
       <p className="eyebrow !text-[var(--accent)]">{tr.shaKicker}</p>
       <h3 className="mt-1 text-[17px] font-semibold tracking-tight text-[var(--ink)]">{tr.shaTitle}</h3>
       <p className="mt-1 text-[13px] font-medium text-[var(--ink2)]">

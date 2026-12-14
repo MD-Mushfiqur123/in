@@ -33,7 +33,7 @@ export function FocusRangeCard({ events, now }: { events: ActivityEvent[]; now: 
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}
-      className="card p-5" aria-label="Focus analytics by range"
+      className="card p-5" aria-label={tr.arFocusAnalytics}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

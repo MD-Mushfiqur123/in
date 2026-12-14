@@ -30,7 +30,7 @@ const BUDGETS: Array<{ value: number | null; label: string }> = [
 export function TimeBudget({ value, onChange }: { value: number | null; onChange: (minutes: number | null) => void }) {
   const t = useT();
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Time you have right now">
+    <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t.arTimeRightNow}>
       <span className="mr-1 text-[12px] text-[var(--ink3)]">{t.haveAbout}</span>
       {BUDGETS.map(b => {
         const on = value === b.value;
@@ -78,7 +78,7 @@ export function LogWinForm({ onLog, onCancel }: { onLog: (title: string) => void
           placeholder={tr.logWinPh}
           className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-[var(--ink3)]"
         />
-        <button type="button" onClick={onCancel} aria-label="Cancel" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">
+        <button type="button" onClick={onCancel} aria-label={tr.arCancel} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink3)] hover:text-[var(--ink)] cursor-pointer">
           <X className="h-4 w-4" />
         </button>
         <button
@@ -99,7 +99,7 @@ export function WelcomeBack({ days, image, onPlan, onOneGoal, onDismiss }: {
 }) {
   const tr = useT();
   return (
-    <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} className="card overflow-hidden" aria-label="Welcome back">
+    <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} className="card overflow-hidden" aria-label={tr.arWelcomeBack}>
       <div className="grid sm:grid-cols-[220px_minmax(0,1fr)]">
         <div className="relative h-40 bg-[var(--sky)] sm:h-auto sm:min-h-[170px]">
           <img src={image} alt="Pip landing his plane and waving" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: 'center 45%' }} />
@@ -152,7 +152,7 @@ export function CoachModal({ item, onClose, onShrink, onAddStep, onPairSound, on
       <div className={pad}>
         <div className="flex items-center justify-between gap-3">
           <p className="eyebrow !text-[var(--accent)]"><LifeBuoy className="mr-1 inline h-3.5 w-3.5" /> {tr.unstick}</p>
-          <button type="button" onClick={onClose} aria-label="Close" className={closeBtn}><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label={tr.arClose} className={closeBtn}><X className="h-4 w-4" /></button>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
           <img src={stuckArt} alt="Pip looking at a huge tangle of yarn" className="h-32 w-full rounded-[14px] object-cover sm:h-[120px]" style={{ objectPosition: 'center 50%' }} />
@@ -188,7 +188,7 @@ export function CoachModal({ item, onClose, onShrink, onAddStep, onPairSound, on
             )}
             {reason.id === 'unclear' && (
               <form className="mt-4 flex items-center gap-2 rounded-full bg-[var(--surface)] p-1.5 pl-4" onSubmit={e => { e.preventDefault(); const val = stepText.trim(); if (!val) return; onAddStep(item.id, val); onClose(); }}>
-                <input autoFocus value={stepText} onChange={e => setStepText(e.target.value)} maxLength={160} placeholder={tr.firstStepPh} className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-[var(--ink3)]" aria-label="First step" />
+                <input autoFocus value={stepText} onChange={e => setStepText(e.target.value)} maxLength={160} placeholder={tr.firstStepPh} className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-[var(--ink3)]" aria-label={tr.arFirstStep} />
                 <button type="submit" disabled={!stepText.trim()} className="shrink-0 rounded-full bg-[var(--ink)] px-3.5 py-2 text-xs font-semibold text-[var(--bg)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">{tr.addStepOne}</button>
               </form>
             )}
@@ -248,7 +248,7 @@ export function WindDownModal({ open, isDark, openTodos, lateScreens, onClose, o
       <div className={pad}>
         <div className="flex items-center justify-between gap-3">
           <p className="eyebrow !text-[var(--accent)]">{tr.wdStep(step)}</p>
-          <button type="button" onClick={onClose} aria-label="Close" className={closeBtn}><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label={tr.arClose} className={closeBtn}><X className="h-4 w-4" /></button>
         </div>
 
         {step === 1 && (
@@ -310,9 +310,9 @@ export function WindDownModal({ open, isDark, openTodos, lateScreens, onClose, o
                   <p className="mt-0.5 text-[12px] text-[var(--ink3)]">{tr.screensSub}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button type="button" aria-label="Less screen time" onClick={() => setScreens(s => Math.max(0, s - 15))} className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--ink2)] cursor-pointer hover:border-[var(--ink3)]"><Minus className="h-4 w-4" /></button>
+                  <button type="button" aria-label={tr.arLessScreen} onClick={() => setScreens(s => Math.max(0, s - 15))} className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--ink2)] cursor-pointer hover:border-[var(--ink3)]"><Minus className="h-4 w-4" /></button>
                   <span className="mono w-12 text-center text-[15px] font-semibold">{screens}m</span>
-                  <button type="button" aria-label="More screen time" onClick={() => setScreens(s => Math.min(300, s + 15))} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--ink)] text-[var(--bg)] cursor-pointer hover:opacity-85"><Plus className="h-4 w-4" /></button>
+                  <button type="button" aria-label={tr.arMoreScreen} onClick={() => setScreens(s => Math.min(300, s + 15))} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--ink)] text-[var(--bg)] cursor-pointer hover:opacity-85"><Plus className="h-4 w-4" /></button>
                 </div>
               </div>
               <button type="button" onClick={() => onLogScreens(screens)} className="mt-3 text-[13px] font-medium text-[var(--accent-deep)] underline-offset-4 hover:underline cursor-pointer">{tr.saveCheckin}</button>

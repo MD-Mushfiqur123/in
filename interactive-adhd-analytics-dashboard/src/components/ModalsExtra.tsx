@@ -96,7 +96,7 @@ export function BreatheModal({ open, sound, onClose, onComplete }: {
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--green)]">
                 <Wind className="w-4 h-4" /> {t.brNsReset}
               </span>
-              <button type="button" onClick={finish} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
+              <button type="button" onClick={finish} aria-label={t.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -209,7 +209,7 @@ export function WeeklyReviewModal({
                 <BookOpen className="w-4 h-4 text-[var(--accent)]" />
                 <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">{t.wrStep(step + 1)}</span>
               </div>
-              <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
+              <button type="button" onClick={onClose} aria-label={t.arClose} className="w-9 h-9 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -255,7 +255,7 @@ export function WeeklyReviewModal({
                         <div className="flex flex-wrap gap-1.5 shrink-0">
                           <button type="button" onClick={() => onPlan(item.id, 'tomorrow')} className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)] cursor-pointer">{t.tomorrowPlan}</button>
                           <button type="button" onClick={() => onPlan(item.id, 'someday')} className="rounded-full bg-[var(--surface)] border border-[var(--line)] px-3 py-1.5 text-xs font-medium hover:border-[var(--ink3)] cursor-pointer">{t.somedayPlan}</button>
-                          <button type="button" onClick={() => onDelete(item.id)} aria-label="Let go" className="rounded-full bg-[var(--red-soft)] text-[var(--red)] px-2.5 py-1.5 text-xs font-semibold cursor-pointer">
+                          <button type="button" onClick={() => onDelete(item.id)} aria-label={t.arLetGo} className="rounded-full bg-[var(--red-soft)] text-[var(--red)] px-2.5 py-1.5 text-xs font-semibold cursor-pointer">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -459,7 +459,7 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
             transition={SPRING} className="w-full max-w-md overflow-hidden rounded-[20px] sheet" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-4">
               <p className="eyebrow !text-[var(--accent)]">{t.scTitle}</p>
-              <button type="button" onClick={onClose} aria-label="Close shortcuts" className="w-8 h-8 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={onClose} aria-label={t.arCloseShortcuts} className="w-8 h-8 rounded-full bg-[var(--surface2)] flex items-center justify-center text-[var(--ink2)] hover:text-[var(--ink)] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <ul className="max-h-[52vh] overflow-y-auto p-3">
               {SHORTCUTS.map(([key, what]) => (
