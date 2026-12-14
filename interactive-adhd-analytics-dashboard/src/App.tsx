@@ -65,7 +65,7 @@ import { ShareCards } from './components/ShareCards';
 import { treeStats, TREE_MINUTES, crossedMilestones, crossedGroveTiers } from './lib/grove';
 import { energyCurve, peakWindow, weekdayWins, habitCorrelations, focusStreak, switchCount, bodyDoubleEffect } from './lib/insights';
 import { ROUTINES, type Routine } from './lib/routines';
-import { strings, setLang, useT, translateRepeat, translateGame, domainLabel, energyLabel, wdShort, wdFull } from './lib/i18n';
+import { strings, setLang, useT, translateRepeat, translateGame, domainLabel, energyLabel, wdShort, wdFull, localeOf } from './lib/i18n';
 import { PipAI } from './components/PipAI';
 import { WeeklyReport, buildReportData } from './components/WeeklyReport';
 import type { AiContext } from './lib/ai';
@@ -1371,7 +1371,7 @@ export function App() {
 
   const hasActivity = hourEvents.some(e => e.type === 'completed' || e.type === 'created' || e.type === 'focus');
   const hasRangeActivity = segEvents.length > 0;
-  const dateLabel = new Date(now).toLocaleDateString(settings.lang === 'ru' ? 'ru-RU' : [], { weekday: 'long', month: 'long', day: 'numeric' });
+  const dateLabel = new Date(now).toLocaleDateString(localeOf(settings.lang), { weekday: 'long', month: 'long', day: 'numeric' });
   const remainingMin = todayOpen.reduce((a, v) => a + v.timeEstimateMin, 0);
   const hasFilters = domainFilter !== 'All' || energyFilter !== 'All' || hourFilter !== null || selectedDay !== null || activeTag !== null;
   const resetFilters = () => { setDomainFilter('All'); setEnergyFilter('All'); setHourFilter(null); setSelectedDay(null); setActiveTag(null); };
@@ -1782,7 +1782,7 @@ export function App() {
                           <span className="mono text-[10px] font-bold text-[var(--ink3)]">{d.mins > 0 ? `${d.mins}m` : ''}</span>
                           <div className={`w-full rounded-t-[6px] transition-[height] duration-500 ${isToday ? 'bg-[var(--accent)]' : 'bg-[var(--green)]/60'}`} style={{ height: `${h}%` }} />
                           <span className={`text-[9.5px] font-bold ${isToday ? 'text-[var(--accent)]' : 'text-[var(--ink3)]'}`}>
-                            {new Date(d.day).toLocaleDateString(settings.lang === 'ru' ? 'ru-RU' : [], { weekday: 'short' })}
+                            {new Date(d.day).toLocaleDateString(localeOf(settings.lang), { weekday: 'short' })}
                           </span>
                         </div>
                       );

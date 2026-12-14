@@ -2,12 +2,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronLeft, ChevronRight, Coffee, Droplets, Footprints, Moon, Target, Timer, type LucideIcon } from 'lucide-react';
 import { CalendarCell, DAY, HEALTH_DEFAULTS, startOfDay } from '../data/adhdData';
 import { SPRING, AnimatedNumber } from './Motion';
-import { useLang, useT } from '../lib/i18n';
+import { useLang, useT, localeOf } from '../lib/i18n';
+import type { Lang } from '../lib/i18n';
 
 const kicker = 'eyebrow';
 const WEEKDAYS = ['chSun', 'chMon', 'chTue', 'chWed', 'chThu', 'chFri', 'chSat'];
 
-const fmtDayLong = (d: number, lang: 'en' | 'ru' = 'en') => new Date(d).toLocaleDateString(lang === 'ru' ? 'ru-RU' : [], { weekday: 'long', month: 'long', day: 'numeric' });
+const fmtDayLong = (d: number, lang: Lang = 'en') => new Date(d).toLocaleDateString(localeOf(lang), { weekday: 'long', month: 'long', day: 'numeric' });
 
 /* ============================ Calendar ============================ */
 export function CalendarPanel({ weeks, monthLabel, onPrev, onNext, onToday, canToday, selected, onSelect, now, onAddForDay }: {

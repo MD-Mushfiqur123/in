@@ -200,7 +200,7 @@ export function cleanSettings(input: unknown): Settings {
       openrouter: String((o.aiModels as Record<string, unknown> | undefined)?.openrouter ?? '').length > 1
         ? String((o.aiModels as Record<string, unknown>).openrouter).slice(0, 80) : '',
     },
-    lang: o.lang === 'ru' ? 'ru' : 'en',
+    lang: o.lang === 'ru' || o.lang === 'bn' ? o.lang : 'en',
     focusBells: o.focusBells !== false,
     firstDay: typeof o.firstDay === 'number' && Number.isFinite(o.firstDay) ? o.firstDay : null,
     quoteVibe: o.quoteVibe === 'grit' || o.quoteVibe === 'calm' || o.quoteVibe === 'spark' || o.quoteVibe === 'truth' ? o.quoteVibe : 'all',

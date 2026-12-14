@@ -149,7 +149,7 @@ export interface Settings {
   /** Pip AI model per provider */
   aiModels: Record<AiProviderId, string>;
   /** Interface language */
-  lang: 'en' | 'ru';
+  lang: 'en' | 'ru' | 'bn';
   /** Soft chime every 25 focused minutes (time blindness helper) */
   focusBells: boolean;
   /** Day (ms at midnight) this account was born — powers the journey counter */
